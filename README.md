@@ -1,6 +1,8 @@
 # Akso: fixes and improvements
 
-Fixes and additions for **Akso** by Zrna Research, a fork of Axoloti for an STM32H7 board. Akso is no longer followed by Zrna Research: the software gets no updates and its forum is dead.
+Fixes and additions for **Akso** by Zrna Research, a fork of Axoloti for an STM32H7 board. Zrna Research has published no software update since November 2020, and in our experience its forum no longer gets answers.
+
+> **This project is vibe coded**: it was built by a musician working with an AI coding assistant (Claude), not by a professional developer. Every fix was tested as described in this README, but there is probably a lot to optimise, and rough edges are to be expected. **Feel free to participate** to make it better or add new cool features: see [Contributing](#contributing).
 
 ## Credits and background
 
@@ -9,7 +11,7 @@ Fixes and additions for **Akso** by Zrna Research, a fork of Axoloti for an STM3
   - the **Axoloti Core**, a microcontroller board that runs the patch, live from the Patcher or on its own once the patch is stored on the board or on an SD card.
 
   The software, the object libraries and the board schematic are all open source. Its users shared many objects and patches, the origin of the community library. The Axoloti forum is now closed; a [read-only backup](https://sebiik.github.io/community.axoloti.com.backup) remains.
-- **Akso** ([zrna.org/akso](https://zrna.org/akso)), by **Zrna Research**, builds on Axoloti's foundation. Its board is compatible with Axoloti Core, with about four times its processing power and memory, line-level and CV inputs and outputs configurable in software, and about 3,000 objects out of the box. Zrna Research dedicates the project to Johannes Taelman. The Akso Patcher, firmware and libraries are Zrna Research's work; this repository only fixes and extends them. **Akso is no longer followed**: no software updates, and its forum is dead. Owners of the board are on their own, hence this repository.
+- **Akso** ([zrna.org/akso](https://zrna.org/akso)), by **Zrna Research**, builds on Axoloti's foundation. Its board is compatible with Axoloti Core, with about four times its processing power and memory, line-level and CV inputs and outputs configurable in software, and about 3,000 objects out of the box. Zrna Research dedicates the project to Johannes Taelman. The Akso Patcher, firmware and libraries are Zrna Research's work; this repository only fixes and extends them. Zrna Research has published no software update since November 2020 (last public change to the Akso source: 2 November 2020; libraries unchanged since September 2020), and in our experience its forum no longer gets answers. Board owners are largely on their own, hence this repository.
 - **Ksoloti** ([ksoloti.github.io](https://ksoloti.github.io)) is the most active branch of the family today. After the Axoloti Core became unavailable, Ksoloti rebuilt the board from the open schematic: the Ksoloti Core aims for maximum compatibility with Axoloti, with a thinner layout, more pins on headers and DIY kits (Gills desktop box, Big Genes Eurorack module). It is the place for current news and an active community: [forum](https://ksoloti.discourse.group) and [Discord](https://discord.com/invite/629kNnhj5R).
 
 These fixes are offered with gratitude to all of them. They are unofficial: neither Zrna Research nor the Ksoloti project is involved.
@@ -76,6 +78,7 @@ The remaining failures and their causes are listed in [Known limitations](#known
 - [Fixes](#fixes)
 - [Tests](#tests)
 - [Known limitations](#known-limitations)
+- [Contributing](#contributing)
 - [Licence](#licence)
 
 ## Quick install
@@ -106,7 +109,7 @@ The script can be run again safely: it detects fixes already applied. Default pa
 
 ## Akso app and source kept in this project's Release
 
-Akso is no longer followed by Zrna Research. So that the board stays usable even if Zrna's downloads disappear, this project's GitHub Release **`akso-3.0.1`** keeps:
+Zrna Research has published no software update since November 2020. So that the board stays usable even if Zrna's downloads disappear, this project's GitHub Release **`akso-3.0.1`** keeps:
 
 | File | Contents |
 |---|---|
@@ -120,6 +123,12 @@ Notes:
 
 - **STM32CubeProgrammer** is ST's proprietary software and is not redistributed. It is only needed to flash the firmware over DFU (`platform_osx/upload_fw_dfu.sh`). Install it from [st.com](https://www.st.com/en/development-tools/stm32cubeprog.html), then run `./install.sh --app` again: it is linked into the app automatically.
 - In the source archive, a few large files stored with Git LFS upstream are only LFS pointers: the Java 11 JDK archives (available from [Adoptium](https://adoptium.net)), `make-4.3-built-osx.tar.gz` and a ChibiOS FatFS documentation zip. The built macOS app contains what they provide.
+- **Source of the other GPL components.** The app also contains three GPL programs built by others. Their corresponding source is available from their publishers:
+  - GNU Arm Embedded Toolchain 8-2019-q3-update (`arm-none-eabi-gcc` 8.3.1), by Arm: [source archive](https://armkeil.blob.core.windows.net/developer/Files/downloads/gnu-rm/8-2019q3/RC1.1/gcc-arm-none-eabi-8-2019-q3-update-src.tar.bz2) (168 MB);
+  - AdoptOpenJDK 11.0.8+10 (Java runtime), GPL v2 with Classpath exception: [source](https://github.com/AdoptOpenJDK/openjdk-jdk11u/releases/tag/jdk-11.0.8%2B10);
+  - GNU make 4.3: [source](https://ftp.gnu.org/gnu/make/make-4.3.tar.gz).
+
+  ChibiOS, the STM32 drivers, CMSIS and the Mutable Instruments code are included as source in the app itself.
 - Only the macOS app is kept. Windows and Linux apps can be built from the source (`packr-*.json`), which was not tested.
 
 ## Repository layout
@@ -545,6 +554,17 @@ Other limitations:
   - a few use functions of a modified Axoloti firmware (`sdReadFilePingpong`, `MidiInMsgHandler`, `eeprom.h`) or STM32F4 registers (SPI, `RCC->APB1ENR`).
 - **Interface crash under Java 11**: see fix 12 (optional).
 - Some folder and file names of this repository are in French (`patchs/`, `outils/`, `objets/`, `banque.py`…).
+
+## Contributing
+
+This project is vibe coded, so there is probably a lot to optimise: cleaner code, faster tools, better tests. It is open to everyone: feel free to participate to make it better or add new cool features.
+
+- **Report a problem**: open an issue with the patch (`.axp`), what you expected and the log of the Akso window.
+- **Fix or add something**: fork the repository and open a pull request. Java changes go in `app-fix/src/` (rebuild with `app-fix/build.sh`), library fixes in `libraries/` (keep the `.patch` files in step), new objects in `objets/`.
+- **Test on your board**: reports of what works or not on other boards and SD cards are very welcome, especially about [SD card reading](#sd-card-reading).
+- **Ideas welcome**: Windows and Linux builds, SD card reading in the firmware, more test patches, translations of the help files…
+
+Contributions are under GPL v3, like the rest of the project (see [Licence](#licence)).
 
 ## Licence
 
