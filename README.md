@@ -2,7 +2,7 @@
 
 Fixes and additions for **Akso** by Zrna Research, a fork of Axoloti for an STM32H7 board. Zrna Research has published no software update since November 2020, and in our experience its forum no longer gets answers.
 
-> **This project is vibe coded**: it was built by a musician working with an AI coding assistant (Claude), not by a professional developer. Every fix was tested as described in this README, but there is probably a lot to optimise, and rough edges are to be expected. **Feel free to participate** to make it better or add new cool features: see [Contributing](#contributing).
+> **This project is vibe coded**: it was built with an AI coding assistant, not by a professional developer. Every fix was tested as described in this README, but there is probably a lot to optimise, and rough edges are to be expected. **Feel free to participate** to make it better or add new cool features: see [Contributing](#contributing).
 
 ## Credits and background
 
