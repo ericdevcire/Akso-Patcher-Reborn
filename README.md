@@ -254,7 +254,7 @@ Checked on the board with `patchs/11_pgm_presets.axp` (Program Change) and `patc
 
 A **Program Change** loads the patch with that number from the **patch bank on the SD card**. The Akso firmware can only load another patch from the SD card, so a micro-SD card is needed in the board.
 
-> **Not working at the moment.** On the test board, the firmware hangs whenever it *reads* the SD card. See [SD card reading](#sd-card-reading) below. The object and the tools are ready for when SD reading works.
+> **Needs the firmware fix.** With the original firmware, the board crashes whenever it loads a patch from the SD card. With [fix 16](#16-sd-card-reads-crash-the-board--firmware-optional-installsh---firmware) (`./install.sh --firmware`), Program Change switches between the bank's patches on the test board. See [SD card reading](#sd-card-reading) below.
 
 - PC 0 loads the 1st patch of the bank, PC 1 the 2nd, and so on.
 - With *Bank Select* (CC0 or CC32), the number becomes `bank × 128 + PC`.
@@ -289,7 +289,7 @@ On the test board (status on 10 December 2026), **writing to the SD card works, 
 
 The SD card used (SDHC 32 GB, FAT32) was checked on the Mac: the files written by Akso are intact and their headers are correct (3 segments, addresses 0x24000000 and 0x24060000). The hang therefore happens when the firmware reads. Akso's own bank window also shows "Not (fully) implemented yet!". Still to try: another, smaller SD card formatted with *SD Card Formatter*, then a firmware fix. Test files are in `patchs/banque_test/`.
 
-**Fix:** firmware fix 16 ([SD card reads crash the board](#16-sd-card-reads-crash-the-board--firmware-optional-installsh---firmware)), not yet tested on the board.
+**Fix:** firmware fix 16 ([SD card reads crash the board](#16-sd-card-reads-crash-the-board--firmware-optional-installsh---firmware)). With it, on 10 December 2026, the startup patch `/start.bin` boots and Program Change loads the bank's patches from the card (`pcA` ⇄ `pcB`), without errors.
 
 **Note:** with the original firmware, an SD card holding `start.bin` makes the board hang at boot. Delete or rename `start.bin` (for example `start.bin.off`), or boot without the card.
 
@@ -543,7 +543,9 @@ At startup Akso checks its libraries with git and wrote one log line per locally
 
 **Install and flash.** Quit Akso, run `./install.sh --firmware`, open Akso and connect the board: Akso sees that the firmware differs and offers the update (*Board > Firmware > Flash* does the same). The original firmware is kept in the app (`firmware/akso-fix-orig/`); `./install.sh --firmware-restore` puts it back, then flash again. If flashing fails, the board can still be flashed over DFU (*Flash (Rescue)*, needs ST's STM32CubeProgrammer; hold switch 1 while powering on).
 
-**Checked**: the original firmware rebuilds from the app's sources with the bundled GCC 8 (same size, one CMSIS math function scheduled differently); the fixed firmware builds without new warnings, and patches compile and link against it. **Not yet tested on the board.**
+**Checked**: the original firmware rebuilds from the app's sources with the bundled GCC 8 (same size, one CMSIS math function scheduled differently); the fixed firmware builds without new warnings, and patches compile and link against it. On the board (10 December 2026): flashed from Akso (firmware ID `220F917B`); with the bank sent again, Program Change switches between `pcA` and `pcB` loaded from the card, with no error and no USB drop. With `pcA` sent again as startup patch, the board boots with the card and runs `/start.bin`, and Akso connects. *File manager > Refresh* lists the whole card, including folders and long file names copied from the Mac (macOS hidden files are left out, as before). The patch window open in the Patcher does not follow the change: Akso shows the patch now running in its main window (`running #1`, `/pcB/patch.bin`).
+
+**Patches stored on the card must be sent again after a firmware change.** A compiled patch calls the firmware's functions at fixed addresses. With a firmware it was not compiled for, it crashes the board, which then restarts in a loop if the patch is `start.bin`. After `./install.sh --firmware` or `--firmware-restore`, send `start.bin` and the patch bank again from Akso (*Upload to SD Card as startup*, *Upload Patch Bank*). If the board is already restarting in a loop, take the card out and rename `start.bin` on the Mac.
 
 ## Tests
 
@@ -624,7 +626,7 @@ With all fixes, the factory library compiles 179 of 182 files (`-runTest` on the
 
 Other limitations:
 
-- **Loading patches from the SD card** hangs the test board (see [SD card reading](#sd-card-reading)). Patch changes with `pgm patch` therefore do not work yet; preset changes do.
+- **Loading patches from the SD card** crashes the board with the original firmware; it needs the firmware fix 16 (see [SD card reading](#sd-card-reading)).
 - **Community patches**: about 1,100 of the 1,389 help and demo files compile (920 before fixes 10 and 11). Causes of the remaining failures:
   - about 230 patches use authors' private objects that were never published (`sebti`, `smoothgate8`, `dirac`, `yellow`, `mutelights`…);
   - 76 use Axoloti's old preset API (`ParameterExchange_t`, `KeyValuePair`, `NPEXCH`), absent from Akso;
