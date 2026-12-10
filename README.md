@@ -17,14 +17,57 @@ These fixes are offered with gratitude to all of them. They are unofficial: neit
 ## Overview
 
 - **Fixes**: objects that did not compile (tables used from a subpatch, includes in subpatches, objects written for the STM32F4…), objects that crashed the board (Mutable Instruments, Elements without an SD card), and editor problems (misaligned controls, knobs turning too fast, interface crash).
+- **Mutable Instruments and Axoloti patches**: the Mutable Instruments algorithms and the factory and community patches of the original Axoloti are adapted to run on Akso (see the next section).
 - **New features**: whole-patch presets with a *Preset* menu (list, favourites, rename, duplicate, delete…), and MIDI objects to change preset or patch with Program Change or CC.
 
 Tested on macOS 26 (Apple Silicon, Akso running under Rosetta) with an Akso board on firmware 3.0.1.0.
+
+## Mutable Instruments and Axoloti patches on Akso
+
+### Mutable Instruments algorithms
+
+Akso ships ports of the open-source **Mutable Instruments** modules designed by **Émilie Gillet**, brought to Axoloti by **Johannes Taelman** and **Mark Harris**:
+
+| Module | Akso objects | What it is |
+|---|---|---|
+| Braids | `osc/brds/*` (40 objects) | macro oscillator, one object per model |
+| Clouds | `fx/clds/*` | granular texture processor, pitch shifter |
+| Rings | `fx/rngs/*` | resonator, with chorus, reverb and ensemble |
+| Elements | `fx/lmnts/*` | modal synthesis voice |
+| Warps | `fx/wrps/*` | signal cross-modulator, vocoder |
+| Streams | `fx/strms/*` | envelope follower, dynamics |
+| Clouds/Rings effects | `sss/MI/FX/*` (community) | glitch, multi-effect, room delay |
+
+As shipped, several of them did not compile together or crashed the board. This repository adapts them to Akso's compiler (GCC 8) and STM32H7 board:
+
+- the Clouds and Rings headers, present in both libraries, share a common include guard, so that factory and community effects can be used in the same patch ([fix 2](#2-duplicate-mutable-instruments-headers--include-guard));
+- functions without `return`, harmless with Axoloti's old compiler but fatal with GCC 8, are fixed in `sss/MI/FX` and across the libraries ([fix 3](#3-functions-without-return--board-crash));
+- Elements runs without an SD card instead of reading address 0 ([fix 4](#4-elements-without-an-sd-card--board-crash));
+- Braids now works inside subpatches, so it can be used in polyphonic voices ([fix 10](#10-includes-missing-in-subpatches--akso-fixjar)).
+
+Every module was then checked on the board, with its DSP load measured: see the test patches `1_braids.axp`, `4_elements_seul.axp`, `5_clouds.axp`, `6_rings.axp`, `7_warps_streams.axp` and `8_sss_fx.axp` ([Test patches](#test-patches-patchs)).
+
+### Factory and community patches of the original Axoloti
+
+Akso's two libraries come from Axoloti: `akso-factory` holds the original factory objects, help files and demos, and `akso-community` the objects and patches shared by Axoloti users over the years. Many of them were written for the original Axoloti software and its STM32F4 processor, and failed on Akso. This repository integrates them and adapts them to Akso:
+
+- **Patcher and code generation**: tables and objects referenced from a subpatch ([fix 1](#1-tables-and-other-objects-referenced-from-a-subpatch--akso-fixjar)), missing or renamed objects ([fix 5](#5-missing-objects-zombies--akso-fixjar), [fix 8](#8-help-file-distinfaxh)), `parent` used in object code ([fix 6](#6-parent-not-reachable-from-object-code--akso-fixjar)), duplicate subpatch controls ([fix 9](#9-duplicate-subpatch-control--akso-fixjar)) and `#include`s missing in subpatches ([fix 10](#10-includes-missing-in-subpatches--akso-fixjar));
+- **Object code**: `script` objects ([fix 7](#7-script-objects--static-thread-function)), missing `return`s in about 140 objects ([fix 3](#3-functions-without-return--board-crash)), and community objects written for the STM32F4 (SD card, OLED displays, granular objects: [fix 11](#11-community-objects-written-for-the-stm32f4)).
+
+Result, compiling every help and demo patch:
+
+| Library | Before | With all fixes |
+|---|---|---|
+| Factory (Axoloti factory help files and demos) | 171 of 182 (before fixes 5 to 9) | 179 of 182 |
+| Community (patches shared by Axoloti users) | 920 of 1,389 (before fixes 10 and 11) | about 1,100 of 1,389 |
+
+The remaining failures and their causes are listed in [Known limitations](#known-limitations).
 
 ## Contents
 
 - [Credits and background](#credits-and-background)
 - [Overview](#overview)
+- [Mutable Instruments and Axoloti patches on Akso](#mutable-instruments-and-axoloti-patches-on-akso)
 - [Quick install](#quick-install)
 - [Repository layout](#repository-layout)
 - [What's new](#whats-new)
