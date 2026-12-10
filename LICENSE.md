@@ -17,6 +17,12 @@ In short, you may use, copy, modify and share these files for any purpose, inclu
 
 Copyright notices: Axoloti © Johannes Taelman; Akso © Zrna Research; the fixes and additions of this repository © their author. The Mutable Instruments code used by some objects is © Émilie Gillet, under the MIT licence.
 
+**Neural Amp Modeler (MIT licence).** Some files of `objets/aksofix/nam/` and `objets/nam/` are under the MIT licence of their authors, which allows their use in this GPL project:
+
+- `objets/aksofix/nam/t3k/nam_a2lite.c`, `nam_a2lite.h`: from [tone-3000/embedded](https://github.com/tone-3000/embedded) (v2.0.0, `engines/cortex-m7/a2lite-b16`), unchanged, © TONE3000; its licence is in `objets/aksofix/nam/t3k/LICENSE`;
+- `objets/aksofix/nam/nam_amp.h`, `nam_cab.h`: ported from [NeuralAmpModelerPlugin](https://github.com/sdatkinson/NeuralAmpModelerPlugin) and [AudioDSPTools](https://github.com/sdatkinson/AudioDSPTools), © Steven Atkinson, MIT notice in the file;
+- `objets/nam/A2_example.h`: the example model `A2.nam` of [NeuralAmpModelerCore](https://github.com/sdatkinson/NeuralAmpModelerCore), converted, © Steven Atkinson.
+
 ## 2. `akso-community` library: each author's own rights
 
 Files covered: `libraries/akso-community/` (all files), `libraries/akso-community.patch`.

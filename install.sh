@@ -123,6 +123,10 @@ install_libs() {
   rm -rf "$LIB/akso-community/objects/aksofix"
   cp -R "$HERE/objets/aksofix" "$LIB/akso-community/objects/aksofix"
   echo "  aksofix objects installed"
+  # NAM models and IRs converted by outils/nam2akso.py live in $LIB/nam (kept on uninstall).
+  mkdir -p "$LIB/nam"
+  cp "$HERE/objets/nam/"*.h "$LIB/nam/"
+  echo "  NAM example model installed in $LIB/nam"
 }
 
 install_jre() {
@@ -170,6 +174,8 @@ uninstall() {
   done
   rm -rf "$LIB/akso-community/objects/aksofix"
   echo "  aksofix objects removed"
+  for f in "$HERE/objets/nam/"*.h; do rm -f "$LIB/nam/$(basename "$f")"; done
+  rmdir "$LIB/nam" 2>/dev/null || echo "  your converted NAM models are kept in $LIB/nam"
 }
 
 case "$MODE" in

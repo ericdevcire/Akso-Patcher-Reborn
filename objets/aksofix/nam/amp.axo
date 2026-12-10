@@ -1,0 +1,142 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="amp" uuid="9773c594-2f8c-474e-88d2-2a0fb133730c">
+      <sDescription>Neural Amp Modeler A2 amp, with the options of the NAM / Gateway plugin: input gain, noise gate, 3-band tone stack, output gain, output mode, input calibration. For the cab IR, follow it with nam/cab.
+The model is embedded in the patch when it is compiled: convert it with outils/nam2akso.py (it goes to ~/Library/Akso/nam/), then pick the .h file with the model attribute.
+Only A2-Lite runs on Akso (about 41 % of the CPU); A2 containers use their Lite submodel.
+threshold: 0..64 = -100..0 dB (default -80 dB). bass, middle, treble: 0..64 = 0..10 (default 5).
+mode: 0 normalized (-18 dB loudness), 1 raw, 2 calibrated. callevel: dBu of the Akso input at full scale (Gateway default: 12).
+Credits: Neural Amp Modeler by Steven Atkinson (NeuralAmpModelerCore, NeuralAmpModelerPlugin, AudioDSPTools; MIT): gate, tone stack, DC blocker and gain rules ported from his plugin. A2-Lite engine: Cortex-M7 port by TONE3000 (tone-3000/embedded, MIT), used unchanged.</sDescription>
+      <author>Steven Atkinson (NAM), TONE3000 (A2-Lite engine), Akso fix</author>
+      <license>GPL</license>
+      <helpPatch>amp.axh</helpPatch>
+      <inlets>
+         <frac32buffer name="in" description="guitar input"/>
+      </inlets>
+      <outlets>
+         <frac32buffer name="out" description="amp output"/>
+      </outlets>
+      <displays>
+         <bool32 name="model" description="model loaded"/>
+         <int32.label name="thrdB" description="gate threshold"/>
+         <int32.label name="permille" description="CPU load of this object, 1000 = 100 %"/>
+      </displays>
+      <params>
+         <int32 name="input" description="input gain, dB">
+            <MinValue i="-20"/>
+            <MaxValue i="20"/>
+         </int32>
+         <bool32.tgl name="gate" description="noise gate on"/>
+         <frac32.u.map name="threshold" description="gate threshold, 0..64 = -100..0 dB">
+            <DefaultValue v="12.8"/>
+         </frac32.u.map>
+         <bool32.tgl name="tone" description="tone stack on"/>
+         <frac32.u.map name="bass" description="0..64 = 0..10">
+            <DefaultValue v="32.0"/>
+         </frac32.u.map>
+         <frac32.u.map name="middle" description="0..64 = 0..10">
+            <DefaultValue v="32.0"/>
+         </frac32.u.map>
+         <frac32.u.map name="treble" description="0..64 = 0..10">
+            <DefaultValue v="32.0"/>
+         </frac32.u.map>
+         <int32 name="output" description="output gain, dB">
+            <MinValue i="-40"/>
+            <MaxValue i="40"/>
+         </int32>
+         <int32.hradio name="mode" description="output mode: 0 normalized, 1 raw, 2 calibrated">
+            <MaxValue i="3"/>
+         </int32.hradio>
+         <bool32.tgl name="calibrate" description="calibrate input to the model's input level"/>
+         <int32 name="callevel" description="Akso input level at full scale, dBu">
+            <MinValue i="-60"/>
+            <MaxValue i="60"/>
+         </int32>
+      </params>
+      <attribs>
+         <file name="model"/>
+      </attribs>
+      <includes>
+         <include>./t3k/nam_a2lite_akso.h</include>
+         <include>./nam_amp.h</include>
+      </includes>
+      <code.declaration><![CDATA[nam_a2lite_weights_t weights;
+nam_a2lite_t inst;
+nam_a2lite_state_t state;
+nam_amp::Gate gt;
+nam_amp::ToneStack ts;
+nam_amp::DcBlock dc;
+nam_amp::ModelInfo info;
+bool ready;
+int32_t k_in, k_out, k_mode, k_cal, k_calib;
+float gin, gout;
+uint32_t acc, nblk;
+]]></code.declaration>
+      <code.init><![CDATA[ready = false;
+info.has_loudness = info.has_input_level = info.has_output_level = 0;
+info.loudness = info.input_level_dbu = info.output_level_dbu = 0.0f;
+{
+#if __has_include("../nam/attr_model")
+#include "../nam/attr_model"
+   info = nam_model_info;
+   ready = nam_a2lite_load_weights(&weights, nam_model_weights, (int)(sizeof(nam_model_weights) / sizeof(float))) == 0;
+#endif
+}
+if (ready) {
+   nam_a2lite_init(&inst, &weights, &state);
+   nam_a2lite_prewarm(&inst);
+} else {
+   LogTextMessage("nam/amp: no A2-Lite model, ~/Library/Akso/nam/attr_model");
+}
+gt.init();
+ts.init();
+dc.init();
+k_in = k_out = k_mode = k_cal = k_calib = 0x7fffffff;
+gin = gout = 1.0f;
+acc = 0; nblk = 0;
+disp_model = ready;
+disp_permille = 0;
+]]></code.init>
+      <code.krate><![CDATA[uint32_t t0 = port_rt_get_counter_value();
+// gains, recomputed only when a setting changes (plugin _SetInputGain / _SetOutputGain)
+const int32_t mode = param_mode == 0 ? 1 : (param_mode == 1 ? 0 : 2);
+if (param_input != k_in || param_calibrate != k_calib || param_callevel != k_cal) {
+   gin = nam_amp::db_to_amp(nam_amp::input_gain_db((float)param_input, param_calibrate != 0, (float)param_callevel, info));
+}
+if (param_output != k_out || mode != k_mode || param_callevel != k_cal) {
+   gout = nam_amp::db_to_amp(nam_amp::output_gain_db((float)param_output, ready ? mode : 0, (float)param_callevel, info));
+}
+k_in = param_input; k_out = param_output; k_mode = mode; k_cal = param_callevel; k_calib = param_calibrate;
+
+const float thr = -100.0f + q27_to_float(param_threshold) * 100.0f;
+disp_thrdB = (int32_t)(thr < 0.0f ? thr - 0.5f : thr + 0.5f);
+
+float x[BUFSIZE], y[BUFSIZE], g[BUFSIZE];
+for (int i = 0; i < BUFSIZE; i++) x[i] = q27_to_float(inlet_in[i]) * gin;
+if (param_gate) gt.process(x, g, thr);
+if (ready) {
+   const float* pin[1] = {x};
+   float* pout[1] = {y};
+   nam_a2lite_process(&inst, pin, pout, BUFSIZE);
+} else {
+   for (int i = 0; i < BUFSIZE; i++) y[i] = x[i];
+}
+if (param_gate) for (int i = 0; i < BUFSIZE; i++) y[i] *= g[i];
+if (param_tone) {
+   ts.set(q27_to_float(param_bass) * 10.0f, q27_to_float(param_middle) * 10.0f, q27_to_float(param_treble) * 10.0f);
+   ts.process(y);
+}
+dc.process(y);
+for (int i = 0; i < BUFSIZE; i++) {
+   float v = y[i] * gout;
+   v = v > 15.9f ? 15.9f : (v < -15.9f ? -15.9f : v);
+   outlet_out[i] = float_to_q27(v);
+}
+
+acc += port_rt_get_counter_value() - t0;
+if (++nblk >= 3000) {
+   disp_permille = (int32_t)(((uint64_t)acc * 1000) / ((uint64_t)STM32_SYS_CK));
+   acc = 0; nblk = 0;
+}
+]]></code.krate>
+   </obj.normal>
+</objdefs>

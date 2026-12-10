@@ -2,7 +2,7 @@
 
 Fixes and additions for **Akso** by Zrna Research, a fork of Axoloti for an STM32H7 board. Zrna Research has published no software update since November 2020, and in our experience its forum no longer gets answers.
 
-> **This project is vibe coded**: it was built by a musician working with an AI coding assistant (Claude), not by a professional developer. Every fix was tested as described in this README, but there is probably a lot to optimise, and rough edges are to be expected. **Feel free to participate** to make it better or add new cool features: see [Contributing](#contributing).
+> **This project is vibe coded**: it was built with an AI coding assistant, not by a professional developer. Every fix was tested as described in this README, but there is probably a lot to optimise, and rough edges are to be expected. **Feel free to participate** to make it better or add new cool features: see [Contributing](#contributing).
 
 ## Credits and background
 
@@ -21,6 +21,7 @@ These fixes are offered with gratitude to all of them. They are unofficial: neit
 - **Fixes**: objects that did not compile (tables used from a subpatch, includes in subpatches, objects written for the STM32F4…), objects that crashed the board (Mutable Instruments, Elements without an SD card), and editor problems (misaligned controls, knobs turning too fast, interface crash).
 - **Mutable Instruments and Axoloti patches**: the Mutable Instruments algorithms and the factory and community patches of the original Axoloti are adapted to run on Akso (see the next section).
 - **New features**: whole-patch presets with a *Preset* menu (list, favourites, rename, duplicate, delete…), and MIDI objects to change preset or patch with Program Change or CC.
+- **Neural Amp Modeler**: two objects with the options of the NAM plugin: `nam/amp`, a guitar amp that runs NAM A2-Lite models, and `nam/cab`, a cab IR loader.
 
 Tested on macOS 26 (Apple Silicon, Akso running under Rosetta) with an Akso board on firmware 3.0.1.0.
 
@@ -75,6 +76,7 @@ The remaining failures and their causes are listed in [Known limitations](#known
 - [What's new](#whats-new)
   - [Whole-patch presets: Preset menu](#whole-patch-presets-preset-menu)
   - [Changing preset or patch by MIDI](#changing-preset-or-patch-by-midi)
+  - [Neural Amp Modeler: `nam/amp` and `nam/cab`](#neural-amp-modeler-namamp-and-namcab)
 - [Fixes](#fixes)
 - [Tests](#tests)
 - [Known limitations](#known-limitations)
@@ -150,6 +152,8 @@ libraries/
   akso-factory/…           the whole factory library (797 files), fixes included
   akso-community/…         the whole community library (4,044 files), fixes included
 objets/aksofix/            new MIDI objects: pgm patch, pgm preset, help patch
+objets/aksofix/nam/        NAM objects: amp (nam_amp.h, tone-3000 engine in t3k/), cab IR loader (nam_cab.h)
+objets/nam/                example NAM model, converted (installed in ~/Library/Akso/nam)
 patchs/                    test patches (see Tests)
 outils/                    test, analysis and MIDI tools
 ```
@@ -291,6 +295,49 @@ swift outils/midi_envoi.swift cc 2 20 1        # CC 20 = 1 on channel 2
 ```
 
 The output used is the first whose name contains "akso". To target another one: `MIDI_OUTPUT="name"`.
+
+### Neural Amp Modeler: `nam/amp` and `nam/cab`
+
+[Neural Amp Modeler](https://www.neuralampmodeler.com) (NAM), by **Steven Atkinson**, captures guitar amps and pedals as neural networks. Two objects bring the NAM plugin (and plugins built on it, such as Gateway) to the Akso board, split so that each can be used alone:
+
+- **`nam/amp`** runs NAM **A2** models, with the plugin's options except *Slim* and the IR;
+- **`nam/cab`** is the cab IR loader. Place it after `nam/amp`, or after any other amp or distortion.
+
+`nam/amp` controls:
+
+| Control | Range | Default (as the plugin) |
+|---|---|---|
+| `input` | −20…20 dB | 0 |
+| `gate`, `threshold` | on/off; knob 0…64 = −100…0 dB (display `thrdB`) | on, 12.8 = −80 dB |
+| `tone`, `bass`, `middle`, `treble` | on/off; knobs 0…64 = 0…10 | on, 32 = 5 |
+| `output` | −40…40 dB | 0 |
+| `mode` | 0 normalized (−18 dB loudness), 1 raw, 2 calibrated | 0 |
+| `calibrate`, `callevel` | match the input to the model's level; Akso input level at full scale, dBu | off, 12 |
+
+Attribute: `model` (the converted model). Displays: model loaded, gate threshold in dB, and the object's own CPU load in permille.
+
+`nam/cab`: control `bypass` (signal unchanged); attributes `ir` (the converted IR) and `taps` (maximum IR length: 256, 512, 1024 or 2048, default 1024; longer IRs are cut); displays: IR taps in use and the object's CPU load in permille.
+
+**Signal chain.** `nam/amp`: input gain → noise gate (detection on the input) → model → gate gain → tone stack (low shelf 150 Hz, peak 425 Hz, high shelf 1.8 kHz) → 5 Hz DC blocker → output gain; then `nam/cab`. The plugin applies the IR before the DC blocker and the output gain; as all three are linear, the order gives the same sound.
+
+**Models.** Only **A2-Lite** fits: the A2-Full model alone needs about five times the board's processing power. An A2 file usually holds both sizes (a *SlimmableContainer*); the converter keeps its Lite model. A1 models (WaveNet "standard", LSTM…) are not supported.
+
+**Loading.** On our board the firmware hangs whenever it reads the SD card (see [SD card reading](#sd-card-reading)), so the model and the IR are **embedded in the patch when it is compiled**. Convert them first:
+
+```bash
+python3 -I outils/nam2akso.py "My amp.nam" "My cab.wav"
+```
+
+The headers go to `~/Library/Akso/nam/` (`My_amp.h`, `My_cab.h`). Set the `model` attribute of `nam/amp` and the `ir` attribute of `nam/cab` to these file names, then compile the patch. `./install.sh --libs` also installs the example model `A2_example.h` (from NeuralAmpModelerCore). A WAV IR may be 16, 24 or 32-bit or float, mono or stereo (first channel used), at any sample rate: like the plugin, it is resampled to 48 kHz and gets −18 dB, folded into its coefficients.
+
+**Engine.** The network runs on the **tone-3000/embedded** engine (`a2lite-b16`, hand-written Cortex-M7 assembly, MIT licence), unchanged. Measured on the board: **65,000 cycles per 16-sample block, 41 % of the CPU**. `nam/cab` should cost about 19 cycles per tap and block: about 12 % for 1,024 taps, 25 % for 2,048 (estimate, not yet measured). Memory: about 95 KB of the 116 KB of fast internal RAM for `nam/amp`, 9 or 17 KB for `nam/cab` (1,024 or 2,048 taps) (the network state must stay there: from SDRAM it is 8 times slower).
+
+**Checked**:
+- on the Mac, against NeuralAmpModelerCore: the engine within −133 dB (Akso's GCC 8.3, through tone-3000's Cortex-M7 emulator); against AudioDSPTools, the code of the plugin's DSP: gate within −142 dB, tone stack within −70 dB (single precision), IR within −123 dB;
+- compilation with Akso: the help patches, `13_nam_amp.axp`, and `nam/amp` + `nam/cab` with a 1,024 and 2,048-tap IR;
+- **not yet measured on the board** with the whole chain.
+
+Credits: NAM, NeuralAmpModelerCore, NeuralAmpModelerPlugin and AudioDSPTools © Steven Atkinson; tone-3000/embedded © TONE3000. All MIT, see [LICENSE.md](LICENSE.md).
 
 ## Fixes
 
@@ -513,6 +560,7 @@ DSP load measured on the board, with the fixes:
 | `10_poly_param_minimal.axp` | minimal case of fix 9 (compile only) | — |
 | `11_pgm_presets.axp` | `pgm patch` + `pgm preset` (Program Change), 3 presets | — |
 | `12_pgm_presets_cc.axp` | the same with `pgm preset` on CC 20 | — |
+| `13_nam_amp.axp` | `nam/amp` with the example A2 model, then `nam/cab` (no IR: set its `ir` attribute) | to measure |
 | `3_fx_sans_elements.axp` | all MI effects except Elements | > 100 % |
 | `akso_test_geant.axp` | everything at once | > 100 % |
 

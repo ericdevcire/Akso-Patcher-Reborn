@@ -1,0 +1,82 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="cab" uuid="3ae6bcb3-d9fd-4c18-9f3a-dc14ab5a68b3">
+      <sDescription>Cab IR loader: convolves the signal with an impulse response (speaker cabinet), as the IR section of the NAM / Gateway plugin. Place it after nam/amp, or after any other amp or distortion.
+The IR is embedded in the patch when it is compiled: convert the .wav with outils/nam2akso.py (it goes to ~/Library/Akso/nam/, resampled to 48 kHz, with the plugin's -18 dB), then pick the .h file with the ir attribute.
+taps: maximum IR length kept (CPU about 12 % for 1024, 25 % for 2048; longer IRs are cut). bypass: signal passes unchanged.
+Credits: IR handling (resampling, -18 dB gain law) as the Neural Amp Modeler plugin by Steven Atkinson (MIT).</sDescription>
+      <author>Steven Atkinson (NAM), Akso fix</author>
+      <license>GPL</license>
+      <helpPatch>cab.axh</helpPatch>
+      <inlets>
+         <frac32buffer name="in" description="amp output"/>
+      </inlets>
+      <outlets>
+         <frac32buffer name="out" description="through the cab IR"/>
+      </outlets>
+      <displays>
+         <int32.label name="taps" description="IR taps in use (0: no IR)"/>
+         <int32.label name="permille" description="CPU load of this object, 1000 = 100 %"/>
+      </displays>
+      <params>
+         <bool32.tgl name="bypass" description="IR off, signal unchanged"/>
+      </params>
+      <attribs>
+         <file name="ir"/>
+         <combo name="taps">
+            <MenuEntries>
+               <string>1024</string>
+               <string>2048</string>
+               <string>512</string>
+               <string>256</string>
+            </MenuEntries>
+            <CEntries>
+               <string>1024</string>
+               <string>2048</string>
+               <string>512</string>
+               <string>256</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <includes>
+         <include>./nam_cab.h</include>
+      </includes>
+      <code.declaration><![CDATA[nam_cab::Fir<attr_taps> fir;
+int ir_n;
+uint32_t acc, nblk;
+]]></code.declaration>
+      <code.init><![CDATA[ir_n = 0;
+{
+#if __has_include("../nam/attr_ir")
+#include "../nam/attr_ir"
+   fir.init(nam_ir_coefs, nam_ir_count);
+   ir_n = fir.n;
+#else
+   fir.init(0, 0);
+   LogTextMessage("nam/cab: no IR, ~/Library/Akso/nam/attr_ir");
+#endif
+}
+acc = 0; nblk = 0;
+disp_taps = ir_n;
+disp_permille = 0;
+]]></code.init>
+      <code.krate><![CDATA[uint32_t t0 = port_rt_get_counter_value();
+if (param_bypass || ir_n == 0) {
+   for (int i = 0; i < BUFSIZE; i++) outlet_out[i] = inlet_in[i];
+} else {
+   float y[BUFSIZE];
+   for (int i = 0; i < BUFSIZE; i++) y[i] = q27_to_float(inlet_in[i]);
+   fir.process(y);
+   for (int i = 0; i < BUFSIZE; i++) {
+      float v = y[i];
+      v = v > 15.9f ? 15.9f : (v < -15.9f ? -15.9f : v);
+      outlet_out[i] = float_to_q27(v);
+   }
+}
+acc += port_rt_get_counter_value() - t0;
+if (++nblk >= 3000) {
+   disp_permille = (int32_t)(((uint64_t)acc * 1000) / ((uint64_t)STM32_SYS_CK));
+   acc = 0; nblk = 0;
+}
+]]></code.krate>
+   </obj.normal>
+</objdefs>
