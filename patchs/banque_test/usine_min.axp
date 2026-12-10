@@ -1,0 +1,33 @@
+<patch-1.0>
+   <obj type="osc/sine" name="sine_1" x="20" y="20">
+      <params>
+         <frac32.s.map name="pitch" value="0.0"/>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="math/*c" name="volume" x="140" y="20">
+      <params>
+         <frac32.u.map name="amp" value="8.0"/>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="audio/out stereo" name="out" x="260" y="20">
+      <params/>
+      <attribs/>
+   </obj>
+   <nets>
+      <net>
+         <source obj="sine_1" outlet="wave"/>
+         <dest obj="volume" inlet="in"/>
+      </net>
+      <net>
+         <source obj="volume" outlet="out"/>
+         <dest obj="out" inlet="left"/>
+         <dest obj="out" inlet="right"/>
+      </net>
+   </nets>
+   <settings>
+      <subpatchmode>no</subpatchmode>
+   </settings>
+   <notes><![CDATA[Minimal patch without aksofix objects, to test starting from the SD card.]]></notes>
+</patch-1.0>

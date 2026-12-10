@@ -1,0 +1,612 @@
+<patch-1.0 appVersion="3.0.1">
+   <obj type="ctrl/dial b" name="PITCH" x="14" y="14">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/dial p" name="TIMBRE" x="100" y="14">
+      <params><frac32.u.map name="value" value="32.0"/></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/dial p" name="COLOR" x="186" y="14">
+      <params><frac32.u.map name="value" value="32.0"/></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="lfo/square" name="STRIKE" x="272" y="14">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/i radio 8 h" name="SLOT" x="400" y="14">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/i radio 8 h" name="BANK" x="400" y="70">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/i radio 4 h" name="SECTION" x="400" y="126">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/saw" name="SRC" x="14" y="112">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 8" uuid="a09f1f8ed9a5ae2334f6eaee0bf5500cdaa683ea" name="bmux0" x="1800" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 8" uuid="a09f1f8ed9a5ae2334f6eaee0bf5500cdaa683ea" name="bmux1" x="1800" y="560">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 8" uuid="a09f1f8ed9a5ae2334f6eaee0bf5500cdaa683ea" name="bmux2" x="1800" y="820">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 8" uuid="a09f1f8ed9a5ae2334f6eaee0bf5500cdaa683ea" name="bmux3" x="1800" y="1080">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 8" uuid="a09f1f8ed9a5ae2334f6eaee0bf5500cdaa683ea" name="bmux4" x="1800" y="1340">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 8" uuid="a09f1f8ed9a5ae2334f6eaee0bf5500cdaa683ea" name="bmux5" x="1800" y="1600">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 8" uuid="a09f1f8ed9a5ae2334f6eaee0bf5500cdaa683ea" name="brds_bank" x="2000" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/blown" name="B00_blown" x="14" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/bowed" name="B01_bowed" x="214" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/buzz" name="B02_buzz" x="414" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/chaoticfeedbackfm" name="B03_chaoticfeedbackfm" x="614" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/clockednoise" name="B04_clockednoise" x="814" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/comb" name="B05_comb" x="1014" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/csaw" name="B06_csaw" x="1214" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/csaw sync" name="B07_csaw_sync" x="1414" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/cymbal" name="B08_cymbal" x="14" y="560">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/digitalmodulation" name="B09_digitalmodulation" x="214" y="560">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/feedbackfm" name="B10_feedbackfm" x="414" y="560">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/filtered" name="B11_filtered" x="614" y="560">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/filterednoise" name="B12_filterednoise" x="814" y="560">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/fluted" name="B13_fluted" x="1014" y="560">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/fm" name="B14_fm" x="1214" y="560">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/granularcloud" name="B15_granularcloud" x="1414" y="560">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/harmonics" name="B16_harmonics" x="14" y="820">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/kick" name="B17_kick" x="214" y="820">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/particlenoise" name="B18_particlenoise" x="414" y="820">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/plucked" name="B19_plucked" x="614" y="820">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/questionmark" name="B20_questionmark" x="814" y="820">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/saw" name="B21_saw" x="1014" y="820">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/sawswarm" name="B22_sawswarm" x="1214" y="820">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/sinefold" name="B23_sinefold" x="1414" y="820">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/snare" name="B24_snare" x="14" y="1080">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/square" name="B25_square" x="214" y="1080">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/struckbell" name="B26_struckbell" x="414" y="1080">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/struckdrum" name="B27_struckdrum" x="614" y="1080">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/toy" name="B28_toy" x="814" y="1080">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/triangle" name="B29_triangle" x="1014" y="1080">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/trianglefold" name="B30_trianglefold" x="1214" y="1080">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/tripleringmod" name="B31_tripleringmod" x="1414" y="1080">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/twinpeaksnoise" name="B32_twinpeaksnoise" x="14" y="1340">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/vosim" name="B33_vosim" x="214" y="1340">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/vowel" name="B34_vowel" x="414" y="1340">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/vowelfof" name="B35_vowelfof" x="614" y="1340">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/vsaw" name="B36_vsaw" x="814" y="1340">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/waveline" name="B37_waveline" x="1014" y="1340">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/wavemap" name="B38_wavemap" x="1214" y="1340">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/wavetables" name="B39_wavetables" x="1414" y="1340">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="sss/MI/braidsA" name="B40_braidsA" x="14" y="1600">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 4" uuid="e511105cf5630d1a0b4a144dc3fabb3cc7c07bd" name="OUT_SEL" x="2200" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="math/*c" uuid="7a66f52a9594e7e9eb31328ea725cb3641a80b55" name="VOLUME" x="2400" y="300">
+      <params><frac32.u.map name="amp" value="16.0"/></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="audio/out stereo" name="OUT" x="2600" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="disp/scope 128 b" name="SCOPE" x="2600" y="400">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <nets>
+      <net>
+         <source obj="PITCH" outlet="out"/>
+         <dest obj="SRC" inlet="pitch"/>
+         <dest obj="B00_blown" inlet="pitch"/>
+         <dest obj="B01_bowed" inlet="pitch"/>
+         <dest obj="B02_buzz" inlet="pitch"/>
+         <dest obj="B03_chaoticfeedbackfm" inlet="pitch"/>
+         <dest obj="B04_clockednoise" inlet="pitch"/>
+         <dest obj="B05_comb" inlet="pitch"/>
+         <dest obj="B06_csaw" inlet="pitch"/>
+         <dest obj="B07_csaw_sync" inlet="pitch"/>
+         <dest obj="B08_cymbal" inlet="pitch"/>
+         <dest obj="B09_digitalmodulation" inlet="pitch"/>
+         <dest obj="B10_feedbackfm" inlet="pitch"/>
+         <dest obj="B11_filtered" inlet="pitch"/>
+         <dest obj="B12_filterednoise" inlet="pitch"/>
+         <dest obj="B13_fluted" inlet="pitch"/>
+         <dest obj="B14_fm" inlet="pitch"/>
+         <dest obj="B15_granularcloud" inlet="pitch"/>
+         <dest obj="B16_harmonics" inlet="pitch"/>
+         <dest obj="B17_kick" inlet="pitch"/>
+         <dest obj="B18_particlenoise" inlet="pitch"/>
+         <dest obj="B19_plucked" inlet="pitch"/>
+         <dest obj="B20_questionmark" inlet="pitch"/>
+         <dest obj="B21_saw" inlet="pitch"/>
+         <dest obj="B22_sawswarm" inlet="pitch"/>
+         <dest obj="B23_sinefold" inlet="pitch"/>
+         <dest obj="B24_snare" inlet="pitch"/>
+         <dest obj="B25_square" inlet="pitch"/>
+         <dest obj="B26_struckbell" inlet="pitch"/>
+         <dest obj="B27_struckdrum" inlet="pitch"/>
+         <dest obj="B28_toy" inlet="pitch"/>
+         <dest obj="B29_triangle" inlet="pitch"/>
+         <dest obj="B30_trianglefold" inlet="pitch"/>
+         <dest obj="B31_tripleringmod" inlet="pitch"/>
+         <dest obj="B32_twinpeaksnoise" inlet="pitch"/>
+         <dest obj="B33_vosim" inlet="pitch"/>
+         <dest obj="B34_vowel" inlet="pitch"/>
+         <dest obj="B35_vowelfof" inlet="pitch"/>
+         <dest obj="B36_vsaw" inlet="pitch"/>
+         <dest obj="B37_waveline" inlet="pitch"/>
+         <dest obj="B38_wavemap" inlet="pitch"/>
+         <dest obj="B39_wavetables" inlet="pitch"/>
+         <dest obj="B40_braidsA" inlet="pitch"/>
+      </net>
+      <net>
+         <source obj="SLOT" outlet="out"/>
+         <dest obj="bmux0" inlet="s"/>
+         <dest obj="bmux1" inlet="s"/>
+         <dest obj="bmux2" inlet="s"/>
+         <dest obj="bmux3" inlet="s"/>
+         <dest obj="bmux4" inlet="s"/>
+         <dest obj="bmux5" inlet="s"/>
+      </net>
+      <net>
+         <source obj="BANK" outlet="out"/>
+         <dest obj="brds_bank" inlet="s"/>
+      </net>
+      <net>
+         <source obj="bmux0" outlet="o"/>
+         <dest obj="brds_bank" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="bmux1" outlet="o"/>
+         <dest obj="brds_bank" inlet="i1"/>
+      </net>
+      <net>
+         <source obj="bmux2" outlet="o"/>
+         <dest obj="brds_bank" inlet="i2"/>
+      </net>
+      <net>
+         <source obj="bmux3" outlet="o"/>
+         <dest obj="brds_bank" inlet="i3"/>
+      </net>
+      <net>
+         <source obj="bmux4" outlet="o"/>
+         <dest obj="brds_bank" inlet="i4"/>
+      </net>
+      <net>
+         <source obj="bmux5" outlet="o"/>
+         <dest obj="brds_bank" inlet="i5"/>
+      </net>
+      <net>
+         <source obj="TIMBRE" outlet="out"/>
+         <dest obj="B00_blown" inlet="timbre"/>
+         <dest obj="B01_bowed" inlet="timbre"/>
+         <dest obj="B02_buzz" inlet="timbre"/>
+         <dest obj="B03_chaoticfeedbackfm" inlet="timbre"/>
+         <dest obj="B04_clockednoise" inlet="timbre"/>
+         <dest obj="B06_csaw" inlet="timbre"/>
+         <dest obj="B07_csaw_sync" inlet="timbre"/>
+         <dest obj="B08_cymbal" inlet="timbre"/>
+         <dest obj="B09_digitalmodulation" inlet="timbre"/>
+         <dest obj="B10_feedbackfm" inlet="timbre"/>
+         <dest obj="B11_filtered" inlet="timbre"/>
+         <dest obj="B12_filterednoise" inlet="timbre"/>
+         <dest obj="B13_fluted" inlet="timbre"/>
+         <dest obj="B14_fm" inlet="timbre"/>
+         <dest obj="B15_granularcloud" inlet="timbre"/>
+         <dest obj="B16_harmonics" inlet="timbre"/>
+         <dest obj="B17_kick" inlet="timbre"/>
+         <dest obj="B18_particlenoise" inlet="timbre"/>
+         <dest obj="B19_plucked" inlet="timbre"/>
+         <dest obj="B20_questionmark" inlet="timbre"/>
+         <dest obj="B22_sawswarm" inlet="timbre"/>
+         <dest obj="B23_sinefold" inlet="timbre"/>
+         <dest obj="B24_snare" inlet="timbre"/>
+         <dest obj="B25_square" inlet="timbre"/>
+         <dest obj="B26_struckbell" inlet="timbre"/>
+         <dest obj="B27_struckdrum" inlet="timbre"/>
+         <dest obj="B28_toy" inlet="timbre"/>
+         <dest obj="B30_trianglefold" inlet="timbre"/>
+         <dest obj="B31_tripleringmod" inlet="timbre"/>
+         <dest obj="B32_twinpeaksnoise" inlet="timbre"/>
+         <dest obj="B33_vosim" inlet="timbre"/>
+         <dest obj="B34_vowel" inlet="timbre"/>
+         <dest obj="B35_vowelfof" inlet="timbre"/>
+         <dest obj="B36_vsaw" inlet="timbre"/>
+         <dest obj="B37_waveline" inlet="timbre"/>
+         <dest obj="B38_wavemap" inlet="timbre"/>
+         <dest obj="B39_wavetables" inlet="timbre"/>
+         <dest obj="B40_braidsA" inlet="timbre"/>
+      </net>
+      <net>
+         <source obj="COLOR" outlet="out"/>
+         <dest obj="B00_blown" inlet="color"/>
+         <dest obj="B01_bowed" inlet="color"/>
+         <dest obj="B03_chaoticfeedbackfm" inlet="color"/>
+         <dest obj="B04_clockednoise" inlet="color"/>
+         <dest obj="B05_comb" inlet="color"/>
+         <dest obj="B06_csaw" inlet="color"/>
+         <dest obj="B07_csaw_sync" inlet="color"/>
+         <dest obj="B08_cymbal" inlet="color"/>
+         <dest obj="B09_digitalmodulation" inlet="color"/>
+         <dest obj="B10_feedbackfm" inlet="color"/>
+         <dest obj="B11_filtered" inlet="color"/>
+         <dest obj="B12_filterednoise" inlet="color"/>
+         <dest obj="B13_fluted" inlet="color"/>
+         <dest obj="B14_fm" inlet="color"/>
+         <dest obj="B15_granularcloud" inlet="color"/>
+         <dest obj="B16_harmonics" inlet="color"/>
+         <dest obj="B17_kick" inlet="color"/>
+         <dest obj="B18_particlenoise" inlet="color"/>
+         <dest obj="B19_plucked" inlet="color"/>
+         <dest obj="B20_questionmark" inlet="color"/>
+         <dest obj="B22_sawswarm" inlet="color"/>
+         <dest obj="B24_snare" inlet="color"/>
+         <dest obj="B26_struckbell" inlet="color"/>
+         <dest obj="B27_struckdrum" inlet="color"/>
+         <dest obj="B28_toy" inlet="color"/>
+         <dest obj="B31_tripleringmod" inlet="color"/>
+         <dest obj="B32_twinpeaksnoise" inlet="color"/>
+         <dest obj="B33_vosim" inlet="color"/>
+         <dest obj="B34_vowel" inlet="color"/>
+         <dest obj="B35_vowelfof" inlet="color"/>
+         <dest obj="B37_waveline" inlet="color"/>
+         <dest obj="B38_wavemap" inlet="color"/>
+         <dest obj="B39_wavetables" inlet="color"/>
+         <dest obj="B40_braidsA" inlet="color"/>
+      </net>
+      <net>
+         <source obj="STRIKE" outlet="wave"/>
+         <dest obj="B00_blown" inlet="strike"/>
+         <dest obj="B01_bowed" inlet="strike"/>
+         <dest obj="B04_clockednoise" inlet="strike"/>
+         <dest obj="B08_cymbal" inlet="strike"/>
+         <dest obj="B09_digitalmodulation" inlet="strike"/>
+         <dest obj="B13_fluted" inlet="strike"/>
+         <dest obj="B17_kick" inlet="strike"/>
+         <dest obj="B19_plucked" inlet="strike"/>
+         <dest obj="B20_questionmark" inlet="strike"/>
+         <dest obj="B22_sawswarm" inlet="strike"/>
+         <dest obj="B24_snare" inlet="strike"/>
+         <dest obj="B26_struckbell" inlet="strike"/>
+         <dest obj="B27_struckdrum" inlet="strike"/>
+      </net>
+      <net>
+         <source obj="B00_blown" outlet="wave"/>
+         <dest obj="bmux0" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="B01_bowed" outlet="wave"/>
+         <dest obj="bmux0" inlet="i1"/>
+      </net>
+      <net>
+         <source obj="B02_buzz" outlet="wave"/>
+         <dest obj="bmux0" inlet="i2"/>
+      </net>
+      <net>
+         <source obj="B03_chaoticfeedbackfm" outlet="wave"/>
+         <dest obj="bmux0" inlet="i3"/>
+      </net>
+      <net>
+         <source obj="B04_clockednoise" outlet="wave"/>
+         <dest obj="bmux0" inlet="i4"/>
+      </net>
+      <net>
+         <source obj="SRC" outlet="wave"/>
+         <dest obj="B05_comb" inlet="in"/>
+      </net>
+      <net>
+         <source obj="B05_comb" outlet="wave"/>
+         <dest obj="bmux0" inlet="i5"/>
+      </net>
+      <net>
+         <source obj="B06_csaw" outlet="wave"/>
+         <dest obj="bmux0" inlet="i6"/>
+      </net>
+      <net>
+         <source obj="B07_csaw_sync" outlet="wave"/>
+         <dest obj="bmux0" inlet="i7"/>
+      </net>
+      <net>
+         <source obj="B08_cymbal" outlet="wave"/>
+         <dest obj="bmux1" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="B09_digitalmodulation" outlet="wave"/>
+         <dest obj="bmux1" inlet="i1"/>
+      </net>
+      <net>
+         <source obj="B10_feedbackfm" outlet="wave"/>
+         <dest obj="bmux1" inlet="i2"/>
+      </net>
+      <net>
+         <source obj="B11_filtered" outlet="wave"/>
+         <dest obj="bmux1" inlet="i3"/>
+      </net>
+      <net>
+         <source obj="B12_filterednoise" outlet="wave"/>
+         <dest obj="bmux1" inlet="i4"/>
+      </net>
+      <net>
+         <source obj="B13_fluted" outlet="wave"/>
+         <dest obj="bmux1" inlet="i5"/>
+      </net>
+      <net>
+         <source obj="B14_fm" outlet="wave"/>
+         <dest obj="bmux1" inlet="i6"/>
+      </net>
+      <net>
+         <source obj="B15_granularcloud" outlet="wave"/>
+         <dest obj="bmux1" inlet="i7"/>
+      </net>
+      <net>
+         <source obj="B16_harmonics" outlet="wave"/>
+         <dest obj="bmux2" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="B17_kick" outlet="wave"/>
+         <dest obj="bmux2" inlet="i1"/>
+      </net>
+      <net>
+         <source obj="B18_particlenoise" outlet="wave"/>
+         <dest obj="bmux2" inlet="i2"/>
+      </net>
+      <net>
+         <source obj="B19_plucked" outlet="wave"/>
+         <dest obj="bmux2" inlet="i3"/>
+      </net>
+      <net>
+         <source obj="B20_questionmark" outlet="wave"/>
+         <dest obj="bmux2" inlet="i4"/>
+      </net>
+      <net>
+         <source obj="B21_saw" outlet="wave"/>
+         <dest obj="bmux2" inlet="i5"/>
+      </net>
+      <net>
+         <source obj="B22_sawswarm" outlet="wave"/>
+         <dest obj="bmux2" inlet="i6"/>
+      </net>
+      <net>
+         <source obj="B23_sinefold" outlet="wave"/>
+         <dest obj="bmux2" inlet="i7"/>
+      </net>
+      <net>
+         <source obj="B24_snare" outlet="wave"/>
+         <dest obj="bmux3" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="B25_square" outlet="wave"/>
+         <dest obj="bmux3" inlet="i1"/>
+      </net>
+      <net>
+         <source obj="B26_struckbell" outlet="wave"/>
+         <dest obj="bmux3" inlet="i2"/>
+      </net>
+      <net>
+         <source obj="B27_struckdrum" outlet="wave"/>
+         <dest obj="bmux3" inlet="i3"/>
+      </net>
+      <net>
+         <source obj="B28_toy" outlet="wave"/>
+         <dest obj="bmux3" inlet="i4"/>
+      </net>
+      <net>
+         <source obj="B29_triangle" outlet="wave"/>
+         <dest obj="bmux3" inlet="i5"/>
+      </net>
+      <net>
+         <source obj="B30_trianglefold" outlet="wave"/>
+         <dest obj="bmux3" inlet="i6"/>
+      </net>
+      <net>
+         <source obj="B31_tripleringmod" outlet="wave"/>
+         <dest obj="bmux3" inlet="i7"/>
+      </net>
+      <net>
+         <source obj="B32_twinpeaksnoise" outlet="wave"/>
+         <dest obj="bmux4" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="B33_vosim" outlet="wave"/>
+         <dest obj="bmux4" inlet="i1"/>
+      </net>
+      <net>
+         <source obj="B34_vowel" outlet="wave"/>
+         <dest obj="bmux4" inlet="i2"/>
+      </net>
+      <net>
+         <source obj="B35_vowelfof" outlet="wave"/>
+         <dest obj="bmux4" inlet="i3"/>
+      </net>
+      <net>
+         <source obj="B36_vsaw" outlet="wave"/>
+         <dest obj="bmux4" inlet="i4"/>
+      </net>
+      <net>
+         <source obj="B37_waveline" outlet="wave"/>
+         <dest obj="bmux4" inlet="i5"/>
+      </net>
+      <net>
+         <source obj="B38_wavemap" outlet="wave"/>
+         <dest obj="bmux4" inlet="i6"/>
+      </net>
+      <net>
+         <source obj="B39_wavetables" outlet="wave"/>
+         <dest obj="bmux4" inlet="i7"/>
+      </net>
+      <net>
+         <source obj="B40_braidsA" outlet="wave"/>
+         <dest obj="bmux5" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="SECTION" outlet="out"/>
+         <dest obj="OUT_SEL" inlet="s"/>
+      </net>
+      <net>
+         <source obj="brds_bank" outlet="o"/>
+         <dest obj="OUT_SEL" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="OUT_SEL" outlet="o"/>
+         <dest obj="VOLUME" inlet="in"/>
+      </net>
+      <net>
+         <source obj="VOLUME" outlet="out"/>
+         <dest obj="OUT" inlet="left"/>
+         <dest obj="OUT" inlet="right"/>
+         <dest obj="SCOPE" inlet="in"/>
+      </net>
+   </nets>
+   <settings>
+      <subpatchmode>no</subpatchmode>
+   </settings>
+   <notes><![CDATA[Akso test patch: Braids / MI FX / tables.
+SECTION: 0=Braids 1=MI FX 2=tables (in generation order).
+BANK + SLOT select the source inside a section.]]></notes>
+</patch-1.0>

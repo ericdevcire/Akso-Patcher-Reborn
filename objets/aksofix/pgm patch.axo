@@ -1,0 +1,79 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="pgm patch" uuid="8cab7c886dcc87c1ecfc246055f8ee4091341d78">
+      <sDescription>MIDI Program Change -> loads the patch with that number from the sdcard patch bank (/index.axb, first line = program 1, sent as PC 0).
+Optional Bank Select: patch number = bank * 128 + program.
+A program change for the patch already running is ignored, and so is any program change when no sdcard is mounted (the running patch keeps playing).
+Put this object at the top level of every patch of the bank. Needs an sdcard.</sDescription>
+      <author>Akso fix</author>
+      <license>GPL</license>
+      <helpPatch>pgm.axh</helpPatch>
+      <inlets/>
+      <outlets>
+         <int32 name="index" description="index of the running patch in the bank (negative: not loaded from the bank)"/>
+         <int32 name="pgm" description="last program change received"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="channel">
+            <MenuEntries>
+               <string>patch channel</string>
+               <string>1</string><string>2</string><string>3</string><string>4</string>
+               <string>5</string><string>6</string><string>7</string><string>8</string>
+               <string>9</string><string>10</string><string>11</string><string>12</string>
+               <string>13</string><string>14</string><string>15</string><string>16</string>
+               <string>omni</string>
+            </MenuEntries>
+            <CEntries>
+               <string>attr_midichannel</string>
+               <string>0</string><string>1</string><string>2</string><string>3</string>
+               <string>4</string><string>5</string><string>6</string><string>7</string>
+               <string>8</string><string>9</string><string>10</string><string>11</string>
+               <string>12</string><string>13</string><string>14</string><string>15</string>
+               <string>16</string>
+            </CEntries>
+         </combo>
+         <combo name="bankselect">
+            <MenuEntries>
+               <string>none</string>
+               <string>CC0 (MSB)</string>
+               <string>CC32 (LSB)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>-1</string>
+               <string>0</string>
+               <string>32</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <code.declaration><![CDATA[int32_t bank;
+int32_t pending;
+int32_t lastpgm;
+]]></code.declaration>
+      <code.init><![CDATA[bank = 0;
+pending = -1;
+lastpgm = -1;
+]]></code.init>
+      <code.krate><![CDATA[if (pending >= 0) {
+  int32_t i = pending;
+  pending = -1;
+  if (!fs_ready) {
+    LogTextMessage("pgm patch: no SD card, program change %d ignored", (int)i);
+  } else if (i != (int32_t)GetIndexOfCurrentPatch()) {
+    LoadPatchIndexed(i);
+  }
+}
+outlet_index = (int32_t)GetIndexOfCurrentPatch();
+outlet_pgm = lastpgm;
+]]></code.krate>
+      <code.midihandler><![CDATA[if ((attr_channel == 16) || ((status & 0x0F) == attr_channel)) {
+  if ((status & 0xF0) == MIDI_PROGRAM_CHANGE) {
+    lastpgm = data1;
+    pending = bank * 128 + data1;
+  } else if (((status & 0xF0) == MIDI_CONTROL_CHANGE) && (data1 == attr_bankselect)) {
+    bank = data2;
+  }
+}
+]]></code.midihandler>
+   </obj.normal>
+</objdefs>

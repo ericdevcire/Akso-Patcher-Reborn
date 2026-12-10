@@ -1,0 +1,3194 @@
+diff --git a/objects/abhoth/wave/polyplay.axo b/objects/abhoth/wave/polyplay.axo
+index 97dd0988..9a5937f4 100644
+--- a/objects/abhoth/wave/polyplay.axo
++++ b/objects/abhoth/wave/polyplay.axo
+@@ -21,7 +21,7 @@
+       </params>
+       <attribs/>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+          <include>./pitchstreamer.h</include>
+       </includes>
+       <code.declaration><![CDATA[WORKING_AREA(waThreadSD, 850);
+diff --git a/objects/azaxo/patch/preset_manager_t.axo b/objects/azaxo/patch/preset_manager_t.axo
+index e25adaa0..339d6967 100644
+--- a/objects/azaxo/patch/preset_manager_t.axo
++++ b/objects/azaxo/patch/preset_manager_t.axo
+@@ -871,12 +871,14 @@
+             preset_save( th_prefix, th_preset_no );
+             DEBUGF_THREAD( "Save done" );
+           }
+-      }
++      return {}; /* Akso fix: missing return */
++}
+ 
+       static msg_t ThreadX(void *arg)
+       {
+         ((attr_parent *)arg)->ThreadX2();
+-      }
++      return {}; /* Akso fix: missing return */
++}
+ 
+       void th_start( int mode, const char *prefix, int preset_no )
+       {
+diff --git a/objects/drj/patch/preset_manager_threaded.axo b/objects/drj/patch/preset_manager_threaded.axo
+index d581dbfb..5dda6c2b 100644
+--- a/objects/drj/patch/preset_manager_threaded.axo
++++ b/objects/drj/patch/preset_manager_threaded.axo
+@@ -874,12 +874,14 @@
+             preset_save( th_prefix, th_preset_no );
+             DEBUGF_THREAD( "Save done" );
+           }
+-      }
++      return {}; /* Akso fix: missing return */
++}
+ 
+       static msg_t ThreadX(void *arg)
+       {
+         ((attr_parent *)arg)->ThreadX2();
+-      }
++      return {}; /* Akso fix: missing return */
++}
+ 
+       void th_start( int mode, const char *prefix, int preset_no )
+       {
+diff --git a/objects/euxo/1-0/gat8bitbang.axo b/objects/euxo/1-0/gat8bitbang.axo
+index 19316d39..27710de5 100644
+--- a/objects/euxo/1-0/gat8bitbang.axo
++++ b/objects/euxo/1-0/gat8bitbang.axo
+@@ -56,9 +56,11 @@ msg_t ThreadX2(){
+      chThdSleepMilliseconds(1);
+   }
+   chThdExit((msg_t)0);
++return {}; /* Akso fix: missing return */
+ }
+ static msg_t ThreadX(void *arg) {
+ ((attr_parent *)arg)->ThreadX2();
++return {}; /* Akso fix: missing return */
+ }
+ WORKING_AREA(waThreadX, 1024);
+ Thread *Thd;]]></code.declaration>
+diff --git a/objects/euxo/1-0/potcv.axo b/objects/euxo/1-0/potcv.axo
+index 96ffce04..4d55c628 100644
+--- a/objects/euxo/1-0/potcv.axo
++++ b/objects/euxo/1-0/potcv.axo
+@@ -168,9 +168,11 @@ msg_t ThreadX2(){
+      chThdSleepMilliseconds(1);
+   }
+   chThdExit((msg_t)0);
++return {}; /* Akso fix: missing return */
+ }
+ static msg_t ThreadX(void *arg) {
+ ((attr_parent *)arg)->ThreadX2();
++return {}; /* Akso fix: missing return */
+ }
+ WORKING_AREA(waThreadX, 1024);
+ Thread *Thd;]]></code.declaration>
+diff --git a/objects/euxo/1-2/axom/axomi.axo b/objects/euxo/1-2/axom/axomi.axo
+index 8df4a08a..e43d5d13 100644
+--- a/objects/euxo/1-2/axom/axomi.axo
++++ b/objects/euxo/1-2/axom/axomi.axo
+@@ -37,9 +37,11 @@ msg_t ThreadX2(){
+      chThdSleepMilliseconds(1);
+   }
+   chThdExit((msg_t)0);
++return {}; /* Akso fix: missing return */
+ }
+ static msg_t ThreadX(void *arg) {
+ ((attr_parent *)arg)->ThreadX2();
++return {}; /* Akso fix: missing return */
+ }
+ WORKING_AREA(waThreadX, 1024);
+ Thread *Thd;
+diff --git a/objects/euxo/1-2/axom/axomo.axo b/objects/euxo/1-2/axom/axomo.axo
+index fa550b92..81ae4a1e 100644
+--- a/objects/euxo/1-2/axom/axomo.axo
++++ b/objects/euxo/1-2/axom/axomo.axo
+@@ -24,9 +24,11 @@ msg_t ThreadX2(){
+      chThdSleepMilliseconds(1);
+   }
+   chThdExit((msg_t)0);
++return {}; /* Akso fix: missing return */
+ }
+ static msg_t ThreadX(void *arg) {
+ ((attr_parent *)arg)->ThreadX2();
++return {}; /* Akso fix: missing return */
+ }
+ WORKING_AREA(waThreadX, 1024);
+ Thread *Thd;]]></code.declaration>
+diff --git a/objects/euxo/1-2/midi/button_pot_led.axo b/objects/euxo/1-2/midi/button_pot_led.axo
+index 5c1eda9b..8c7a7a96 100644
+--- a/objects/euxo/1-2/midi/button_pot_led.axo
++++ b/objects/euxo/1-2/midi/button_pot_led.axo
+@@ -29,9 +29,11 @@ msg_t ThreadX2(){
+      chThdSleepMilliseconds(1);
+   }
+   chThdExit((msg_t)0);
++return {}; /* Akso fix: missing return */
+ }
+ static msg_t ThreadX(void *arg) {
+ ((attr_parent *)arg)->ThreadX2();
++return {}; /* Akso fix: missing return */
+ }
+ WORKING_AREA(waThreadX, 1024);
+ Thread *Thd;]]></code.declaration>
+diff --git a/objects/euxo/1-2/midi/buttonpot.axo b/objects/euxo/1-2/midi/buttonpot.axo
+index f431b3cf..d982c537 100644
+--- a/objects/euxo/1-2/midi/buttonpot.axo
++++ b/objects/euxo/1-2/midi/buttonpot.axo
+@@ -130,10 +130,12 @@ while(!chThdShouldTerminate()){
+ 
+   }
+   chThdExit((msg_t)0);
++return {}; /* Akso fix: missing return */
+ }
+ 
+ static msg_t EuxoButPot(void *arg) {
+ ((attr_parent *)arg)->ThreadX2();
++return {}; /* Akso fix: missing return */
+ }
+ WORKING_AREA(waEuxoButPot, 256);
+ Thread *Thd;
+diff --git a/objects/euxo/1-2/midi/leds.axo b/objects/euxo/1-2/midi/leds.axo
+index 9387782e..7fdcec79 100644
+--- a/objects/euxo/1-2/midi/leds.axo
++++ b/objects/euxo/1-2/midi/leds.axo
+@@ -45,9 +45,11 @@ while(!chThdShouldTerminate()){
+   	chThdSleepMilliseconds(1);
+   }
+   chThdExit((msg_t)0);
++return {}; /* Akso fix: missing return */
+ }
+ static msg_t EuxoLED(void *arg) {
+ ((attr_parent *)arg)->ThreadX2();
++return {}; /* Akso fix: missing return */
+ }
+ WORKING_AREA(waEuxoLED, 128);
+ Thread *Thd;
+diff --git a/objects/euxo/1-2/out/gat8.axo b/objects/euxo/1-2/out/gat8.axo
+index cc8b634c..2525e8ef 100644
+--- a/objects/euxo/1-2/out/gat8.axo
++++ b/objects/euxo/1-2/out/gat8.axo
+@@ -45,9 +45,11 @@ msg_t ThreadX2(){
+ 
+   }
+   chThdExit((msg_t)0);
++return {}; /* Akso fix: missing return */
+ }
+ static msg_t ThreadX(void *arg) {
+ ((attr_parent *)arg)->ThreadX2();
++return {}; /* Akso fix: missing return */
+ }
+ WORKING_AREA(waThreadX, 1024);
+ Thread *Thd;]]></code.declaration>
+diff --git a/objects/hug/gpio/midi_out.axo b/objects/hug/gpio/midi_out.axo
+index ac28e226..d0765839 100644
+--- a/objects/hug/gpio/midi_out.axo
++++ b/objects/hug/gpio/midi_out.axo
+@@ -26,9 +26,11 @@ msg_t ThreadX2(){
+      chThdSleepMilliseconds(1);
+   }
+   chThdExit((msg_t)0);
++return {}; /* Akso fix: missing return */
+ }
+ static msg_t ThreadX(void *arg) {
+ ((attr_parent *)arg)->ThreadX2();
++return {}; /* Akso fix: missing return */
+ }
+ WORKING_AREA(waThreadX, 1024);
+ Thread *Thd;]]></code.declaration>
+diff --git a/objects/hug/gpio/spi/shiftRegister.axo b/objects/hug/gpio/spi/shiftRegister.axo
+index c88697e4..bcc52510 100644
+--- a/objects/hug/gpio/spi/shiftRegister.axo
++++ b/objects/hug/gpio/spi/shiftRegister.axo
+@@ -48,9 +48,11 @@ msg_t ThreadX2(){
+      chThdSleepMilliseconds(1);
+   }
+   chThdExit((msg_t)0);
++return {}; /* Akso fix: missing return */
+ }
+ static msg_t ThreadX(void *arg) {
+ ((attr_parent *)arg)->ThreadX2();
++return {}; /* Akso fix: missing return */
+ }
+ WORKING_AREA(waThreadX, 1024);
+ Thread *Thd;]]></code.declaration>
+diff --git a/objects/jaffa/rand/rp128II.axo b/objects/jaffa/rand/rp128II.axo
+index e82fb6fb..fd83adad 100644
+--- a/objects/jaffa/rand/rp128II.axo
++++ b/objects/jaffa/rand/rp128II.axo
+@@ -35,7 +35,7 @@ Select pattern, offset &amp; length control for the pattern. 128 random values i
+       </params>
+       <attribs/>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/jaffa/table/saveload.axo b/objects/jaffa/table/saveload.axo
+index 3ea41e30..5413ef42 100644
+--- a/objects/jaffa/table/saveload.axo
++++ b/objects/jaffa/table/saveload.axo
+@@ -16,7 +16,7 @@
+          <table name="suffix"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/jaffa/table/table2.axo b/objects/jaffa/table/table2.axo
+index 5c451625..6ab9679e 100644
+--- a/objects/jaffa/table/table2.axo
++++ b/objects/jaffa/table/table2.axo
+@@ -77,7 +77,7 @@ Se help file about how to connect!</sDescription>
+          <table name="suffix"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/jaffa/table/tablecombo1.axo b/objects/jaffa/table/tablecombo1.axo
+index 144ff65d..0c837061 100644
+--- a/objects/jaffa/table/tablecombo1.axo
++++ b/objects/jaffa/table/tablecombo1.axo
+@@ -68,7 +68,7 @@ string/indexed</sDescription>
+          <table name="suffix"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/jaffa/table/tablecombo2.axo b/objects/jaffa/table/tablecombo2.axo
+index cfe9d32a..3f17a5c4 100644
+--- a/objects/jaffa/table/tablecombo2.axo
++++ b/objects/jaffa/table/tablecombo2.axo
+@@ -85,7 +85,7 @@ This version has also got Dr. Justice deglitcher implemented, which mutes all so
+          </combo>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/jaffa/test/tabletry52.axo b/objects/jaffa/test/tabletry52.axo
+index afe70e58..9bbbf818 100644
+--- a/objects/jaffa/test/tabletry52.axo
++++ b/objects/jaffa/test/tabletry52.axo
+@@ -88,7 +88,7 @@ Se help file about how to connect!</sDescription>
+          </combo>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/jt/granular/graindelay.axo b/objects/jt/granular/graindelay.axo
+index eab49dd2..761f9fc7 100644
+--- a/objects/jt/granular/graindelay.axo
++++ b/objects/jt/granular/graindelay.axo
+@@ -134,26 +134,18 @@ __attribute__( ( always_inline ) ) __STATIC_INLINE int32_t _SMLAWB (int32_t op1,
+   return(result);
+ }
+ 
++/* Akso fix: the STM32F4 DMA2D copy is replaced by a CPU copy (on the H7, DMA2D
++   cannot reach DTCM and bypasses the data cache). Same result. */
++int dmacopy_nwords;
+ void setupDMACopy(int nwords) {
+-	DMA2D->IFCR |= DMA2D_IFSR_CTEIF;
+-	DMA2D->IFCR |= DMA2D_IFSR_CTCIF;
+-	DMA2D->CR = 0;
+-	DMA2D->FGPFCCR = 0;
+-	DMA2D->OPFCCR = 0;
+-	DMA2D->FGOR = 0;
+-	DMA2D->OOR = 0;
+-	DMA2D->NLR = 1 + (nwords<<16);
++	dmacopy_nwords = nwords;
+ }
+ 
+ void initiateDMACopy(volatile int32_t * pDst, volatile int32_t * pSrc) {
+-	DMA2D->FGMAR = (uint32_t)pSrc;
+-	DMA2D->OMAR = (uint32_t)pDst;
+-	DMA2D->CR |= DMA2D_CR_START;
++	for (int i = 0; i < dmacopy_nwords; i++) pDst[i] = pSrc[i];
+ }
+ 
+ void waitDMACopyComplete(){
+-	while (DMA2D->CR & DMA2D_CR_START) {
+-	}
+ }
+ 
+ int window_triangle(int phase){
+@@ -243,9 +235,7 @@ writepos = 0;
+ for(i=0;i<LENGTH*2;i++) array[i] = 0;
+ 
+ // initialize DMA2D engine
+-RCC->AHB1ENR |= RCC_AHB1ENR_DMA2DEN;
+-RCC->AHB1RSTR |= RCC_AHB1RSTR_DMA2DRST;
+-RCC->AHB1RSTR &= ~RCC_AHB1RSTR_DMA2DRST;
++/* Akso fix: no DMA2D (CPU copy) */
+ 
+ for(i=0;i<ngrains;i++){
+ 	offsets[i] = (int32_t *)&array[0];
+diff --git a/objects/jt/granular/graintable.axo b/objects/jt/granular/graintable.axo
+index c3752adc..b88f7b7b 100644
+--- a/objects/jt/granular/graintable.axo
++++ b/objects/jt/granular/graintable.axo
+@@ -102,26 +102,18 @@ __attribute__( ( always_inline ) ) __STATIC_INLINE int32_t _SMLAWB (int32_t op1,
+   return(result);
+ }
+ 
++/* Akso fix: the STM32F4 DMA2D copy is replaced by a CPU copy (on the H7, DMA2D
++   cannot reach DTCM and bypasses the data cache). Same result. */
++int dmacopy_nwords;
+ void setupDMACopy(int nwords) {
+-	DMA2D->IFCR |= DMA2D_IFSR_CTEIF;
+-	DMA2D->IFCR |= DMA2D_IFSR_CTCIF;
+-	DMA2D->CR = 0;
+-	DMA2D->FGPFCCR = 0;
+-	DMA2D->OPFCCR = 0;
+-	DMA2D->FGOR = 0;
+-	DMA2D->OOR = 0;
+-	DMA2D->NLR = 1 + (nwords<<16);
++	dmacopy_nwords = nwords;
+ }
+ 
+ void initiateDMACopy(volatile int32_t * pDst, volatile int32_t * pSrc) {
+-	DMA2D->FGMAR = (uint32_t)pSrc;
+-	DMA2D->OMAR = (uint32_t)pDst;
+-	DMA2D->CR |= DMA2D_CR_START;
++	for (int i = 0; i < dmacopy_nwords; i++) pDst[i] = pSrc[i];
+ }
+ 
+ void waitDMACopyComplete(){
+-	while (DMA2D->CR & DMA2D_CR_START) {
+-	}
+ }
+ 
+ int window_triangle(int phase){
+@@ -205,9 +197,7 @@ void simd16_env(int32_t *outp, int32_t a_new, int32_t a_prev, volatile int32_t *
+ 	}
+ }]]></code.declaration>
+       <code.init><![CDATA[// initialize DMA2D engine
+-RCC->AHB1ENR |= RCC_AHB1ENR_DMA2DEN;
+-RCC->AHB1RSTR |= RCC_AHB1RSTR_DMA2DRST;
+-RCC->AHB1RSTR &= ~RCC_AHB1RSTR_DMA2DRST;
++/* Akso fix: no DMA2D (CPU copy) */
+ 
+ int i;
+ for(i=0;i<ngrains;i++){
+diff --git a/objects/jt/granular/grainverb.axo b/objects/jt/granular/grainverb.axo
+index 137fe2c9..3c166542 100644
+--- a/objects/jt/granular/grainverb.axo
++++ b/objects/jt/granular/grainverb.axo
+@@ -146,26 +146,18 @@ __attribute__( ( always_inline ) ) __STATIC_INLINE int32_t _SMLAWB (int32_t op1,
+   return(result);
+ }
+ 
++/* Akso fix: the STM32F4 DMA2D copy is replaced by a CPU copy (on the H7, DMA2D
++   cannot reach DTCM and bypasses the data cache). Same result. */
++int dmacopy_nwords;
+ void setupDMACopy(int nwords) {
+-	DMA2D->IFCR |= DMA2D_IFSR_CTEIF;
+-	DMA2D->IFCR |= DMA2D_IFSR_CTCIF;
+-	DMA2D->CR = 0;
+-	DMA2D->FGPFCCR = 0;
+-	DMA2D->OPFCCR = 0;
+-	DMA2D->FGOR = 0;
+-	DMA2D->OOR = 0;
+-	DMA2D->NLR = 1 + (nwords<<16);
++	dmacopy_nwords = nwords;
+ }
+ 
+ void initiateDMACopy(volatile int32_t * pDst, volatile int32_t * pSrc) {
+-	DMA2D->FGMAR = (uint32_t)pSrc;
+-	DMA2D->OMAR = (uint32_t)pDst;
+-	DMA2D->CR |= DMA2D_CR_START;
++	for (int i = 0; i < dmacopy_nwords; i++) pDst[i] = pSrc[i];
+ }
+ 
+ void waitDMACopyComplete(){
+-	while (DMA2D->CR & DMA2D_CR_START) {
+-	}
+ }
+ 
+ int window_triangle(int phase){
+@@ -255,9 +247,7 @@ writepos = 0;
+ for(i=0;i<LENGTH*2;i++) array[i] = 0;
+ 
+ // initialize DMA2D engine
+-RCC->AHB1ENR |= RCC_AHB1ENR_DMA2DEN;
+-RCC->AHB1RSTR |= RCC_AHB1RSTR_DMA2DRST;
+-RCC->AHB1RSTR &= ~RCC_AHB1RSTR_DMA2DRST;
++/* Akso fix: no DMA2D (CPU copy) */
+ 
+ for(i=0;i<ngrains;i++){
+ 	offsets[i] = (int32_t *)&array[0];
+diff --git a/objects/jt/midi/play.axo b/objects/jt/midi/play.axo
+index 0bc8dc1e..8abd04c3 100644
+--- a/objects/jt/midi/play.axo
++++ b/objects/jt/midi/play.axo
+@@ -40,7 +40,7 @@ Can only start playback from the beginning of the midi file.</sDescription>
+       </attribs>
+       <includes>
+          <include>./tml_impl.h</include>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/jv/lkm1638/lkm1638-buttons-leds.axo b/objects/jv/lkm1638/lkm1638-buttons-leds.axo
+index ab4d38db..a4cc316a 100644
+--- a/objects/jv/lkm1638/lkm1638-buttons-leds.axo
++++ b/objects/jv/lkm1638/lkm1638-buttons-leds.axo
+@@ -180,11 +180,13 @@
+ 			}
+ 	
+ 			chThdExit((msg_t)0);
+-		}
++		return {}; /* Akso fix: missing return */
++}
+ 
+ 		static msg_t ThreadX(void *arg) {
+ 			((attr_parent *)arg)->ThreadX2();
+-		}
++		return {}; /* Akso fix: missing return */
++}
+ 
+ 		WORKING_AREA(waThreadX, 1024);
+ 
+diff --git a/objects/jv/lkm1638/lkm1638-buttons.axo b/objects/jv/lkm1638/lkm1638-buttons.axo
+index 131ad79e..8a14e225 100644
+--- a/objects/jv/lkm1638/lkm1638-buttons.axo
++++ b/objects/jv/lkm1638/lkm1638-buttons.axo
+@@ -96,11 +96,13 @@
+ 			}
+ 	
+ 			chThdExit((msg_t)0);
+-		}
++		return {}; /* Akso fix: missing return */
++}
+ 
+ 		static msg_t ThreadX(void *arg) {
+ 			((attr_parent *)arg)->ThreadX2();
+-		}
++		return {}; /* Akso fix: missing return */
++}
+ 
+ 		WORKING_AREA(waThreadX, 1024);
+ 
+diff --git a/objects/jv/lkm1638/lkm1638-display-toggle-led.axo b/objects/jv/lkm1638/lkm1638-display-toggle-led.axo
+index 12e8c4d2..9857189b 100644
+--- a/objects/jv/lkm1638/lkm1638-display-toggle-led.axo
++++ b/objects/jv/lkm1638/lkm1638-display-toggle-led.axo
+@@ -305,11 +305,13 @@
+ 			}
+ 	
+ 			chThdExit((msg_t)0);
+-		}
++		return {}; /* Akso fix: missing return */
++}
+ 
+ 		static msg_t ThreadX(void *arg) {
+ 			((attr_parent *)arg)->ThreadX2();
+-		}
++		return {}; /* Akso fix: missing return */
++}
+ 
+ 		WORKING_AREA(waThreadX, 1024);
+ 
+diff --git a/objects/jv/lkm1638/lkm1638-leds.axo b/objects/jv/lkm1638/lkm1638-leds.axo
+index 59557306..4d2220aa 100644
+--- a/objects/jv/lkm1638/lkm1638-leds.axo
++++ b/objects/jv/lkm1638/lkm1638-leds.axo
+@@ -153,11 +153,13 @@
+ 			}
+ 	
+ 			chThdExit((msg_t)0);
+-		}
++		return {}; /* Akso fix: missing return */
++}
+ 
+ 		static msg_t ThreadX(void *arg) {
+ 			((attr_parent *)arg)->ThreadX2();
+-		}
++		return {}; /* Akso fix: missing return */
++}
+ 
+ 		WORKING_AREA(waThreadX, 1024);
+ 
+diff --git a/objects/jv/lkm1638/lkm1638-toggles-leds.axo b/objects/jv/lkm1638/lkm1638-toggles-leds.axo
+index 82662fe7..48a73bbe 100644
+--- a/objects/jv/lkm1638/lkm1638-toggles-leds.axo
++++ b/objects/jv/lkm1638/lkm1638-toggles-leds.axo
+@@ -235,11 +235,13 @@
+ 			}
+ 	
+ 			chThdExit((msg_t)0);
+-		}
++		return {}; /* Akso fix: missing return */
++}
+ 
+ 		static msg_t ThreadX(void *arg) {
+ 			((attr_parent *)arg)->ThreadX2();
+-		}
++		return {}; /* Akso fix: missing return */
++}
+ 
+ 		WORKING_AREA(waThreadX, 1024);
+ 
+diff --git a/objects/oscar/patch/xtor manager.axo b/objects/oscar/patch/xtor manager.axo
+index d974ed36..a5fd31ec 100644
+--- a/objects/oscar/patch/xtor manager.axo	
++++ b/objects/oscar/patch/xtor manager.axo	
+@@ -179,10 +179,12 @@ msg_t ThreadX2(){
+ 		save( th_prefix, th_preset_no );
+ 		DEBUGF_THREAD( "xtor save done" );
+ 	}
++return {}; /* Akso fix: missing return */
+ }
+ 
+ static msg_t ThreadX(void *arg){
+ 	((attr_parent *)arg)->ThreadX2();
++return {}; /* Akso fix: missing return */
+ }
+ 
+ void th_start( int mode, const char *prefix, int preset_no ){
+diff --git a/objects/rbrt/data/tload.axo b/objects/rbrt/data/tload.axo
+index b3ace6b5..5e9f01b5 100644
+--- a/objects/rbrt/data/tload.axo
++++ b/objects/rbrt/data/tload.axo
+@@ -16,7 +16,7 @@
+          <objref name="table"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/data/tsave.axo b/objects/rbrt/data/tsave.axo
+index 4e6a6e17..a5f75959 100644
+--- a/objects/rbrt/data/tsave.axo
++++ b/objects/rbrt/data/tsave.axo
+@@ -19,7 +19,7 @@
+          <objref name="table"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/looper/loop_multi_edit.axh b/objects/rbrt/looper/loop_multi_edit.axh
+index cd3fc66a..4698e38e 100644
+--- a/objects/rbrt/looper/loop_multi_edit.axh
++++ b/objects/rbrt/looper/loop_multi_edit.axh
+@@ -488,7 +488,7 @@
+             <objref name="wave"/>
+          </attribs>
+          <includes>
+-            <include>chibios/ext/fatfs/src/ff.h</include>
++            <include>ff.h</include>
+          </includes>
+          <depends>
+             <depend>fatfs</depend>
+diff --git a/objects/rbrt/old/loop_multi_stereo.axo b/objects/rbrt/old/loop_multi_stereo.axo
+index 8d84d666..b0232d7f 100644
+--- a/objects/rbrt/old/loop_multi_stereo.axo
++++ b/objects/rbrt/old/loop_multi_stereo.axo
+@@ -93,6 +93,7 @@ rec_max =attr_tableL.LENGTH >> attr_slots;
+  	if (mode)	{
+         if ((csample > (spos -12)) && (csample < (spos +12))) { rec = 0;} 
+         } else rec = 0;
++   } /* Akso fix: missing brace (same as loop_multi) */
+            
+    //record   
+    if (rec)  {
+@@ -114,6 +115,7 @@ rec_max =attr_tableL.LENGTH >> attr_slots;
+      
+     if (mode)
+      outlet_start = start; 
++     else outlet_start = 0;
+ 
+       } 
+ 
+diff --git a/objects/rbrt/sstation/IO.axo b/objects/rbrt/sstation/IO.axo
+index a7243716..2b1ecf9c 100644
+--- a/objects/rbrt/sstation/IO.axo
++++ b/objects/rbrt/sstation/IO.axo
+@@ -27,7 +27,7 @@
+          <objref name="smplr"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/testing/brainlist.axo b/objects/rbrt/testing/brainlist.axo
+index cf670092..98407d70 100644
+--- a/objects/rbrt/testing/brainlist.axo
++++ b/objects/rbrt/testing/brainlist.axo
+@@ -21,7 +21,7 @@
+          <objref name="flist"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/testing/dir.axo b/objects/rbrt/testing/dir.axo
+index c92b0f5f..192b02ad 100644
+--- a/objects/rbrt/testing/dir.axo
++++ b/objects/rbrt/testing/dir.axo
+@@ -24,7 +24,7 @@
+          <table name="filter"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/testing/dirlist.axo b/objects/rbrt/testing/dirlist.axo
+index f32185a5..1580cd53 100644
+--- a/objects/rbrt/testing/dirlist.axo
++++ b/objects/rbrt/testing/dirlist.axo
+@@ -23,7 +23,7 @@
+          <table name="filter"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/testing/fplay_s.axo b/objects/rbrt/testing/fplay_s.axo
+index 6028428f..a5636070 100644
+--- a/objects/rbrt/testing/fplay_s.axo
++++ b/objects/rbrt/testing/fplay_s.axo
+@@ -19,7 +19,7 @@
+          <file name="fn"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+          <include>./streamer.h</include>
+       </includes>
+       <code.declaration><![CDATA[WORKING_AREA(waThreadSD, 800);
+diff --git a/objects/rbrt/testing/readir_3.axo b/objects/rbrt/testing/readir_3.axo
+index 009b92ae..e3d1937f 100644
+--- a/objects/rbrt/testing/readir_3.axo
++++ b/objects/rbrt/testing/readir_3.axo
+@@ -23,7 +23,7 @@
+          <table name="filter"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/testing/sstation saveload.axo b/objects/rbrt/testing/sstation saveload.axo
+index 0fb3a142..3d2ba670 100644
+--- a/objects/rbrt/testing/sstation saveload.axo	
++++ b/objects/rbrt/testing/sstation saveload.axo	
+@@ -24,7 +24,7 @@
+          <objref name="smplr"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/testing/tload.axo b/objects/rbrt/testing/tload.axo
+index d48e23d1..d066b662 100644
+--- a/objects/rbrt/testing/tload.axo
++++ b/objects/rbrt/testing/tload.axo
+@@ -19,7 +19,7 @@
+          <objref name="data"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/testing/tsave.axo b/objects/rbrt/testing/tsave.axo
+index 2c2fcd77..95fa759c 100644
+--- a/objects/rbrt/testing/tsave.axo
++++ b/objects/rbrt/testing/tsave.axo
+@@ -19,7 +19,7 @@
+          <objref name="wave"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/testing/tsave2.axo b/objects/rbrt/testing/tsave2.axo
+index 77c3f50f..b4addcf3 100644
+--- a/objects/rbrt/testing/tsave2.axo
++++ b/objects/rbrt/testing/tsave2.axo
+@@ -19,7 +19,7 @@
+          <objref name="wave"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/testing/tsaveload 6.axo b/objects/rbrt/testing/tsaveload 6.axo
+index 857aa876..dc0ff64f 100644
+--- a/objects/rbrt/testing/tsaveload 6.axo	
++++ b/objects/rbrt/testing/tsaveload 6.axo	
+@@ -30,7 +30,7 @@
+          <objref name="t6"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/testing/tsaveload.axo b/objects/rbrt/testing/tsaveload.axo
+index 8ff0ef3f..d58a9593 100644
+--- a/objects/rbrt/testing/tsaveload.axo
++++ b/objects/rbrt/testing/tsaveload.axo
+@@ -30,7 +30,7 @@
+          <table name="fn6"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/testing/tserial 6.axo b/objects/rbrt/testing/tserial 6.axo
+index 2d1aebca..21eeacde 100644
+--- a/objects/rbrt/testing/tserial 6.axo	
++++ b/objects/rbrt/testing/tserial 6.axo	
+@@ -18,7 +18,7 @@
+          <objref name="table"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/rbrt/testing/tserial.axo b/objects/rbrt/testing/tserial.axo
+index 9dcf37c8..6fee777b 100644
+--- a/objects/rbrt/testing/tserial.axo
++++ b/objects/rbrt/testing/tserial.axo
+@@ -18,7 +18,7 @@
+          <objref name="table"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/sss/2Dtablemorph.axo b/objects/sss/2Dtablemorph.axo
+index c17caf63..01248ecd 100755
+--- a/objects/sss/2Dtablemorph.axo
++++ b/objects/sss/2Dtablemorph.axo
+@@ -82,10 +82,12 @@ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t tablemix(int32_t inst,int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }
+ int32_t M1step;
+ int32_t M1prv;
+diff --git a/objects/sss/MI/FX/clouds_fx.h b/objects/sss/MI/FX/clouds_fx.h
+index b176fdff..8a5b024a 100644
+--- a/objects/sss/MI/FX/clouds_fx.h
++++ b/objects/sss/MI/FX/clouds_fx.h
+@@ -1,4 +1,5 @@
+-#pragma once
++#ifndef AKSO_CLOUDS_FX_H_
++#define AKSO_CLOUDS_FX_H_
+ 
+ namespace clouds_deriv {
+ 
+@@ -572,3 +573,4 @@ class Reverb {
+ 
+ 
+ }  // namespace clouds
++#endif // AKSO_CLOUDS_FX_H_
+diff --git a/objects/sss/MI/FX/glitch.axo b/objects/sss/MI/FX/glitch.axo
+index f992c92a..5e94b3aa 100644
+--- a/objects/sss/MI/FX/glitch.axo
++++ b/objects/sss/MI/FX/glitch.axo
+@@ -81,7 +81,7 @@ int i;
+ int SL,sel;
+ bool trg,gate;
+ 
+-int32_t Chorus(int32_t m1,int32_t m2,int32_t m3){
++void Chorus(int32_t m1,int32_t m2,int32_t m3){
+ static float left[BUFSIZE];
+ static float right[BUFSIZE];
+ chorus.set_amount(q27_to_float(m1));
+@@ -114,7 +114,7 @@ for(i=0;i<BUFSIZE;i++){
+ 
+ 
+ 
+-int32_t Reverb(int32_t m1,int32_t m2,int32_t m3){
++void Reverb(int32_t m1,int32_t m2,int32_t m3){
+ static float left[BUFSIZE];
+ static float right[BUFSIZE];
+ reverb.set_amount(q27_to_float(m1));
+@@ -134,7 +134,7 @@ for(i=0;i<BUFSIZE;i++){
+ }
+ }
+ int32_t RT;
+-int32_t Retrig(int32_t m1,int32_t m2,int32_t m3){
++void Retrig(int32_t m1,int32_t m2,int32_t m3){
+ int32_t mx;
+ int32_t N[2]={0,4};
+ int32_t stp,oct;
+@@ -168,7 +168,7 @@ R[i]=__SSAT(___SMMUL(mix,tmp2<<1)+R[i],28);
+ };
+ 
+ 
+-int32_t Phaser(int32_t m1,int32_t m2,int32_t m3){
++void Phaser(int32_t m1,int32_t m2,int32_t m3){
+ MTOF((1<<27)-(m2<<1),TM1)
+ TM1=TM1>>1;
+ int32_t Pshift=__SSAT(m3-(1<<26)<<1,28);
+@@ -211,7 +211,7 @@ for(i=0;i<BUFSIZE;i++){
+ }
+ }
+ 
+-int32_t Timemod(int32_t m1,int32_t m2,int32_t m3){
++void Timemod(int32_t m1,int32_t m2,int32_t m3){
+ MTOF(-(1<<27)-(m2<<1),TM1)
+ TM1=TM1>>1;
+ int32_t Pshift=__SSAT(m3-(1<<26)<<1,28);
+@@ -260,7 +260,7 @@ int32_t LP=LENGTHPOW;
+ 	T2+=stp2;
+ }	
+ }
+-int32_t Graingrap(int32_t m1,int32_t m2,int32_t m3){
++void Graingrap(int32_t m1,int32_t m2,int32_t m3){
+ MTOF((m2),TM1)
+ TM1=TM1>>1;
+ int32_t Pshift=__SSAT(m3-(1<<26)<<1,28);
+@@ -320,7 +320,7 @@ int32_t LP=LENGTHPOW;
+ 
+ 
+ 
+-int32_t Sample(int32_t m1,int32_t m2,int32_t m3){
++void Sample(int32_t m1,int32_t m2,int32_t m3){
+ 	  int j;
+   int16_t *lastblep = &blept[BLEPSIZE-1];
+   MTOFEXTENDED(m1,m1)
+@@ -376,7 +376,7 @@ int32_t *mid_t1[2];
+ int32_t *mid_t2[2];
+ int32_t low[2];
+ int32_t high[2];
+-int32_t Frqshift(int32_t m1,int32_t m2,int32_t m3){
++void Frqshift(int32_t m1,int32_t m2,int32_t m3){
+ 
+ int32_t IN[2];
+ int32_t rate=m1-(1<<26)<<1;
+@@ -443,7 +443,7 @@ R[i]=__SSAT((___SMMUL(IN[1],m3)<<5)+(r),28);
+ 
+ 
+ 
+-int32_t SEL(int I){
++void SEL(int I){
+ switch(I){
+ case 0: Chorus(mod1,mod2,mod3);break;
+ case 1: Phaser(mod1,mod2,mod3);break;
+diff --git a/objects/sss/MI/FX/multifx.axo b/objects/sss/MI/FX/multifx.axo
+index 383c68a0..5fc75701 100644
+--- a/objects/sss/MI/FX/multifx.axo
++++ b/objects/sss/MI/FX/multifx.axo
+@@ -131,7 +131,7 @@ int sel[24][4]=
+ 	{3,2,0,1},
+ 	{3,2,1,0}
+ };
+-int32_t Chorus(int I){
++void Chorus(int I){
+ static float left[BUFSIZE];
+ static float right[BUFSIZE];
+ for(i=0;i<BUFSIZE;i++){
+@@ -147,7 +147,7 @@ for(i=0;i<BUFSIZE;i++){
+ 
+ 
+ 
+-int32_t Ensemble(int I){
++void Ensemble(int I){
+ static float left[BUFSIZE];
+ static float right[BUFSIZE];
+ for(i=0;i<BUFSIZE;i++){
+@@ -163,7 +163,7 @@ for(i=0;i<BUFSIZE;i++){
+ }
+ }
+ 
+-int32_t Reverb(int I){
++void Reverb(int I){
+ static float left[BUFSIZE];
+ static float right[BUFSIZE];
+ for(i=0;i<BUFSIZE;i++){
+@@ -177,7 +177,7 @@ for(i=0;i<BUFSIZE;i++){
+ }
+ }
+ 
+-int32_t Phaser(int I){
++void Phaser(int I){
+ for(i=0;i<BUFSIZE;i++){
+ 	writepos=(writepos+1)&LENGTHMASK;
+ 	a1[writepos]=__SSAT(L[I][i]+f2>>14,16);//+fd2[i]>>14,16);
+@@ -207,14 +207,14 @@ for(i=0;i<BUFSIZE;i++){
+ }
+ }
+ 
+-int32_t COPY(int I){
++void COPY(int I){
+ 	for(i=0;i<BUFSIZE;i++){
+ 	L[I+1][i]=__SSAT(L[I][i],28);
+ 	R[I+1][i]=__SSAT(R[I][i],28);
+ 	}
+ }
+ 
+-int32_t SEL(int I){
++void SEL(int I){
+ switch(sel[SL][I]){
+ case 0: Chorus(I);break;
+ case 1: Phaser(I);break;
+diff --git a/objects/sss/MI/FX/rings_fx.h b/objects/sss/MI/FX/rings_fx.h
+index 20ad7233..95db3317 100644
+--- a/objects/sss/MI/FX/rings_fx.h
++++ b/objects/sss/MI/FX/rings_fx.h
+@@ -1,4 +1,5 @@
+-#pragma once
++#ifndef AKSO_RINGS_FX_H_
++#define AKSO_RINGS_FX_H_
+ 
+ namespace rings_fx {
+ 
+@@ -575,3 +576,4 @@ class Ensemble {
+ 
+ 
+ }  // namespace rings_deriv
++#endif // AKSO_RINGS_FX_H_
+diff --git a/objects/sss/MI/FX/roomdelay.axo b/objects/sss/MI/FX/roomdelay.axo
+index c093e8c1..f740ba25 100644
+--- a/objects/sss/MI/FX/roomdelay.axo
++++ b/objects/sss/MI/FX/roomdelay.axo
+@@ -131,7 +131,7 @@ int sel[24][4]=
+ 	{3,2,0,1},
+ 	{3,2,1,0}
+ };
+-int32_t Chorus(int I){
++void Chorus(int I){
+ static float left[BUFSIZE];
+ static float right[BUFSIZE];
+ for(i=0;i<BUFSIZE;i++){
+@@ -147,7 +147,7 @@ for(i=0;i<BUFSIZE;i++){
+ 
+ 
+ 
+-int32_t Ensemble(int I){
++void Ensemble(int I){
+ static float left[BUFSIZE];
+ static float right[BUFSIZE];
+ for(i=0;i<BUFSIZE;i++){
+@@ -163,7 +163,7 @@ for(i=0;i<BUFSIZE;i++){
+ }
+ }
+ 
+-int32_t Reverb(int I){
++void Reverb(int I){
+ static float left[BUFSIZE];
+ static float right[BUFSIZE];
+ for(i=0;i<BUFSIZE;i++){
+@@ -177,7 +177,7 @@ for(i=0;i<BUFSIZE;i++){
+ }
+ }
+ 
+-int32_t Phaser(int I){
++void Phaser(int I){
+ for(i=0;i<BUFSIZE;i++){
+ 	writepos=(writepos+1)&LENGTHMASK;
+ 	a1[writepos]=__SSAT(L[I][i]+f2>>14,16);//+fd2[i]>>14,16);
+@@ -207,14 +207,14 @@ for(i=0;i<BUFSIZE;i++){
+ }
+ }
+ 
+-int32_t COPY(int I){
++void COPY(int I){
+ 	for(i=0;i<BUFSIZE;i++){
+ 	L[I+1][i]=__SSAT(L[I][i],28);
+ 	R[I+1][i]=__SSAT(R[I][i],28);
+ 	}
+ }
+ 
+-int32_t SEL(int I){
++void SEL(int I){
+ switch(sel[SL][I]){
+ case 0: Chorus(I);break;
+ case 1: Phaser(I);break;
+diff --git a/objects/sss/conv/audio2pitchfreq.axo b/objects/sss/conv/audio2pitchfreq.axo
+index 591c31a7..f9fb3e6e 100755
+--- a/objects/sss/conv/audio2pitchfreq.axo
++++ b/objects/sss/conv/audio2pitchfreq.axo
+@@ -41,6 +41,7 @@ int32_t r1 = ((f.parts.exponent&0x7F)-18) << 24;
+ int32_t r3 = logt[f.parts.mantissa>>15]<<10;
+ out = r1 + r3;
+ 
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[val = 0;
+ cnt=1;
+diff --git a/objects/sss/conv/freq2pitch.axo b/objects/sss/conv/freq2pitch.axo
+index 9f697c0b..4105a85a 100755
+--- a/objects/sss/conv/freq2pitch.axo
++++ b/objects/sss/conv/freq2pitch.axo
+@@ -22,6 +22,7 @@ int32_t r1 = ((f.parts.exponent&0x7F)-18) << 24;
+ int32_t r3 = logt[f.parts.mantissa>>15]<<10;
+ out = r1 + r3;
+ 
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t FTOM(int32_t freq){
+diff --git a/objects/sss/conv/pDtct.axo b/objects/sss/conv/pDtct.axo
+index f6d0f702..01e90553 100644
+--- a/objects/sss/conv/pDtct.axo
++++ b/objects/sss/conv/pDtct.axo
+@@ -51,6 +51,7 @@ int32_t r1 = ((f.parts.exponent&0x7F)-18) << 24;
+ int32_t r3 = logt[f.parts.mantissa>>15]<<10;
+ out = r1 + r3;
+ 
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t FTOM(int32_t freq){
+diff --git a/objects/sss/delay/fifthshifter2.axo b/objects/sss/delay/fifthshifter2.axo
+index 5e406f3d..bf78dc16 100644
+--- a/objects/sss/delay/fifthshifter2.axo
++++ b/objects/sss/delay/fifthshifter2.axo
+@@ -89,6 +89,7 @@ int32_t ALLPASS(int32_t in,int I){
+ bs[I][1]=___SMMUL(-in<<1,Frq[I])+bs[I][0]+___SMMUL(bs[I][1]<<1,Frq[I]);
+ All=bs[I][1];
+ bs[I][0]=in;
++return {}; /* Akso fix: missing return */
+ }
+ uint32_t LFO;]]></code.declaration>
+       <code.init><![CDATA[static int16_t _arrayL[1<<attr_size]  __attribute__ ((section (".sdram")));
+diff --git a/objects/sss/delay/granutrail.axo b/objects/sss/delay/granutrail.axo
+index 7e322b67..d98999c0 100755
+--- a/objects/sss/delay/granutrail.axo
++++ b/objects/sss/delay/granutrail.axo
+@@ -101,6 +101,7 @@ int32_t read(uint32_t Time){
+       int32_t tmp_a2 = array[(tmp_di+1)&LENGTHMASK]<<16;
+       del = ___SMMUL(tmp_a1,tmp_w1);
+       del = ___SMMLA(tmp_a2,tmp_w2,del);
++return {}; /* Akso fix: missing return */
+ }
+ uint32_t prev1;
+ uint32_t prev2;
+diff --git a/objects/sss/delay/massVerb.axo b/objects/sss/delay/massVerb.axo
+index f70f7b74..e9b8b8bd 100644
+--- a/objects/sss/delay/massVerb.axo
++++ b/objects/sss/delay/massVerb.axo
+@@ -65,6 +65,7 @@ SINE2TINTERP(pitch+sine[I]<<3,Frq)
+ bs[I][1]=___SMMUL(-in<<1,Frq)+bs[I][0]+___SMMUL(bs[I][1]<<1,Frq);
+ All=bs[I][1];
+ bs[I][0]=in;
++return {}; /* Akso fix: missing return */
+ }
+ int32_t hp[4];
+ int32_t v27=1<<27;
+@@ -79,6 +80,7 @@ int32_t pn[4];
+ int32_t PAN(int32_t in,int32_t pan){
+ 	PR=___SMMUL(in<<2,pan);
+ 	PL=in-PR;
++return {}; /* Akso fix: missing return */
+ }
+ int32_t env;]]></code.declaration>
+       <code.init><![CDATA[static int32_t _array[LENGTH] __attribute__ ((section (".sdram")));
+diff --git a/objects/sss/disp/fftanalyser.axo b/objects/sss/disp/fftanalyser.axo
+index b1f954e9..8f5522a5 100644
+--- a/objects/sss/disp/fftanalyser.axo
++++ b/objects/sss/disp/fftanalyser.axo
+@@ -115,9 +115,11 @@ msg_t ThreadX2(){
+           state = size1+1;
+         }
+       }
++return {}; /* Akso fix: missing return */
+ }
+ static msg_t ThreadX(void *arg) {
+ ((attr_parent *)arg)->ThreadX2();
++return {}; /* Akso fix: missing return */
+ }
+ WORKING_AREA(waThreadX, 16384);
+ Thread *Thd;]]></code.declaration>
+diff --git a/objects/sss/dist/3Shape.axo b/objects/sss/dist/3Shape.axo
+index 1ef2f078..fa137149 100755
+--- a/objects/sss/dist/3Shape.axo
++++ b/objects/sss/dist/3Shape.axo
+@@ -65,38 +65,45 @@ int32_t cccomp;
+ 
+ int32_t mode1(int32_t input,int32_t modulate,int instance,int32_t extra){
+ audio=input>0?input+___SMMUL((input-(1<<27))<<3,modulate<<2):input+___SMMUL((input+(1<<27))<<3,modulate<<2);
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t mode2(int32_t input,int32_t modulate,int instance,int32_t extra){
+ int32_t sine;
+ SINE2TINTERP((input<<3)+___SMMUL(input<<5,modulate<<4),sine)
+ audio=sine>>4;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t mode3(int32_t input,int32_t modulate,int instance,int32_t extra){
+ int32_t sine;
+ SINE2TINTERP(__SSAT((input<<2)+___SMMUL(input<<5,modulate<<4),31),sine)
+ audio=sine>>4;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t mode4(int32_t input,int32_t modulate,int instance,int32_t extra){
+ int32_t sine;
+ SINE2TINTERP(__SSAT((input<<2)+___SMMUL(input<<4,modulate<<4),30),sine)
+ audio=sine>>4;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t mode5(int32_t input,int32_t modulate,int instance,int32_t extra){
+ audio=((input+(1<<27)+___SMMUL(modulate<<5,input<<4))&((1<<28)-1))-(1<<27);
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t mode6(int32_t input,int32_t modulate,int instance,int32_t extra){
+ audio=input/modulate*modulate;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t mode7(int32_t input,int32_t modulate,int instance,int32_t extra){
+ audio=(((1<<27)+input+___SMMUL(modulate<<3,input<<3))&((1<<28)-1))-(1<<27);
+ audio=audio>(1<<27)?((1<<27)-(audio-(1<<27))):audio;
+ audio=audio<(-1<<27)?((-1<<27)-(audio+(1<<27))):audio;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t mode8(int32_t input,int32_t modulate,int instance,int32_t extra){
+@@ -104,6 +111,7 @@ MTOF(modulate,f)
+ val[instance]=___SMMLA(((input-val[instance])<<1),f,val[instance]);
+ cccomp=(1<<26)+(extra>>1);
+ audio=val[instance]-___SMMUL(input<<3,cccomp<<2);	
++return {}; /* Akso fix: missing return */
+ }
+ ]]></code.declaration>
+       <code.krate><![CDATA[int32_t Mode1;
+diff --git a/objects/sss/dist/3StageShaper.axo b/objects/sss/dist/3StageShaper.axo
+index b1b4a0fe..f920d4a7 100755
+--- a/objects/sss/dist/3StageShaper.axo
++++ b/objects/sss/dist/3StageShaper.axo
+@@ -50,13 +50,15 @@ int32_t HP;
+ int32_t mode1(int32_t input,int32_t modulate)
+ 	{
+ 		audio=input>0?input+___SMMUL((input-(1<<27))<<3,modulate<<2):input+___SMMUL((input+(1<<27))<<3,modulate<<2);
+-     }
++     return {}; /* Akso fix: missing return */
++}
+ 
+ int32_t mode2(int32_t input,int32_t modulate)
+ {
+ int32_t sine;
+ SINE2TINTERP((input<<3)+___SMMUL(input<<5,modulate<<4),sine)
+ audio=sine>>4;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t mode3(int32_t input,int32_t modulate)
+@@ -64,6 +66,7 @@ int32_t mode3(int32_t input,int32_t modulate)
+ int32_t sine;
+ SINE2TINTERP(__SSAT((input<<2)+___SMMUL(input<<5,modulate<<4),31),sine)
+ audio=sine>>4;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t mode4(int32_t input,int32_t modulate)
+@@ -71,16 +74,19 @@ int32_t mode4(int32_t input,int32_t modulate)
+ int32_t sine;
+ SINE2TINTERP(__SSAT((input<<2)+___SMMUL(input<<4,modulate<<4),30),sine)
+ audio=sine>>4;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t mode5(int32_t input,int32_t modulate)
+ {
+ audio=((input+(1<<27)+modulate)&((1<<28)-1))-(1<<27);
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t mode6(int32_t input,int32_t modulate)
+ {
+ audio=input/modulate*modulate;
++return {}; /* Akso fix: missing return */
+ }
+ ]]></code.declaration>
+       <code.srate><![CDATA[audio=inlet_in+___SMMUL(inlet_in<<3,param_gainIn<<3);
+diff --git a/objects/sss/dist/softquant.axo b/objects/sss/dist/softquant.axo
+index a3a98551..10517847 100755
+--- a/objects/sss/dist/softquant.axo
++++ b/objects/sss/dist/softquant.axo
+@@ -33,6 +33,7 @@ notch = IN - (___SMMUL(res,band)<<1);
+ low = low + (___SMMUL(freq,band)<<1);
+ high  = notch - low;
+ band = (___SMMUL(freq,high)<<1) + band;
++return {}; /* Akso fix: missing return */
+ }
+ int32_t freq;
+ int32_t res;]]></code.declaration>
+diff --git a/objects/sss/edrum/BD3.axo b/objects/sss/edrum/BD3.axo
+index 88c515ca..a8db6186 100755
+--- a/objects/sss/edrum/BD3.axo
++++ b/objects/sss/edrum/BD3.axo
+@@ -69,6 +69,7 @@ int32_t count;
+ int32_t mix;
+ int32_t tablemix(int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }
+ int i;
+ int32_t MIX1;
+diff --git a/objects/sss/edrum/DR1.axo b/objects/sss/edrum/DR1.axo
+index 97f15559..5e24c841 100755
+--- a/objects/sss/edrum/DR1.axo
++++ b/objects/sss/edrum/DR1.axo
+@@ -73,6 +73,7 @@ int32_t band;
+ 
+ int32_t tableread(int32_t phase){
+ 	
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.init><![CDATA[low = 0;
+ band = 0;]]></code.init>
+diff --git a/objects/sss/edrum/DR3.axo b/objects/sss/edrum/DR3.axo
+index 01087147..173d6870 100755
+--- a/objects/sss/edrum/DR3.axo
++++ b/objects/sss/edrum/DR3.axo
+@@ -105,6 +105,7 @@ int32_t band;
+ int32_t mix;
+ int32_t tablemix(int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }
+ int i;
+ int32_t MIX1;
+diff --git a/objects/sss/edrum/DR4.axo b/objects/sss/edrum/DR4.axo
+index dab74b17..6128f3c9 100755
+--- a/objects/sss/edrum/DR4.axo
++++ b/objects/sss/edrum/DR4.axo
+@@ -110,6 +110,7 @@ int32_t band;
+ int32_t mix;
+ int32_t tablemix(int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }
+ int i;
+ int32_t MIX1;
+diff --git a/objects/sss/edrum/DRcym.axo b/objects/sss/edrum/DRcym.axo
+index 98af7882..f661e1a7 100755
+--- a/objects/sss/edrum/DRcym.axo
++++ b/objects/sss/edrum/DRcym.axo
+@@ -98,10 +98,12 @@ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ int32_t decay;
+ int32_t tablemix(int32_t inst,int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }
+ int32_t M1step;
+ int32_t M1prv;
+diff --git a/objects/sss/edrum/TM1.axo b/objects/sss/edrum/TM1.axo
+index f61603ab..2e9eb4f9 100755
+--- a/objects/sss/edrum/TM1.axo
++++ b/objects/sss/edrum/TM1.axo
+@@ -45,7 +45,8 @@ float32_t ras=((float)res)/(1<<27);
+ float r=0.0001*power+1-(1-((float)res+(1<<30))/(9<<27))/power;
+ float32_t w0=2*pi*f0/Fs;
+ sinw0=sinf(w0)*r;
+-cosw0=cosf(w0)*r;};
++cosw0=cosf(w0)*r;return {}; /* Akso fix: missing return */
++};
+ int32_t sum;
+ 
+ uint32_t state;
+diff --git a/objects/sss/env/ADSRcrv.axo b/objects/sss/env/ADSRcrv.axo
+index c96b4310..2278008c 100755
+--- a/objects/sss/env/ADSRcrv.axo
++++ b/objects/sss/env/ADSRcrv.axo
+@@ -67,7 +67,8 @@ int32_t curving(int32_t in,int32_t Exp){
+ 	curved=___SMMUL(curved<<3,ccomp<<2);
+ 	curved=((1<<27)-curved);
+ 	}
+-	}
++	return {}; /* Akso fix: missing return */
++}
+ 
+ ]]></code.declaration>
+       <code.krate><![CDATA[int32_t att;
+diff --git a/objects/sss/env/ADSRcrv2.axo b/objects/sss/env/ADSRcrv2.axo
+index 8008ab96..9fc38d4f 100755
+--- a/objects/sss/env/ADSRcrv2.axo
++++ b/objects/sss/env/ADSRcrv2.axo
+@@ -82,7 +82,8 @@ int32_t curving(int32_t in,int32_t Exp){
+ 	curved=___SMMUL(curved<<3,ccomp<<2);
+ 	curved=((1<<27)-curved);
+ 	}
+-	}]]></code.declaration>
++	return {}; /* Akso fix: missing return */
++}]]></code.declaration>
+       <code.krate><![CDATA[int32_t att;
+ int32_t sus;
+ int32_t CrvA=__SSAT(param_crvA+inlet_crvA+___SMMUL(enva1-(1<<29),inlet_Scrv+param_ScrvA<<2),28);
+diff --git a/objects/sss/filter/3xPara.axo b/objects/sss/filter/3xPara.axo
+index ba64b3a6..3313501f 100755
+--- a/objects/sss/filter/3xPara.axo
++++ b/objects/sss/filter/3xPara.axo
+@@ -60,6 +60,7 @@ int32_t alpha;
+ MTOFEXTENDED(pitch,alpha);
+ SINE2TINTERP(alpha,freq[Inst]);
+ G[Inst]=Gain<<2;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ 
+@@ -68,7 +69,8 @@ int32_t notch = in1 - __SSAT((___SMMUL(damp,band[Inst])<<1),29);
+ low[Inst] = low[Inst] + __SSAT((___SMMUL(Freq,band[Inst])<<1),29);
+ int32_t high  = notch - low[Inst];
+ band[Inst] = (___SMMUL(Freq,high)<<1) + __SSAT(band[Inst],27);
+-OUT[Inst]=___SMMUL(band[Inst]<<3,gain<<2);}]]></code.declaration>
++OUT[Inst]=___SMMUL(band[Inst]<<3,gain<<2);return {}; /* Akso fix: missing return */
++}]]></code.declaration>
+       <code.init><![CDATA[for(i=0;i<3;i++){
+ low[i] = 0;
+ band[i] = 0;}]]></code.init>
+diff --git a/objects/sss/filter/BPstack.axo b/objects/sss/filter/BPstack.axo
+index a233552a..49a1ee9f 100755
+--- a/objects/sss/filter/BPstack.axo
++++ b/objects/sss/filter/BPstack.axo
+@@ -58,6 +58,7 @@ Damp[Inst]=damp;
+ int32_t alpha;
+ MTOFEXTENDED(pitch,alpha);
+ SINE2TINTERP(alpha,freq[Inst]);
++return {}; /* Akso fix: missing return */
+ }
+ 
+ 
+@@ -72,6 +73,7 @@ if(mode==1){IN[Inst+1]=in1+band[Inst]/5*3;}
+ if(mode==2){IN[Inst+1]=in1-band[Inst];}
+ if(mode==3){IN[Inst+1]=in1+band[Inst]/5*3;}
+ 
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[for(i=0;i<2;i++){
+ low[i] = 0;
+diff --git a/objects/sss/filter/MMAP.axo b/objects/sss/filter/MMAP.axo
+index ee85fc76..b5cec57d 100644
+--- a/objects/sss/filter/MMAP.axo
++++ b/objects/sss/filter/MMAP.axo
+@@ -39,6 +39,7 @@ SINE2TINTERP(pitch<<3,Frq)
+ bs[I][1]=___SMMUL(-in<<1,Frq)+bs[I][0]+___SMMUL(bs[I][1]<<1,Frq);
+ All=bs[I][1];
+ bs[I][0]=in;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t SOFT(int32_t IN){
+diff --git a/objects/sss/filter/allBiqModes.axo b/objects/sss/filter/allBiqModes.axo
+index 51c31134..a54b8803 100644
+--- a/objects/sss/filter/allBiqModes.axo
++++ b/objects/sss/filter/allBiqModes.axo
+@@ -30,6 +30,7 @@ int32_t ALLPASS(int32_t in,int I){
+ bs[I][1]=___SMMUL(-in<<1,Frq[I])+bs[I][0]+___SMMUL(bs[I][1]<<1,Frq[I]);
+ All=bs[I][1];
+ bs[I][0]=in;
++return {}; /* Akso fix: missing return */
+ }
+ int32_t noise;
+ uint32_t v27=1<<27;]]></code.declaration>
+diff --git a/objects/sss/filter/bppSVF.axo b/objects/sss/filter/bppSVF.axo
+index 51cdab5c..0024c478 100755
+--- a/objects/sss/filter/bppSVF.axo
++++ b/objects/sss/filter/bppSVF.axo
+@@ -38,6 +38,7 @@ res[I] = ___SMMUL(res[I],res[I]);
+ int32_t alpha;
+ MTOFEXTENDED(F,alpha);
+ SINE2TINTERP(alpha,freq[I]);
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t SVF(int32_t IN,int I){
+@@ -46,6 +47,7 @@ notch = IN - (___SMMUL(res[I],band[I])<<1);
+ low[I] = low[I] + (___SMMUL(freq[I],band[I])<<1);
+ high  = notch - low[I];
+ band[I] = (___SMMUL(freq[I],high)<<1) + band[I];
++return {}; /* Akso fix: missing return */
+ }
+ 
+ 
+diff --git a/objects/sss/filter/complexDualSVF.axo b/objects/sss/filter/complexDualSVF.axo
+index 53b83461..cdb96a93 100755
+--- a/objects/sss/filter/complexDualSVF.axo
++++ b/objects/sss/filter/complexDualSVF.axo
+@@ -221,6 +221,7 @@ Damp[Inst]=damp;
+ int32_t alpha;
+ MTOFEXTENDED(pitch,alpha);
+ SINE2TINTERP(alpha,freq[Inst]);
++return {}; /* Akso fix: missing return */
+ }
+ 
+ //filter algo
+@@ -230,6 +231,7 @@ filter[Inst*4+3] = in - (___SMMUL(damp,filter[Inst*4+2])<<1);
+ filter[Inst*4] = filter[Inst*4] + (___SMMUL(Freq,filter[Inst*4+2])<<1);
+ filter[Inst*4+1]  = filter[Inst*4+3] - filter[Inst*4];
+ filter[Inst*4+2] = (___SMMUL(Freq,filter[Inst*4+1])<<1) + filter[Inst*4+2];
++return {}; /* Akso fix: missing return */
+ }
+ //0=LP1
+ //1=HP1
+diff --git a/objects/sss/filter/dualMorphSVF.axo b/objects/sss/filter/dualMorphSVF.axo
+index 64397331..ed17afa0 100755
+--- a/objects/sss/filter/dualMorphSVF.axo
++++ b/objects/sss/filter/dualMorphSVF.axo
+@@ -81,6 +81,7 @@ int32_t modeX=((1<<27)-modeY)*dir;
+ 
+ ModeA[Inst]=___SMMUL(modeX<<3,modeA<<2)+___SMMUL(modeY<<3,(1<<28));
+ ModeB[Inst]=___SMMUL(modeX<<3,modeB<<2)+___SMMUL(modeY<<3,(1<<28));	
++return {}; /* Akso fix: missing return */
+ }
+ 
+ 
+@@ -98,7 +99,8 @@ out1=___SMMUL(modeA<<3,___SMMUL(modeB<<3,low[Inst]<<2)<<2);
+ out1+=___SMMUL((1<<27)-modeA<<3,___SMMUL(modeB<<3,band[Inst]<<2)<<2);
+ out1+=___SMMUL(modeA<<3,___SMMUL((1<<27)-modeB<<3,high<<2)<<2);
+ out1+=___SMMUL((1<<27)-modeA<<3,___SMMUL((1<<27)-modeB<<3,notch<<2)<<2);
+-OUT[Inst]=out1-in2;}]]></code.declaration>
++OUT[Inst]=out1-in2;return {}; /* Akso fix: missing return */
++}]]></code.declaration>
+       <code.init><![CDATA[for(i=0;i<2;i++){
+ low[i] = 0;
+ band[i] = 0;}]]></code.init>
+diff --git a/objects/sss/filter/filterCORE.axo b/objects/sss/filter/filterCORE.axo
+index e5f658fd..56c21cb6 100755
+--- a/objects/sss/filter/filterCORE.axo
++++ b/objects/sss/filter/filterCORE.axo
+@@ -82,6 +82,7 @@ notch = IN - (___SMMUL(res,band)<<1);
+ low = low + (___SMMUL(freq,band)<<1);
+ high  = notch - low;
+ band = (___SMMUL(freq,high)<<1) + band;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ 
+@@ -203,7 +204,8 @@ casc=___SMMUL(casc<<3,casc<<2);
+ 
+ ;break;
+ 
+-}};
++}return {}; /* Akso fix: missing return */
++};
+ int32_t filter(int mode){
+ switch(mode){
+ 
+@@ -415,7 +417,8 @@ out[i] = ts + (ts>>1) - (tsq31p3);
+ out[i]-=(ALL>0?in[i]-out[i]:0);
+ }
+ ;break;
+-}};]]></code.declaration>
++}return {}; /* Akso fix: missing return */
++};]]></code.declaration>
+       <code.init><![CDATA[biquad_clearstate(&bs);]]></code.init>
+    </obj.normal>
+ </objdefs>
+\ No newline at end of file
+diff --git a/objects/sss/filter/multiType.axo b/objects/sss/filter/multiType.axo
+index 9ad6fefa..920d6a90 100755
+--- a/objects/sss/filter/multiType.axo
++++ b/objects/sss/filter/multiType.axo
+@@ -96,6 +96,7 @@ notch = IN - (___SMMUL(res,band)<<1);
+ low = low + (___SMMUL(freq,band)<<1);
+ high  = notch - low;
+ band = (___SMMUL(freq,high)<<1) + band;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ 
+@@ -217,7 +218,8 @@ casc=___SMMUL(casc<<3,casc<<2);
+ 
+ ;break;
+ 
+-}};
++}return {}; /* Akso fix: missing return */
++};
+ int32_t filter(int mode){
+ switch(mode){
+ 
+@@ -424,7 +426,8 @@ int32_t tsq31p3 = ___SMMUL(tsq31,___SMMUL(tsq31,tsq31));
+ out[i] = ts + (ts>>1) - (tsq31p3)>>1;
+ }
+ ;break;
+-}};]]></code.declaration>
++}return {}; /* Akso fix: missing return */
++};]]></code.declaration>
+       <code.init><![CDATA[biquad_clearstate(&bs);]]></code.init>
+       <code.krate><![CDATA[for(i=0;i<BUFSIZE;i++){
+ 	in[i]=inlet_in[i];
+diff --git a/objects/sss/filter/multimodeBiq.axo b/objects/sss/filter/multimodeBiq.axo
+index 5a0c9344..0eca2bb4 100755
+--- a/objects/sss/filter/multimodeBiq.axo
++++ b/objects/sss/filter/multimodeBiq.axo
+@@ -54,6 +54,7 @@ switch(MODE>0?MODE:0){
+ 	case 8:	biquad_lp_coefs(&bc,FREQ,INT_MAX - (__USAT(RESO,27)<<4));break;
+ 	case 9:	biquad_hp_coefs(&bc,FREQ,INT_MAX - (__USAT(RESO,27)<<4));break;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.init><![CDATA[biquad_clearstate(&bs);
+ biquad_clearstate(&Bs);]]></code.init>
+diff --git a/objects/sss/filter/multimodeiBiq.axo b/objects/sss/filter/multimodeiBiq.axo
+index 50502cdc..ad5f3083 100755
+--- a/objects/sss/filter/multimodeiBiq.axo
++++ b/objects/sss/filter/multimodeiBiq.axo
+@@ -51,6 +51,7 @@ switch(MODE>0?MODE:0){
+ 	case 8:	biquad_lp_coefs(&bc,FREQ,INT_MAX - (__USAT(RESO,27)<<4));break;
+ 	case 9:	biquad_hp_coefs(&bc,FREQ,INT_MAX - (__USAT(RESO,27)<<4));break;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.init><![CDATA[biquad_clearstate(&bs);
+ biquad_clearstate(&Bs);]]></code.init>
+diff --git a/objects/sss/filter/paraEQ.axo b/objects/sss/filter/paraEQ.axo
+index 67a90be0..f09540bf 100755
+--- a/objects/sss/filter/paraEQ.axo
++++ b/objects/sss/filter/paraEQ.axo
+@@ -70,6 +70,7 @@ switch(MODE>0?MODE:0){
+ 	case 3:	biquad_hp_coefs(&bc[k],FREQ,INT_MAX - (__USAT(RESO,27)<<4));break;
+ 
+ }
++return {}; /* Akso fix: missing return */
+ };
+ int prev;
+ char c[64];
+diff --git a/objects/sss/filter/paraMorph.axo b/objects/sss/filter/paraMorph.axo
+index 8b848534..82c28e1a 100755
+--- a/objects/sss/filter/paraMorph.axo
++++ b/objects/sss/filter/paraMorph.axo
+@@ -100,6 +100,7 @@ switch(MODE>0?MODE:0){
+ 	case 5:	biquad_lp_coefs(&bc[G],FREQ,INT_MAX - (__USAT(RESO,27)<<4));break;
+ 	case 6:	biquad_hp_coefs(&bc[G],FREQ,INT_MAX - (__USAT(RESO,27)<<4));break;
+ }
++return {}; /* Akso fix: missing return */
+ };
+ int prev;
+ int prv;
+@@ -116,6 +117,7 @@ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[static int32_t _array[LENGTH] __attribute__ ((section (".sdram")));
+ array = &_array[0];
+diff --git a/objects/sss/filter/triplePeak.axo b/objects/sss/filter/triplePeak.axo
+index 79d44263..9641bca9 100755
+--- a/objects/sss/filter/triplePeak.axo
++++ b/objects/sss/filter/triplePeak.axo
+@@ -51,6 +51,7 @@ int32_t alpha;
+ MTOFEXTENDED(pitch,alpha);
+ SINE2TINTERP(alpha,freq[Inst]);
+ G[Inst]=Gain>0?Gain<<2:Gain;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ 
+@@ -59,7 +60,8 @@ int32_t notch = in1 - __SSAT((___SMMUL(damp,band[Inst])<<1),29);
+ low[Inst] = low[Inst] + __SSAT((___SMMUL(Freq,band[Inst])<<1),29);
+ int32_t high  = notch - low[Inst];
+ band[Inst] = (___SMMUL(Freq,high)<<1) + __SSAT(band[Inst],27);
+-OUT[Inst]=___SMMUL(band[Inst]<<3,gain<<2);}]]></code.declaration>
++OUT[Inst]=___SMMUL(band[Inst]<<3,gain<<2);return {}; /* Akso fix: missing return */
++}]]></code.declaration>
+       <code.init><![CDATA[for(i=0;i<3;i++){
+ low[i] = 0;
+ band[i] = 0;}]]></code.init>
+diff --git a/objects/sss/filter/trippas.axo b/objects/sss/filter/trippas.axo
+index a7aca8bd..cb64052a 100755
+--- a/objects/sss/filter/trippas.axo
++++ b/objects/sss/filter/trippas.axo
+@@ -50,6 +50,7 @@ int32_t PHASER(int32_t in,uint32_t tmp_d,int I){
+       TMP = tmp_a1+___SMMUL(tmp_a2-tmp_a1,tmp_w1)>>2;
+ 
+ 
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t ALLPASS(int32_t in,int32_t pitch,int I){
+@@ -58,6 +59,7 @@ SINE2TINTERP(pitch<<3,Frq)
+ bs[I][1]=___SMMUL(-in<<1,Frq)+bs[I][0]+___SMMUL(bs[I][1]<<1,Frq);
+ All=bs[I][1];
+ bs[I][0]=in;
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[static int32_t _array[1<<12]  __attribute__ ((section (".sdram")));
+ array = &_array[0];
+diff --git a/objects/sss/filter/trippass.axo b/objects/sss/filter/trippass.axo
+index 933d09a9..3b631f05 100755
+--- a/objects/sss/filter/trippass.axo
++++ b/objects/sss/filter/trippass.axo
+@@ -50,6 +50,7 @@ int32_t PHASER(int32_t in,uint32_t tmp_d,int I){
+       TMP = tmp_a1+___SMMUL(tmp_a2-tmp_a1,tmp_w1)>>2;
+ 
+ 
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t ALLPASS(int32_t in,int32_t pitch,int I){
+@@ -58,6 +59,7 @@ SINE2TINTERP(pitch<<3,Frq)
+ bs[I][1]=___SMMUL(-in<<1,Frq)+bs[I][0]+___SMMUL(bs[I][1]<<1,Frq);
+ All=bs[I][1];
+ bs[I][0]=in;
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[static int32_t _array[1<<12]  __attribute__ ((section (".sdram")));
+ array = &_array[0];
+diff --git a/objects/sss/filter/twinMorphSVF.axo b/objects/sss/filter/twinMorphSVF.axo
+index 05766174..3d00c776 100755
+--- a/objects/sss/filter/twinMorphSVF.axo
++++ b/objects/sss/filter/twinMorphSVF.axo
+@@ -74,6 +74,7 @@ int32_t modeX=((1<<27)-modeY)*dir;
+ 
+ ModeA[Inst]=___SMMUL(modeX<<3,modeA<<2)+___SMMUL(modeY<<3,(1<<28));
+ ModeB[Inst]=___SMMUL(modeX<<3,modeB<<2)+___SMMUL(modeY<<3,(1<<28));	
++return {}; /* Akso fix: missing return */
+ }
+ 
+ 
+@@ -91,7 +92,8 @@ out1=___SMMUL(modeA<<3,___SMMUL(modeB<<3,low[Inst]<<2)<<2);
+ out1+=___SMMUL((1<<27)-modeA<<3,___SMMUL(modeB<<3,band[Inst]<<2)<<2);
+ out1+=___SMMUL(modeA<<3,___SMMUL((1<<27)-modeB<<3,high<<2)<<2);
+ out1+=___SMMUL((1<<27)-modeA<<3,___SMMUL((1<<27)-modeB<<3,notch<<2)<<2);
+-OUT[Inst]=out1;}]]></code.declaration>
++OUT[Inst]=out1;return {}; /* Akso fix: missing return */
++}]]></code.declaration>
+       <code.init><![CDATA[for(i=0;i<2;i++){
+ low[i] = 0;
+ band[i] = 0;}]]></code.init>
+diff --git a/objects/sss/fx/chainer/cPPdelay.axo b/objects/sss/fx/chainer/cPPdelay.axo
+index 478be27f..9cd6c271 100644
+--- a/objects/sss/fx/chainer/cPPdelay.axo
++++ b/objects/sss/fx/chainer/cPPdelay.axo
+@@ -90,6 +90,7 @@ if(bypass>0){
+ outL=IL;
+ outR=IR;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.init><![CDATA[static int16_t _array[LENGTH*2]  __attribute__ ((section (".sdram")));
+ array = &_array[0];
+diff --git a/objects/sss/fx/chainer/campmod.axo b/objects/sss/fx/chainer/campmod.axo
+index e037fd2b..21b302b9 100644
+--- a/objects/sss/fx/chainer/campmod.axo
++++ b/objects/sss/fx/chainer/campmod.axo
+@@ -50,6 +50,7 @@ if(bypass>0){
+ outL=inL;
+ outR=inR;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.krate><![CDATA[depth=param_depth;
+ MTOFEXTENDED(param_rate,rate)
+diff --git a/objects/sss/fx/chainer/cempty.axo b/objects/sss/fx/chainer/cempty.axo
+index e696023c..e6976834 100644
+--- a/objects/sss/fx/chainer/cempty.axo
++++ b/objects/sss/fx/chainer/cempty.axo
+@@ -42,6 +42,7 @@ outR=inR;						//this is the right output of the fx (puts inR into outR)
+ 		outL=IL;					//when bypass is on, sends IL to left output of effect function
+ 		outR=IR;					//when bypass is on, sends IR to right output of effect function
+ 	}
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.krate><![CDATA[bypass=param_bypass;
+ solo=param_solo;]]></code.krate>
+diff --git a/objects/sss/fx/chainer/cgate.axo b/objects/sss/fx/chainer/cgate.axo
+index 3699c3ab..4ced5c49 100644
+--- a/objects/sss/fx/chainer/cgate.axo
++++ b/objects/sss/fx/chainer/cgate.axo
+@@ -65,6 +65,7 @@ if(bypass>0){
+ outL=IL;
+ outR=IR;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.krate><![CDATA[bypass=param_bypass;
+ solo=param_solo;
+diff --git a/objects/sss/fx/chainer/chainFX.axo b/objects/sss/fx/chainer/chainFX.axo
+index 9dd71c65..f82f9e02 100644
+--- a/objects/sss/fx/chainer/chainFX.axo
++++ b/objects/sss/fx/chainer/chainFX.axo
+@@ -184,6 +184,7 @@ inR=attr_fx11.outR;break;
+ inL=attr_fx12.outL;
+ inR=attr_fx12.outR;break;
+ }
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.krate><![CDATA[CV[0][0]=inlet_CVa1;
+ CV[0][1]=inlet_CVa2;
+diff --git a/objects/sss/fx/chainer/cpanner.axo b/objects/sss/fx/chainer/cpanner.axo
+index 4b0df37c..781a498c 100644
+--- a/objects/sss/fx/chainer/cpanner.axo
++++ b/objects/sss/fx/chainer/cpanner.axo
+@@ -42,6 +42,7 @@ if(bypass>0){
+ outL=inL;
+ outR=inR;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.krate><![CDATA[depth=param_depth;
+ MTOFEXTENDED(param_rate,rate)
+diff --git a/objects/sss/fx/chainer/cphaser.axo b/objects/sss/fx/chainer/cphaser.axo
+index 43a681cb..aa8df19e 100644
+--- a/objects/sss/fx/chainer/cphaser.axo
++++ b/objects/sss/fx/chainer/cphaser.axo
+@@ -80,6 +80,7 @@ if(bypass>0){
+ outL=IL;
+ outR=IR;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.init><![CDATA[static int16_t _array[LENGTH*2]  __attribute__ ((section (".sdram")));
+ array = &_array[0];
+diff --git a/objects/sss/fx/chainer/cshuffler.axo b/objects/sss/fx/chainer/cshuffler.axo
+index 19678686..2da7fb74 100644
+--- a/objects/sss/fx/chainer/cshuffler.axo
++++ b/objects/sss/fx/chainer/cshuffler.axo
+@@ -95,6 +95,7 @@ outR=inR;
+ 		outL=IL;					//when bypass is on, sends IL to left output of effect function
+ 		outR=IR;					//when bypass is on, sends IR to right output of effect function
+ 	}
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.init><![CDATA[static int16_t _array[LENGTH*2]  __attribute__ ((section (".sdram")));
+ array = &_array[0];
+diff --git a/objects/sss/fx/chainer/csoftdist.axo b/objects/sss/fx/chainer/csoftdist.axo
+index 02664070..71e74f19 100644
+--- a/objects/sss/fx/chainer/csoftdist.axo
++++ b/objects/sss/fx/chainer/csoftdist.axo
+@@ -47,6 +47,7 @@ if(bypass>0){
+ outL=IL;
+ outR=IR;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.krate><![CDATA[gain=param_gain;
+ volume=param_volume;
+diff --git a/objects/sss/fx/chainer/csrr.axo b/objects/sss/fx/chainer/csrr.axo
+index cbec4eb4..ebb0c111 100644
+--- a/objects/sss/fx/chainer/csrr.axo
++++ b/objects/sss/fx/chainer/csrr.axo
+@@ -58,6 +58,7 @@ if(bypass>0){
+ outL=inL;
+ outR=inR;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.init><![CDATA[phs=0;]]></code.init>
+       <code.krate><![CDATA[rate=param_rate;
+diff --git a/objects/sss/fx/chainer/csustain.axo b/objects/sss/fx/chainer/csustain.axo
+index ce80570b..18655a96 100644
+--- a/objects/sss/fx/chainer/csustain.axo
++++ b/objects/sss/fx/chainer/csustain.axo
+@@ -81,6 +81,7 @@ if(bypass>0){
+ outL=IL;
+ outR=IR;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.krate><![CDATA[bypass=param_bypass;
+ solo=param_solo;
+diff --git a/objects/sss/fx/chainer/csvf.axo b/objects/sss/fx/chainer/csvf.axo
+index 3624fe49..3fd5c96e 100644
+--- a/objects/sss/fx/chainer/csvf.axo
++++ b/objects/sss/fx/chainer/csvf.axo
+@@ -102,6 +102,7 @@ if(bypass>0){
+ outL=inL;
+ outR=inR;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.init><![CDATA[lowL=0;
+ bandL=0;
+diff --git a/objects/sss/fx/chainer/ctremelo.axo b/objects/sss/fx/chainer/ctremelo.axo
+index a7e17415..be98b7af 100644
+--- a/objects/sss/fx/chainer/ctremelo.axo
++++ b/objects/sss/fx/chainer/ctremelo.axo
+@@ -119,6 +119,7 @@ outR=inR;						//this is the right output of the fx (puts inR into outR)
+ 		outL=IL;					//when bypass is on, sends IL to left output of effect function
+ 		outR=IR;					//when bypass is on, sends IR to right output of effect function
+ 	}
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.init><![CDATA[static int16_t _array[LENGTH*2]  __attribute__ ((section (".sdram")));
+ array = &_array[0];
+diff --git a/objects/sss/fx/chainer/cvca.axo b/objects/sss/fx/chainer/cvca.axo
+index f80f5918..dbf0219d 100644
+--- a/objects/sss/fx/chainer/cvca.axo
++++ b/objects/sss/fx/chainer/cvca.axo
+@@ -37,6 +37,7 @@ if(bypass>0){
+ outL=IL;
+ outR=IR;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.krate><![CDATA[volume=__USAT(param_volume+inlet_volume,27)<<4;
+ bypass=param_bypass;
+diff --git a/objects/sss/fx/chainer/peakdist.axo b/objects/sss/fx/chainer/peakdist.axo
+index 4d9e5ce2..16f0b348 100644
+--- a/objects/sss/fx/chainer/peakdist.axo
++++ b/objects/sss/fx/chainer/peakdist.axo
+@@ -63,6 +63,7 @@ if(bypass>0){
+ outL=IL;
+ outR=IR;
+ }
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.krate><![CDATA[gain=param_gain;
+ volume=param_volume;
+diff --git a/objects/sss/fx/glitchBeast.axo b/objects/sss/fx/glitchBeast.axo
+index a570bad9..a1105c22 100755
+--- a/objects/sss/fx/glitchBeast.axo
++++ b/objects/sss/fx/glitchBeast.axo
+@@ -238,7 +238,8 @@ int32_t phaser(int32_t in,int32_t PreRate,int32_t FeedRate,int32_t Feedback, int
+      Array[(Writepos+PLENGTHMASK/4)&PLENGTHMASK]=0; 
+      Mem= Tmp_rread;
+      phsOut= ___SMMUL(Mem<<3,Feedback<<2)+in;
+-     }]]></code.declaration>
++     return {}; /* Akso fix: missing return */
++}]]></code.declaration>
+       <code.init><![CDATA[static int32_t _array[1<<attr_size]  __attribute__ ((section (".sdram")));
+ array = &_array[0];
+    int i;
+diff --git a/objects/sss/gain/expLPG.axo b/objects/sss/gain/expLPG.axo
+index e9b8ca97..983c6de7 100755
+--- a/objects/sss/gain/expLPG.axo
++++ b/objects/sss/gain/expLPG.axo
+@@ -43,6 +43,7 @@ both the VCA-level and lowpass-frequency have curve-controls. Counter-clockwise
+      EXPO=___SMMUL(EXPO<<3,(comp+___SMMUL(expa<<3,EXPO<<2))<<2);
+ 	EXPO=___SMMUL(EXPO<<3,(comp+___SMMUL(expa<<3,EXPO<<2))<<2);
+ 	if(inv==1){EXPO=(1<<27)-EXPO;}
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.krate><![CDATA[
+ expo(inlet_env,-__SSAT(param_expVCA+inlet_expVCA,27));
+diff --git a/objects/sss/harmony/songnotes.axo b/objects/sss/harmony/songnotes.axo
+index 343a9b09..922bf06b 100755
+--- a/objects/sss/harmony/songnotes.axo
++++ b/objects/sss/harmony/songnotes.axo
+@@ -42,7 +42,8 @@ All the generated notes will be scaled to the selected scale. 46! scales are inc
+ int32_t scale(int NOTE,int SCALE, int KEY){
+ int octave=NOTE/12-(NOTE<0?1:0);
+ int semitone=NOTE-octave*12;
+-note=(attr_scale.note[semitone+SCALE*12]+octave*12+KEY);};
++note=(attr_scale.note[semitone+SCALE*12]+octave*12+KEY);return {}; /* Akso fix: missing return */
++};
+ int ofs[4];
+ int32_t chord[4];
+ int i;]]></code.declaration>
+diff --git a/objects/sss/lfo/2DmorphLFO.axo b/objects/sss/lfo/2DmorphLFO.axo
+index 9125bbec..f373430c 100755
+--- a/objects/sss/lfo/2DmorphLFO.axo
++++ b/objects/sss/lfo/2DmorphLFO.axo
+@@ -92,10 +92,12 @@ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t tablemix(int32_t inst,int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }
+ int32_t M1step;
+ int32_t M1prv;
+diff --git a/objects/sss/lfo/BPMXT.axo b/objects/sss/lfo/BPMXT.axo
+index 1435e4af..cfc0def2 100644
+--- a/objects/sss/lfo/BPMXT.axo
++++ b/objects/sss/lfo/BPMXT.axo
+@@ -84,6 +84,7 @@ int32_t r1 = ((f.parts.exponent&0x7F)-18) << 24;
+ int32_t r3 = logt[f.parts.mantissa>>15]<<10;
+ out = r1 + r3;
+ 
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t FTOM(int32_t freq){
+diff --git a/objects/sss/lfo/BPMctrl.axo b/objects/sss/lfo/BPMctrl.axo
+index e3766916..2e62f34e 100644
+--- a/objects/sss/lfo/BPMctrl.axo
++++ b/objects/sss/lfo/BPMctrl.axo
+@@ -31,6 +31,7 @@ int32_t r1 = ((f.parts.exponent&0x7F)-18) << 24;
+ int32_t r3 = logt[f.parts.mantissa>>15]<<10;
+ out = r1 + r3;
+ 
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t FTOM(int32_t freq){
+diff --git a/objects/sss/lfo/lfoCORE.axo b/objects/sss/lfo/lfoCORE.axo
+index 1632189e..abff0e13 100755
+--- a/objects/sss/lfo/lfoCORE.axo
++++ b/objects/sss/lfo/lfoCORE.axo
+@@ -144,6 +144,7 @@ switch(mode){
+ 	case 14: out=ISN(Phase);break;
+ 	case 15: out=ITR(Phase);break;
+ }
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t LFO(uint32_t phase,int32_t poff,int32_t R,int32_t snc,int32_t RATE,int Div,int32_t slope,int32_t wave,int32_t prec,int32_t STEP,bool RTRG){
+@@ -179,6 +180,7 @@ Phase=Phase/qnt*qnt;
+ Phase+=___SMMUL(Phase,STEP)<<3;
+ mode(S);
+ PHS=phase;
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.init><![CDATA[timer=(1<<31);count=(1<<31);
+ A[0]=1;
+diff --git a/objects/sss/lfo/lfoSLAVE.axo b/objects/sss/lfo/lfoSLAVE.axo
+index cfa0c3d9..a3ceb7b2 100755
+--- a/objects/sss/lfo/lfoSLAVE.axo
++++ b/objects/sss/lfo/lfoSLAVE.axo
+@@ -50,6 +50,7 @@ lfo=LP2;
+ TRG=attr_core.TRG;
+ P4=attr_core.PHS;
+ rtrg=attr_core.rtrig;
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.krate><![CDATA[LFO(inlet_phase,inlet_r,param_snc,param_rate+inlet_rate,inlet_div,param_slope+inlet_slope,(param_wave>>23)+inlet_wave,param_precision+inlet_precision,param_step+inlet_step,param_damp);
+ outlet_snc=TRG;
+diff --git a/objects/sss/lfo/lfoSmall.axo b/objects/sss/lfo/lfoSmall.axo
+index 9e05428d..f0261d12 100755
+--- a/objects/sss/lfo/lfoSmall.axo
++++ b/objects/sss/lfo/lfoSmall.axo
+@@ -100,6 +100,7 @@ int32_t tri(uint32_t P1,int instance){
+ int32_t temp=P1+(1<<30);
+ temp=temp>0?temp:-temp;
+ sine[instance]=(temp-(1<<30))<<1;
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[static int32_t _array[LENGTH] __attribute__ ((section (".sdram")));
+ array = &_array[0];
+diff --git a/objects/sss/lfo/qtsLFO3.axo b/objects/sss/lfo/qtsLFO3.axo
+index 56a36848..d7f9ffaf 100755
+--- a/objects/sss/lfo/qtsLFO3.axo
++++ b/objects/sss/lfo/qtsLFO3.axo
+@@ -110,6 +110,7 @@ int32_t tri(uint32_t P1,int instance){
+ int32_t temp=P1+(1<<30);
+ temp=temp>0?temp:-temp;
+ sine[instance]=(temp-(1<<30))<<1;
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.krate><![CDATA[rate=((float32_t)(timer))/((float32_t)(48000));
+ rate=(((1<<31)/1500)/rate);
+diff --git a/objects/sss/lfo/qtsLFO4.axo b/objects/sss/lfo/qtsLFO4.axo
+index b4f84d7b..1a305665 100755
+--- a/objects/sss/lfo/qtsLFO4.axo
++++ b/objects/sss/lfo/qtsLFO4.axo
+@@ -122,6 +122,7 @@ int32_t tri(uint32_t P1,int instance){
+ int32_t temp=P1+(1<<30);
+ temp=temp>0?temp:-temp;
+ sine[instance]=(temp-(1<<30))<<1;
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[timer=(1<<31);count=(1<<31);]]></code.init>
+       <code.krate><![CDATA[if((inlet_r>0)&& !rtrig){
+diff --git a/objects/sss/logic/rndLGC.axo b/objects/sss/logic/rndLGC.axo
+index 78674dec..acf724dc 100644
+--- a/objects/sss/logic/rndLGC.axo
++++ b/objects/sss/logic/rndLGC.axo
+@@ -158,6 +158,7 @@ int32_t func(int S,int A,int B,int I){
+ 		case 11: array[I]=(!array[A])^array[B];break;
+ 	}
+ 
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.krate><![CDATA[bool R=param_rnd||inlet_rnd;
+ if(((R)>0)&&!rnd){
+diff --git a/objects/sss/math/2to2.axo b/objects/sss/math/2to2.axo
+index c9894e7d..fb2a636d 100755
+--- a/objects/sss/math/2to2.axo
++++ b/objects/sss/math/2to2.axo
+@@ -42,21 +42,25 @@ dest+=in<0?-1:0;
+ int32_t left=in-dest*quant;
+ A=(left>hq?hq:left)+dest*hq;
+ B=(left<hq?0:left-hq)+dest*hq;
++return {}; /* Akso fix: missing return */
+ };
+ 
+ int32_t PAN(int32_t in,int32_t pan){
+ int32_t PN=__SSAT(pan,28)+v27<<2;
+ B=___SMMUL(in<<2,PN);
+ A=in-B;
++return {}; /* Akso fix: missing return */
+ };
+ 
+ int32_t SD(int32_t in,int32_t S){
+ A=in+S>>1;
+ B=in-S>>1;
++return {}; /* Akso fix: missing return */
+ }
+ int32_t MM(int32_t in,int32_t S){
+ A=in>S?in:S;
+ B=in>S?S:in;
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.krate><![CDATA[int32_t mod=mod+inlet_mod;
+ switch(param_mode){
+diff --git a/objects/sss/midi/midichordOUT.axo b/objects/sss/midi/midichordOUT.axo
+index 6788a6bf..f1599486 100644
+--- a/objects/sss/midi/midichordOUT.axo
++++ b/objects/sss/midi/midichordOUT.axo
+@@ -53,6 +53,7 @@ tmp=tmp<<7;
+ int32_t lastnote = (64+(qnt>>21))&0x7F;
+ MidiSend3((midi_device_t) attr_device, MIDI_NOTE_ON + (attr_channel-1),lastnote,64);
+ MidiSend3((midi_device_t) attr_device , MIDI_PITCH_BEND + (attr_channel-1),(tmp>>14)&0x7F,(tmp>>21)+64);
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t out;
+@@ -63,6 +64,7 @@ int32_t r1 = ((f.parts.exponent&0x7F)-18) << 24;
+ int32_t r3 = logt[f.parts.mantissa>>15]<<10;
+ out = r1 + r3;
+ 
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t FTOM(int32_t freq){
+diff --git a/objects/sss/mix/distmix3.axo b/objects/sss/mix/distmix3.axo
+index a6da40bb..b002876c 100644
+--- a/objects/sss/mix/distmix3.axo
++++ b/objects/sss/mix/distmix3.axo
+@@ -44,6 +44,7 @@ ABS=___SMMUL(ABS,ABS)<<5;
+ MTOF(v27-(ABS<<2)-(val[I]<0?___SMMUL(__USAT(ABS,24),symmetry)<<6:0)*(I>2?-1:1),damp)
+ damp=(val[I]>0?val[I]:-val[I])>(in>0?in:-in)?(uint32_t)v30+damp>>1:damp;
+ val[I]+=___SMMUL((in-val[I]),damp)<<1;
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.krate><![CDATA[symmetry=param_symmetry;]]></code.krate>
+       <code.srate><![CDATA[clamp(__SSAT(___SMMUL(__SSAT(inlet_in1,28)<<1,param_gain1),28),0);
+diff --git a/objects/sss/mix/mixSMP.axo b/objects/sss/mix/mixSMP.axo
+index dad274a4..d425bd3b 100755
+--- a/objects/sss/mix/mixSMP.axo
++++ b/objects/sss/mix/mixSMP.axo
+@@ -43,12 +43,14 @@ int32_t lvls(int32_t Pan,int32_t Spread,int32_t gain,int32_t i){
+ 	PAN=PAN<<2;
+ 	panL[i]=___SMMUL(PAN,gain<<2)<<3;
+ 	panR[i]=(gain<<3)-panL[i];
++return {}; /* Akso fix: missing return */
+ }
+ 
+ 
+ int32_t paN(int32_t X,int32_t pan,int32_t ipan){
+ 	left+=___SMMUL(pan,X);
+ 	right+=___SMMUL(ipan,X);
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[Gain[0]=(1<<27);]]></code.init>
+       <code.krate><![CDATA[Gain[1]=__USAT(param_mix+inlet_mix,27);
+diff --git a/objects/sss/mix/multimorpher.axo b/objects/sss/mix/multimorpher.axo
+index 57a00f09..6a515534 100755
+--- a/objects/sss/mix/multimorpher.axo
++++ b/objects/sss/mix/multimorpher.axo
+@@ -246,12 +246,14 @@ int32_t MX(int32_t T)
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ //mix
+ int32_t inputmix(int32_t inst,int32_t WaveA,int32_t WaveB,int32_t Mix)
+ {
+ 	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }
+ 
+ 
+diff --git a/objects/sss/noise/coloured.axo b/objects/sss/noise/coloured.axo
+index a5da30bb..93e837d9 100755
+--- a/objects/sss/noise/coloured.axo
++++ b/objects/sss/noise/coloured.axo
+@@ -35,6 +35,7 @@ int32_t ALLPASS(int32_t in,int I){
+ bs[I][1]=___SMMUL(-in<<1,Frq[I])+bs[I][0]+___SMMUL(bs[I][1]<<1,Frq[I]);
+ All=bs[I][1];
+ bs[I][0]=in;
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[RMS=v30;
+ noise=0;]]></code.init>
+diff --git a/objects/sss/osc/2DHQtable.axo b/objects/sss/osc/2DHQtable.axo
+index 9c61192f..26032ea4 100755
+--- a/objects/sss/osc/2DHQtable.axo
++++ b/objects/sss/osc/2DHQtable.axo
+@@ -84,10 +84,12 @@ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t tablemix(int32_t inst,int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }
+ int32_t M1step;
+ int32_t M1prv;
+diff --git a/objects/sss/osc/2DdualOsc.axo b/objects/sss/osc/2DdualOsc.axo
+index 8aecd3a6..2b171294 100755
+--- a/objects/sss/osc/2DdualOsc.axo
++++ b/objects/sss/osc/2DdualOsc.axo
+@@ -119,10 +119,12 @@ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t tablemix(int32_t inst,int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }
+ int32_t M1step;
+ int32_t M1prv;
+diff --git a/objects/sss/osc/2Dtablemorph.axo b/objects/sss/osc/2Dtablemorph.axo
+index 87851e07..20f5b097 100755
+--- a/objects/sss/osc/2Dtablemorph.axo
++++ b/objects/sss/osc/2Dtablemorph.axo
+@@ -79,10 +79,12 @@ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t tablemix(int32_t inst,int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }
+ int32_t M1step;
+ int32_t M1prv;
+diff --git a/objects/sss/osc/DX7.axo b/objects/sss/osc/DX7.axo
+index ff04364d..424c0697 100644
+--- a/objects/sss/osc/DX7.axo
++++ b/objects/sss/osc/DX7.axo
+@@ -238,6 +238,7 @@ case 31: out=wave[0]+wave[1]+wave[2]+wave[3]+wave[4]+wave[5];
+ 	   fm[5]=wave[5];
+ ;break;
+ }
++return {}; /* Akso fix: missing return */
+ }
+ int32_t SOFT(int32_t in){
+ 	int32_t ts = __SSAT(in,28);
+diff --git a/objects/sss/osc/blepCore.axo b/objects/sss/osc/blepCore.axo
+index 6e38d38e..2100bbea 100644
+--- a/objects/sss/osc/blepCore.axo
++++ b/objects/sss/osc/blepCore.axo
+@@ -63,6 +63,7 @@ int32_t OSC_SIN(int32_t pitch){
+ 	SINE2TINTERP(osc_p,r)
+ 	wave[j]=r>>5;
+   	}
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t OSC_TRI(int32_t pitch){
+@@ -115,6 +116,7 @@ int32_t OSC_TRI(int32_t pitch){
+     wave[j]=tri + (sum>>3);
+   }
+ 
++return {}; /* Akso fix: missing return */
+ }
+ 
+ 
+@@ -159,6 +161,7 @@ int32_t OSC_SAW(int32_t pitch){
+     uint32_t g = osc_p;
+     wave[j]=(g>>5)+sum-(1<<26);
+   }
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t OSC_SQR(int32_t pitch){
+@@ -198,6 +201,7 @@ int32_t OSC_SQR(int32_t pitch){
+     sum -= ((((nextvoice+1)&1)<<1)-1)<<13;
+     wave[j]=sum<<13;
+   }
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[int j;
+     for(j=0;j<blepvoices;j++){
+diff --git a/objects/sss/osc/blepcore2.axo b/objects/sss/osc/blepcore2.axo
+index 9dbbfe70..8a52d765 100644
+--- a/objects/sss/osc/blepcore2.axo
++++ b/objects/sss/osc/blepcore2.axo
+@@ -73,6 +73,7 @@ int32_t OSC_SIN(int32_t pitch){
+ 	SINE2TINTERP(osc_p,r)
+ 	wave[j]=r>>5;
+   	}
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t OSC_NSI(int32_t pitch){
+@@ -95,6 +96,7 @@ int32_t OSC_NSI(int32_t pitch){
+ 	pwmp+=___SMMUL((int32_t)(GenerateRandomNumber()>>4)-pwmp,LP);
+ 	wave[j]=___SMMUL(r,pwmp);
+   	}
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t OSC_HRM(int32_t pitch){
+@@ -125,6 +127,7 @@ int32_t OSC_HRM(int32_t pitch){
+ 	r2=r2>>5;
+ 	wave[j]=r1+(___SMMUL(r2-r1,mix)<<5);
+   	}
++return {}; /* Akso fix: missing return */
+ }
+ 
+ 
+@@ -145,6 +148,7 @@ int32_t OSC_VOW(int32_t pitch){
+ 	SINE2TINTERP(uosc_p+(___SMMUL(Pwm[j],uosc_p>>1)<<8),r)
+ 	wave[j]=___SMMUL((((1<<32)-uosc_p>>1)),r>>3);
+   	}
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t OSC_TRI(int32_t pitch){
+@@ -197,6 +201,7 @@ int32_t OSC_TRI(int32_t pitch){
+     wave[j]=tri + (sum>>3);
+   }
+ 
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t OSC_PEK(int32_t pitch){
+@@ -257,6 +262,7 @@ int32_t OSC_PEK(int32_t pitch){
+     wave[j]=tri + (sum>>3);
+   }
+ 
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t OSC_SAW(int32_t pitch){
+@@ -299,6 +305,7 @@ int32_t OSC_SAW(int32_t pitch){
+     uint32_t g = osc_p;
+     wave[j]=(g>>5)+sum-(1<<26);
+   }
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t OSC_SQR(int32_t pitch){
+@@ -338,6 +345,7 @@ int32_t OSC_SQR(int32_t pitch){
+     sum -= ((((nextvoice+1)&1)<<1)-1)<<13;
+     wave[j]=sum<<13;
+   }
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t OSC_PLS(int32_t pitch){
+@@ -415,6 +423,7 @@ int32_t OSC_PLS(int32_t pitch){
+     sum -= ((((nextvoice+1)&1)<<1)-1)<<13;
+     wave[j]=sum<<13;
+   }
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[int j;
+     for(j=0;j<blepvoices;j++){
+diff --git a/objects/sss/osc/blepped.axo b/objects/sss/osc/blepped.axo
+index cffbaed2..0595b4c6 100755
+--- a/objects/sss/osc/blepped.axo
++++ b/objects/sss/osc/blepped.axo
+@@ -145,6 +145,7 @@ val+=(tmp-val)>>10;
+     out[parent->polyIndex][j]=tmp-val;
+   }
+   
++return {}; /* Akso fix: missing return */
+ }
+ int32_t TRI(int32_t pitch,int32_t fm,int32_t self){
+ 	
+@@ -207,6 +208,7 @@ int32_t TRI(int32_t pitch,int32_t fm,int32_t self){
+     out[parent->polyIndex][j]=tmp-val;
+   }
+   
++return {}; /* Akso fix: missing return */
+ };
+ 
+ int32_t SQR(int32_t pitch,int32_t fm,int32_t self){
+@@ -254,6 +256,7 @@ int32_t SQR(int32_t pitch,int32_t fm,int32_t self){
+     out[parent->polyIndex][j]=tmp-val;
+   }
+ 
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t SAW(int32_t pitch,int32_t fm,int32_t self,int dir){
+@@ -303,6 +306,7 @@ int32_t SAW(int32_t pitch,int32_t fm,int32_t self,int dir){
+     out[parent->polyIndex][j]=tmp-val;
+   }
+  
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t TAB(int32_t pitch,int32_t fm,int32_t self,int32_t pst){
+@@ -384,6 +388,7 @@ int32_t TAB(int32_t pitch,int32_t fm,int32_t self,int32_t pst){
+     out[parent->polyIndex][j]=tmp*ratio;
+   }
+ 
++return {}; /* Akso fix: missing return */
+ };
+ 
+ int32_t STR(int32_t pitch,int32_t fm,int32_t self){
+@@ -422,6 +427,7 @@ ptmp=tmp_d>>16;
+     
+   }
+   
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[static int32_t _array[attr_poly][LENGTH<<3]  __attribute__ ((section (".sdram")));
+ array = &_array[parent->polyIndex][0];
+diff --git a/objects/sss/osc/blepped2.axo b/objects/sss/osc/blepped2.axo
+index 60a58e1d..3de0ed0c 100755
+--- a/objects/sss/osc/blepped2.axo
++++ b/objects/sss/osc/blepped2.axo
+@@ -59,6 +59,7 @@ int32_t sine;
+ SINE2TINTERP(osc_p,sine)
+ out[j]=sine>>5;
+   }
++return {}; /* Akso fix: missing return */
+ }
+ int32_t TRI(int32_t pitch,int32_t fm){
+ 	uint32_t freq;
+@@ -99,6 +100,7 @@ int32_t TRI(int32_t pitch,int32_t fm){
+     }
+     out[j]=tri + (sum>>3);
+   }
++return {}; /* Akso fix: missing return */
+ };
+ 
+ int32_t SQR(int32_t pitch,int32_t fm){
+@@ -132,6 +134,7 @@ int32_t SQR(int32_t pitch,int32_t fm){
+     sum -= ((((nextvoice+1)&1)<<1)-1)<<13;
+     out[j]=sum<<13;
+   }
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t SAW(int32_t pitch,int32_t fm){
+@@ -175,6 +178,7 @@ int32_t SAW(int32_t pitch,int32_t fm){
+     uint32_t g = Osc_p;
+     out[j]=(g>>5)+sum-(1<<26);
+   }
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[int j;
+     for(j=0;j<blepvoices;j++){
+diff --git a/objects/sss/osc/blepped3.axo b/objects/sss/osc/blepped3.axo
+index 0e2589f2..b7dbea71 100755
+--- a/objects/sss/osc/blepped3.axo
++++ b/objects/sss/osc/blepped3.axo
+@@ -92,6 +92,7 @@ val+=(tmp-val)>>10;
+     out[parent->polyIndex][j]=tmp-val;
+   }
+   
++return {}; /* Akso fix: missing return */
+ }
+ int32_t TRI(int32_t pitch,int32_t fm,int32_t self){
+ 	
+@@ -155,6 +156,7 @@ int32_t TRI(int32_t pitch,int32_t fm,int32_t self){
+     out[parent->polyIndex][j]=tmp-val;
+   }
+   
++return {}; /* Akso fix: missing return */
+ };
+ 
+ int32_t SQR(int32_t pitch,int32_t fm,int32_t self){
+@@ -203,6 +205,7 @@ int32_t SQR(int32_t pitch,int32_t fm,int32_t self){
+     out[parent->polyIndex][j]=tmp-val;
+   }
+ 
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t SAW(int32_t pitch,int32_t fm,int32_t self,int dir){
+@@ -253,6 +256,7 @@ int32_t SAW(int32_t pitch,int32_t fm,int32_t self,int dir){
+     out[parent->polyIndex][j]=tmp-val;
+   }
+  
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[int j;
+     for(j=0;j<blepvoices;j++){
+diff --git a/objects/sss/osc/blepped4.axo b/objects/sss/osc/blepped4.axo
+index dd618bde..e789da0b 100755
+--- a/objects/sss/osc/blepped4.axo
++++ b/objects/sss/osc/blepped4.axo
+@@ -93,6 +93,7 @@ int32_t sine;
+ SINE2TINTERP(Osc_p+sync,sine)
+ out[j]=sine>>5;
+   }
++return {}; /* Akso fix: missing return */
+ }
+ int32_t TRI(int32_t pitch,int32_t fm,int32_t self){
+ 	int32_t freq;
+@@ -148,6 +149,7 @@ int32_t TRI(int32_t pitch,int32_t fm,int32_t self){
+     }
+     out[j]=tri + (sum>>3);
+   }
++return {}; /* Akso fix: missing return */
+ };
+ 
+ int32_t SQR(int32_t pitch,int32_t fm,int32_t self){
+@@ -197,6 +199,7 @@ int32_t SQR(int32_t pitch,int32_t fm,int32_t self){
+     sum -= ((((nextvoice+1)&1)<<1)-1)<<13;
+     out[j]=sum<<13;
+   }
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t SAW(int32_t pitch,int32_t fm,int32_t self){
+@@ -259,6 +262,7 @@ int32_t SAW(int32_t pitch,int32_t fm,int32_t self){
+     uint32_t g = Osc_p;
+     out[j]=(g>>5)+sum-(1<<26);
+   }
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t PWM(int32_t pitch,int32_t pm,int32_t self){
+@@ -347,6 +351,7 @@ int32_t PWM(int32_t pitch,int32_t pm,int32_t self){
+     sum -= ((((nextvoice+1)&1)<<1)-1)<<13;
+     out[j]=sum<<13;
+   }
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[int j;
+     for(j=0;j<blepvoices;j++){
+diff --git a/objects/sss/osc/classic.axo b/objects/sss/osc/classic.axo
+index bd31cdd5..d684a7a6 100755
+--- a/objects/sss/osc/classic.axo
++++ b/objects/sss/osc/classic.axo
+@@ -70,6 +70,7 @@ case 2:Phs=P>0?P:-P;break;
+ case 3:SINE2TINTERP(P,Phs);break;
+ case 4:Phs=P>0?(1<<30):-(1<<30);break;
+ }
++return {}; /* Akso fix: missing return */
+ }
+ bool trg;]]></code.declaration>
+       <code.init><![CDATA[Phase = 0;]]></code.init>
+diff --git a/objects/sss/osc/classic2.axo b/objects/sss/osc/classic2.axo
+index 661b8f25..ef7566f4 100644
+--- a/objects/sss/osc/classic2.axo
++++ b/objects/sss/osc/classic2.axo
+@@ -74,6 +74,7 @@ case 2:Phs=P>0?P:-P;break;
+ case 3:SINE2TINTERP(P,Phs);break;
+ case 4:Phs=P>0?(1<<30):-(1<<30);break;
+ }
++return {}; /* Akso fix: missing return */
+ }
+ bool trg;]]></code.declaration>
+       <code.init><![CDATA[Phase = 0;]]></code.init>
+diff --git a/objects/sss/osc/hrmMorph.axo b/objects/sss/osc/hrmMorph.axo
+index 103a169b..d3c594ae 100755
+--- a/objects/sss/osc/hrmMorph.axo
++++ b/objects/sss/osc/hrmMorph.axo
+@@ -119,12 +119,14 @@ int64_t MIX2;
+ int32_t mix[3];
+ 
+ int32_t sinemix(int32_t inst,int32_t WaveA,int32_t WaveB,int32_t Mix){
+-	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);}
++	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);return {}; /* Akso fix: missing return */
++}
+ int32_t F;
+ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[Phase1 = 0;
+ Phase2 = 0;]]></code.init>
+diff --git a/objects/sss/osc/table1D.axo b/objects/sss/osc/table1D.axo
+index 7bb464ba..557dfb53 100755
+--- a/objects/sss/osc/table1D.axo
++++ b/objects/sss/osc/table1D.axo
+@@ -106,9 +106,11 @@ int32_t tableOsc(int32_t inst,int32_t PhsA, int32_t PhsB,int32_t preset1a,int32_
+ 		read2=attr_table.array[(((PhsB)&1023)+((preset1b)<<10))&attr_table.LENGTHMASK];
+ 		ccomp=(1<<27)-Mix;
+ 		mix[inst]=___SMMUL(ccomp<<3,read1<<2)+___SMMUL(Mix<<3,read2<<2);
+-	};
++	return {}; /* Akso fix: missing return */
++};
+ int32_t tablemix(int32_t inst,int32_t WaveA,int32_t WaveB,int32_t Mix){
+-	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);}
++	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);return {}; /* Akso fix: missing return */
++}
+ 
+ uint64_t MIX1;
+ uint64_t MIX2;
+@@ -117,6 +119,7 @@ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+    int32_t freq;
+    int32_t FreqA;
+diff --git a/objects/sss/osc/tableMorph.axo b/objects/sss/osc/tableMorph.axo
+index a8f5907f..f065397c 100755
+--- a/objects/sss/osc/tableMorph.axo
++++ b/objects/sss/osc/tableMorph.axo
+@@ -97,9 +97,11 @@ int32_t tableOsc(int32_t inst,int32_t Phs,int32_t preset1a,int32_t preset1b, int
+ 		read2=attr_table.array[(((Phs)&1023)+((preset1b+preset2)<<10))&attr_table.LENGTHMASK];
+ 		ccomp=(1<<27)-Mix;
+ 		mix[inst]=___SMMUL(ccomp<<3,read1<<2)+___SMMUL(Mix<<3,read2<<2);
+-	};
++	return {}; /* Akso fix: missing return */
++};
+ int32_t tablemix(int32_t inst,int32_t WaveA,int32_t WaveB,int32_t Mix){
+-	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);}
++	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);return {}; /* Akso fix: missing return */
++}
+ 
+ uint64_t MIX1;
+ uint64_t MIX2;
+@@ -108,6 +110,7 @@ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ ]]></code.declaration>
+       <code.init><![CDATA[
+diff --git a/objects/sss/osc/tablemorph2.axo b/objects/sss/osc/tablemorph2.axo
+index ce1775ab..6307bddc 100755
+--- a/objects/sss/osc/tablemorph2.axo
++++ b/objects/sss/osc/tablemorph2.axo
+@@ -119,9 +119,11 @@ int32_t tableOsc(int32_t inst,int32_t Phs,int32_t preset1a,int32_t preset1b, int
+ 		read2=attr_table.array[(((Phs)&1023)+((preset1b+Preset2)<<10))&attr_table.LENGTHMASK];
+ 		ccomp=(1<<27)-Mix;
+ 		mix[inst]=___SMMUL(ccomp<<3,read1<<2)+___SMMUL(Mix<<3,read2<<2);
+-	};
++	return {}; /* Akso fix: missing return */
++};
+ int32_t tablemix(int32_t inst,int32_t WaveA,int32_t WaveB,int32_t Mix){
+-	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);}
++	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);return {}; /* Akso fix: missing return */
++}
+ 
+ uint64_t MIX1;
+ uint64_t MIX2;
+@@ -130,6 +132,7 @@ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+    int32_t freq[4];
+    int32_t Freq[4];
+diff --git a/objects/sss/osc/tabletrain.axo b/objects/sss/osc/tabletrain.axo
+index a2b06c02..341a03a4 100755
+--- a/objects/sss/osc/tabletrain.axo
++++ b/objects/sss/osc/tabletrain.axo
+@@ -64,6 +64,7 @@ int32_t osc(uint32_t PHASE,uint32_t PRESET){
+       int32_t tmp_a2 = attr_table.array[((tmp_di+1)&attr_table.LENGTHMASK)+PRESET];
+       tmp_r = ___SMMUL(tmp_a1<<2,tmp_w1);
+       tmp_r = ___SMMLA(tmp_a2<<2,tmp_w2,tmp_r);
++return {}; /* Akso fix: missing return */
+ }
+ uint32_t prev;
+ uint32_t Preset1;
+@@ -78,6 +79,7 @@ int i;
+ int32_t mix;
+ int32_t tablemix(int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.krate><![CDATA[int32_t freq;
+ MTOFEXTENDED(param_pitch+inlet_pitch,freq)
+diff --git a/objects/sss/osc/tabletrainOS.axo b/objects/sss/osc/tabletrainOS.axo
+index ec85a86c..aa84ee43 100755
+--- a/objects/sss/osc/tabletrainOS.axo
++++ b/objects/sss/osc/tabletrainOS.axo
+@@ -71,6 +71,7 @@ int32_t osc(uint32_t PHASE,uint32_t PRESET){
+       int32_t tmp_a2 = attr_table.array[((tmp_di+1)&attr_table.LENGTHMASK)+PRESET];
+       tmp_r = ___SMMUL(tmp_a1<<2,tmp_w1);
+       tmp_r = ___SMMLA(tmp_a2<<2,tmp_w2,tmp_r);
++return {}; /* Akso fix: missing return */
+ }
+ uint32_t prev;
+ uint32_t Preset1;
+@@ -85,6 +86,7 @@ int i;
+ int32_t mix;
+ int32_t tablemix(int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.krate><![CDATA[int32_t freq;
+ MTOFEXTENDED(__SSAT(param_pitch+inlet_pitch,28),freq)
+diff --git a/objects/sss/patt/autoCurve.axo b/objects/sss/patt/autoCurve.axo
+index 3b322491..192491e1 100755
+--- a/objects/sss/patt/autoCurve.axo
++++ b/objects/sss/patt/autoCurve.axo
+@@ -79,6 +79,7 @@ int32_t expo(int32_t value,int32_t expa){
+ 	EXPO=___SMMUL(EXPO<<3,(comp+___SMMUL(expa<<3,EXPO<<2))<<2);
+ 	EXPO=___SMMUL(EXPO<<3,(comp+___SMMUL(expa<<3,EXPO<<2))<<2);
+ 	if(inv==1){EXPO=(1<<27)-EXPO;}
++return {}; /* Akso fix: missing return */
+ }
+ int32_t M;
+ int32_t D;
+diff --git a/objects/sss/patt/autoDraw.axo b/objects/sss/patt/autoDraw.axo
+index 050809db..288262dc 100755
+--- a/objects/sss/patt/autoDraw.axo
++++ b/objects/sss/patt/autoDraw.axo
+@@ -158,6 +158,7 @@ if(dir>0)
+ {out=expo[stack+OF];}
+ if(dir<0)
+ {out=((1<<27)-expo[stack+OF]);}
++return {}; /* Akso fix: missing return */
+ };
+ 
+ int update;
+diff --git a/objects/sss/patt/autoDraw2.axo b/objects/sss/patt/autoDraw2.axo
+index 326588c5..62f54969 100644
+--- a/objects/sss/patt/autoDraw2.axo
++++ b/objects/sss/patt/autoDraw2.axo
+@@ -165,6 +165,7 @@ if(dir>0)
+ {out=expo[stack+OF];}
+ if(dir<0)
+ {out=((1<<27)-expo[stack+OF]);}
++return {}; /* Akso fix: missing return */
+ };
+ 
+ int update;
+diff --git a/objects/sss/patt/melGen8x.axo b/objects/sss/patt/melGen8x.axo
+index 149e8c56..f20b6c93 100644
+--- a/objects/sss/patt/melGen8x.axo
++++ b/objects/sss/patt/melGen8x.axo
+@@ -227,6 +227,7 @@ left+=left<0?7:0;
+ tself[I]=note[left]+oct*12;
+ trg[I+1]=restart[i];
+ 
++return {}; /* Akso fix: missing return */
+ };]]></code.declaration>
+       <code.init><![CDATA[for(i=0;i<8;i++){
+ count[i]=0;
+diff --git a/objects/sss/patt/multiPatt.axo b/objects/sss/patt/multiPatt.axo
+index c8941823..012650f8 100755
+--- a/objects/sss/patt/multiPatt.axo
++++ b/objects/sss/patt/multiPatt.axo
+@@ -80,6 +80,7 @@ count=count*stp;
+ count=count>>16;
+ count=count-count/rng*rng;
+ count=count<0?count+rng:count;
++return {}; /* Akso fix: missing return */
+ }
+ int32_t temp[8];
+ int strig;
+diff --git a/objects/sss/patt/q16RndMorph.axo b/objects/sss/patt/q16RndMorph.axo
+index 8c2ae0c3..a7f30c1e 100755
+--- a/objects/sss/patt/q16RndMorph.axo
++++ b/objects/sss/patt/q16RndMorph.axo
+@@ -82,12 +82,14 @@ int rtrig;
+ int32_t mix;
+ int32_t tablemix(int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2)+(1<<26);
++return {}; /* Akso fix: missing return */
+ }
+ int32_t F;
+ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ int32_t MIX1a;
+ int32_t MIX1;
+diff --git a/objects/sss/patt/q8RndMorph.axo b/objects/sss/patt/q8RndMorph.axo
+index 2288dc45..d42cc443 100755
+--- a/objects/sss/patt/q8RndMorph.axo
++++ b/objects/sss/patt/q8RndMorph.axo
+@@ -71,12 +71,14 @@ int rtrig;
+ int32_t mix;
+ int32_t tablemix(int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2)+(1<<26);
++return {}; /* Akso fix: missing return */
+ }
+ int32_t F;
+ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ int32_t MIX1a;
+ int32_t MIX1;
+diff --git a/objects/sss/patt/q8RndMrpMM.axo b/objects/sss/patt/q8RndMrpMM.axo
+index fc2fbea3..f756124c 100755
+--- a/objects/sss/patt/q8RndMrpMM.axo
++++ b/objects/sss/patt/q8RndMrpMM.axo
+@@ -76,12 +76,14 @@ int rtrig;
+ int32_t mix;
+ int32_t tablemix(int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2)+(1<<26);
++return {}; /* Akso fix: missing return */
+ }
+ int32_t F;
+ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ int32_t MIX1a;
+ int32_t MIX1;
+diff --git a/objects/sss/patt/qRndMorph.axo b/objects/sss/patt/qRndMorph.axo
+index 0e9b2bf7..e065de98 100755
+--- a/objects/sss/patt/qRndMorph.axo
++++ b/objects/sss/patt/qRndMorph.axo
+@@ -91,12 +91,14 @@ int rtrig;
+ int32_t mix;
+ int32_t tablemix(int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2)+(1<<26);
++return {}; /* Akso fix: missing return */
+ }
+ int32_t F;
+ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ int32_t MIX1a;
+ int32_t MIX1;
+diff --git a/objects/sss/reverb/primeVerb.axo b/objects/sss/reverb/primeVerb.axo
+index e27163f6..7e398ec1 100644
+--- a/objects/sss/reverb/primeVerb.axo
++++ b/objects/sss/reverb/primeVerb.axo
+@@ -90,12 +90,14 @@ int32_t MATRIX(int I){
+ 	int k=I<<LENGTHPOW;
+ 	   array[writepos+k] = __SSAT(in[I]>>14,16);
+ 	   out[I]=array[((writepos-(tim[I]>>4))&LENGTHMASK)+k]<<14;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t ALLPASS(int32_t in,int I){
+ bs[I][1]=___SMMUL(-in<<1,frq[I])+bs[I][0]+___SMMUL(bs[I][1]<<1,frq[I]);
+ All=bs[I][1];
+ bs[I][0]=in;
++return {}; /* Akso fix: missing return */
+ }]]></code.declaration>
+       <code.init><![CDATA[static int16_t _array[4<<attr_size]  __attribute__ ((section (".sdram")));
+ array = &_array[0];
+diff --git a/objects/sss/sampler/loadtrain2.axo b/objects/sss/sampler/loadtrain2.axo
+index 8125552d..81d97405 100644
+--- a/objects/sss/sampler/loadtrain2.axo
++++ b/objects/sss/sampler/loadtrain2.axo
+@@ -70,7 +70,7 @@ A randomisation can be skipped if the &quot;new&quot; input is low.</sDescriptio
+          </combo>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/sss/seq/pianoMemory.axo b/objects/sss/seq/pianoMemory.axo
+index bbb9411f..32b64569 100644
+--- a/objects/sss/seq/pianoMemory.axo
++++ b/objects/sss/seq/pianoMemory.axo
+@@ -30,7 +30,7 @@ Set the amount of modules/tables with the &quot;chained&quot; attribute.</sDescr
+          <table name="suffix"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/sss/shape/tableShape.axo b/objects/sss/shape/tableShape.axo
+index 72d6ee11..ec259fc2 100755
+--- a/objects/sss/shape/tableShape.axo
++++ b/objects/sss/shape/tableShape.axo
+@@ -49,12 +49,14 @@ This module pairs very VERY well with the other shape modules for lots of tonal
+       <code.declaration><![CDATA[int32_t mix;
+ int32_t tablemix(int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }
+ int32_t F;
+ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ int32_t MIX1a;
+ int32_t MIX1;
+diff --git a/objects/sss/string/findFree.axo b/objects/sss/string/findFree.axo
+index ff9aad1f..5adfb635 100644
+--- a/objects/sss/string/findFree.axo
++++ b/objects/sss/string/findFree.axo
+@@ -33,7 +33,7 @@ random index (randomly selects an index number from the available indices)</sDes
+          <table name="suffix"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/sss/table/saveloadPreset.axo b/objects/sss/table/saveloadPreset.axo
+index 6d2641f1..cd7f94b0 100755
+--- a/objects/sss/table/saveloadPreset.axo
++++ b/objects/sss/table/saveloadPreset.axo
+@@ -16,7 +16,7 @@
+          <objref name="table"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/sss/table/tableload.axo b/objects/sss/table/tableload.axo
+index 28ef361d..4f947690 100755
+--- a/objects/sss/table/tableload.axo
++++ b/objects/sss/table/tableload.axo
+@@ -23,7 +23,7 @@
+          <objref name="table"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/sss/table/tableloadX.axo b/objects/sss/table/tableloadX.axo
+index 7c7d3fa7..73dff6d2 100644
+--- a/objects/sss/table/tableloadX.axo
++++ b/objects/sss/table/tableloadX.axo
+@@ -16,7 +16,7 @@
+          <spinner name="sizemult" MinValue="1" MaxValue="1048576" DefaultValue="1"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/sss/table/tablesave.axo b/objects/sss/table/tablesave.axo
+index 4bc0f3a6..a6b5b1cf 100644
+--- a/objects/sss/table/tablesave.axo
++++ b/objects/sss/table/tablesave.axo
+@@ -17,7 +17,7 @@
+          <objref name="table"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/sss/table/tablesaveX.axo b/objects/sss/table/tablesaveX.axo
+index a27f2798..d03b3751 100644
+--- a/objects/sss/table/tablesaveX.axo
++++ b/objects/sss/table/tablesaveX.axo
+@@ -19,7 +19,7 @@ Also has a length multiplier in case you need to store wavetables that use &quot
+          <spinner name="sizemult" description="multiplies the length of the table. Some of my wavetable objects use &quot;LENGTH&quot; as the standard of a 1 cycle waveform, thus the entire table is LENGTH * SAMPLES * ... (check the table initiation to see the multiplication of the LENGTH)" MinValue="1" MaxValue="1048576" DefaultValue="1"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/sss/temp/ssProblem.axo b/objects/sss/temp/ssProblem.axo
+index ffea5046..1e458c34 100755
+--- a/objects/sss/temp/ssProblem.axo
++++ b/objects/sss/temp/ssProblem.axo
+@@ -110,10 +110,12 @@ int32_t MX(int32_t T){
+ 	T=T>0?T:-T;
+ 	T=T&((1<<28)-1);
+ 	F=T>(1<<27)?(1<<28)-T:T;
++return {}; /* Akso fix: missing return */
+ }
+ 
+ int32_t tablemix(int32_t inst,int32_t WaveA,int32_t WaveB,int32_t Mix){
+ 	mix[inst]=___SMMUL(((1<<27)-Mix)<<3,WaveA<<2)+___SMMUL(Mix<<3,WaveB<<2);
++return {}; /* Akso fix: missing return */
+ }
+ int32_t M1step;
+ int32_t M1prv;
+diff --git a/objects/sss/test/sampleloader2.axo b/objects/sss/test/sampleloader2.axo
+index e2b3688b..d94fae98 100644
+--- a/objects/sss/test/sampleloader2.axo
++++ b/objects/sss/test/sampleloader2.axo
+@@ -41,7 +41,7 @@
+          <spinner name="CCchannel" MinValue="1" MaxValue="16" DefaultValue="0"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/sss/wave/play.axo b/objects/sss/wave/play.axo
+index c97b6ad3..0b41c209 100755
+--- a/objects/sss/wave/play.axo
++++ b/objects/sss/wave/play.axo
+@@ -19,7 +19,7 @@
+       <params/>
+       <attribs/>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+          <include>./streamer.h</include>
+       </includes>
+       <code.declaration><![CDATA[WORKING_AREA(waThreadSD, 800);
+diff --git a/objects/sss/wave/playertest.axo b/objects/sss/wave/playertest.axo
+index 6b8017b8..d963a8c8 100755
+--- a/objects/sss/wave/playertest.axo
++++ b/objects/sss/wave/playertest.axo
+@@ -15,7 +15,7 @@
+          <objref name="table"/>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/objects/sss/wave/tablestream.axo b/objects/sss/wave/tablestream.axo
+index e941e795..6f70fe78 100644
+--- a/objects/sss/wave/tablestream.axo
++++ b/objects/sss/wave/tablestream.axo
+@@ -100,7 +100,7 @@
+       </attribs>
+       <includes>
+          <include>./streamer.h</include>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <code.declaration><![CDATA[WORKING_AREA(waThreadSD, 800);
+    sdReadFilePingpong *stream;
+diff --git a/objects/tiar/HW/OLED128x32_2lines.axo b/objects/tiar/HW/OLED128x32_2lines.axo
+index 31c5cb75..094d8956 100644
+--- a/objects/tiar/HW/OLED128x32_2lines.axo
++++ b/objects/tiar/HW/OLED128x32_2lines.axo
+@@ -41,7 +41,9 @@
+          <depend>SD1</depend>
+          <depend>I2CD1</depend>
+       </depends>
+-      <code.declaration><![CDATA[enum SSD1306 {
++      <code.declaration><![CDATA[#undef LCDWIDTH /* Akso fix: LCDWIDTH/LCDHEIGHT are firmware macros */
++#undef LCDHEIGHT
++enum SSD1306 {
+ LCDWIDTH            = 128,
+ LCDHEIGHT           = 64,
+ SETCONTRAST         = 0x81, // 2byte cmd,256 contrast steps, reset = 7F
+diff --git a/objects/tiar/HW/OLED128x64.axo b/objects/tiar/HW/OLED128x64.axo
+index 59debdf3..aca5d714 100644
+--- a/objects/tiar/HW/OLED128x64.axo
++++ b/objects/tiar/HW/OLED128x64.axo
+@@ -43,7 +43,9 @@
+          <depend>I2CD1</depend>
+          <depend>SPID1</depend>
+       </depends>
+-      <code.declaration><![CDATA[// add include tiar_font5x8
++      <code.declaration><![CDATA[#undef LCDWIDTH /* Akso fix: LCDWIDTH/LCDHEIGHT are firmware macros */
++#undef LCDHEIGHT
++// add include tiar_font5x8
+ enum SSD1306 {
+ LCDWIDTH            = 128,
+ LCDHEIGHT           = 64,
+@@ -293,10 +295,11 @@ for(int i = 0; i < 11 * 4; i++){
+ // setup the pins
+ palSetPadMode(GPIOB, 8, PAL_MODE_ALTERNATE(4)|PAL_STM32_PUDR_PULLUP|PAL_STM32_OTYPE_OPENDRAIN);// SCL
+ palSetPadMode(GPIOB, 9, PAL_MODE_ALTERNATE(4)|PAL_STM32_PUDR_PULLUP|PAL_STM32_OTYPE_OPENDRAIN);// SDA
+-static const I2CConfig i2cfg = {
+-    OPMODE_I2C,
+-    400000,
+-    FAST_DUTY_CYCLE_2,
++static const I2CConfig i2cfg = { /* Akso fix: STM32H7 I2C config, same as factory gpio/i2c/config */
++  STM32_TIMINGR_PRESC(5) | STM32_TIMINGR_SCLDEL(3U) | STM32_TIMINGR_SDADEL(3U) |
++  STM32_TIMINGR_SCLH(3U) | STM32_TIMINGR_SCLL(9U),
++  0,
++  0
+ };
+ /*static const I2CConfig i2cfg = {
+     OPMODE_I2C,
+diff --git a/objects/tiar/HW/OLED128x64Dbl.axo b/objects/tiar/HW/OLED128x64Dbl.axo
+index 5d00ae69..0314788b 100644
+--- a/objects/tiar/HW/OLED128x64Dbl.axo
++++ b/objects/tiar/HW/OLED128x64Dbl.axo
+@@ -41,7 +41,9 @@
+          <depend>I2CD1</depend>
+          <depend>SPID1</depend>
+       </depends>
+-      <code.declaration><![CDATA[// add include tiar_font5x8
++      <code.declaration><![CDATA[#undef LCDWIDTH /* Akso fix: LCDWIDTH/LCDHEIGHT are firmware macros */
++#undef LCDHEIGHT
++// add include tiar_font5x8
+ enum SSD1306 {
+ LCDWIDTH            = 128,
+ LCDHEIGHT           = 64,
+@@ -316,10 +318,11 @@ Thread *Thd;]]></code.declaration>
+       <code.init><![CDATA[// setup the pins
+ palSetPadMode(GPIOB, 8, PAL_MODE_ALTERNATE(4)|PAL_STM32_PUDR_PULLUP|PAL_STM32_OTYPE_OPENDRAIN);// SCL
+ palSetPadMode(GPIOB, 9, PAL_MODE_ALTERNATE(4)|PAL_STM32_PUDR_PULLUP|PAL_STM32_OTYPE_OPENDRAIN);// SDA
+-static const I2CConfig i2cfg = {
+-    OPMODE_I2C,
+-    400000,
+-    FAST_DUTY_CYCLE_2,
++static const I2CConfig i2cfg = { /* Akso fix: STM32H7 I2C config, same as factory gpio/i2c/config */
++  STM32_TIMINGR_PRESC(5) | STM32_TIMINGR_SCLDEL(3U) | STM32_TIMINGR_SDADEL(3U) |
++  STM32_TIMINGR_SCLH(3U) | STM32_TIMINGR_SCLL(9U),
++  0,
++  0
+ };
+ /*static const I2CConfig i2cfg = {
+     OPMODE_I2C,
+diff --git a/objects/tiar/HW/OLED128x64big.axo b/objects/tiar/HW/OLED128x64big.axo
+index 6e89237b..a93b3202 100644
+--- a/objects/tiar/HW/OLED128x64big.axo
++++ b/objects/tiar/HW/OLED128x64big.axo
+@@ -52,7 +52,9 @@
+          <depend>SD1</depend>
+          <depend>I2CD1</depend>
+       </depends>
+-      <code.declaration><![CDATA[enum SSD1306 {
++      <code.declaration><![CDATA[#undef LCDWIDTH /* Akso fix: LCDWIDTH/LCDHEIGHT are firmware macros */
++#undef LCDHEIGHT
++enum SSD1306 {
+ LCDWIDTH            = 128,
+ LCDHEIGHT           = 64,
+ SETCONTRAST         = 0x81, // 2byte cmd,256 contrast steps, reset = 7F
+diff --git a/objects/tiar/HW/OLED128x64bigNoScope.axo b/objects/tiar/HW/OLED128x64bigNoScope.axo
+index 2cf3cb76..6138ea7d 100644
+--- a/objects/tiar/HW/OLED128x64bigNoScope.axo
++++ b/objects/tiar/HW/OLED128x64bigNoScope.axo
+@@ -50,7 +50,9 @@
+          <depend>SD1</depend>
+          <depend>I2CD1</depend>
+       </depends>
+-      <code.declaration><![CDATA[enum SSD1306 {
++      <code.declaration><![CDATA[#undef LCDWIDTH /* Akso fix: LCDWIDTH/LCDHEIGHT are firmware macros */
++#undef LCDHEIGHT
++enum SSD1306 {
+ LCDWIDTH            = 128,
+ LCDHEIGHT           = 64,
+ SETCONTRAST         = 0x81, // 2byte cmd,256 contrast steps, reset = 7F
+diff --git a/objects/tiar/HW/OLED128x64lite.axo b/objects/tiar/HW/OLED128x64lite.axo
+index eb08acbc..b52f1eac 100644
+--- a/objects/tiar/HW/OLED128x64lite.axo
++++ b/objects/tiar/HW/OLED128x64lite.axo
+@@ -44,7 +44,9 @@
+          <depend>SD1</depend>
+          <depend>I2CD1</depend>
+       </depends>
+-      <code.declaration><![CDATA[enum SSD1306 {
++      <code.declaration><![CDATA[#undef LCDWIDTH /* Akso fix: LCDWIDTH/LCDHEIGHT are firmware macros */
++#undef LCDHEIGHT
++enum SSD1306 {
+ LCDWIDTH            = 128,
+ LCDHEIGHT           = 64,
+ SETCONTRAST         = 0x81, // 2byte cmd,256 contrast steps, reset = 7F
+diff --git a/objects/tiar/HW/OLED128x64nice.axo b/objects/tiar/HW/OLED128x64nice.axo
+index b37af546..801abf68 100644
+--- a/objects/tiar/HW/OLED128x64nice.axo
++++ b/objects/tiar/HW/OLED128x64nice.axo
+@@ -48,7 +48,9 @@
+          <depend>SD1</depend>
+          <depend>I2CD1</depend>
+       </depends>
+-      <code.declaration><![CDATA[enum SSD1306 {
++      <code.declaration><![CDATA[#undef LCDWIDTH /* Akso fix: LCDWIDTH/LCDHEIGHT are firmware macros */
++#undef LCDHEIGHT
++enum SSD1306 {
+ LCDWIDTH            = 128,
+ LCDHEIGHT           = 64,
+ SETCONTRAST         = 0x81, // 2byte cmd,256 contrast steps, reset = 7F
+diff --git a/objects/tiar/HW/OLED128x64niceWOScope.axo b/objects/tiar/HW/OLED128x64niceWOScope.axo
+index 4a8f4830..2b0a434c 100644
+--- a/objects/tiar/HW/OLED128x64niceWOScope.axo
++++ b/objects/tiar/HW/OLED128x64niceWOScope.axo
+@@ -44,7 +44,9 @@
+          <depend>SD1</depend>
+          <depend>I2CD1</depend>
+       </depends>
+-      <code.declaration><![CDATA[enum SSD1306 {
++      <code.declaration><![CDATA[#undef LCDWIDTH /* Akso fix: LCDWIDTH/LCDHEIGHT are firmware macros */
++#undef LCDHEIGHT
++enum SSD1306 {
+ LCDWIDTH            = 128,
+ LCDHEIGHT           = 64,
+ SETCONTRAST         = 0x81, // 2byte cmd,256 contrast steps, reset = 7F
+diff --git a/objects/tiar/XT/load.axo b/objects/tiar/XT/load.axo
+index 64a0a494..3d435603 100644
+--- a/objects/tiar/XT/load.axo
++++ b/objects/tiar/XT/load.axo
+@@ -97,7 +97,7 @@
+          </combo>
+       </attribs>
+       <includes>
+-         <include>chibios/ext/fatfs/src/ff.h</include>
++         <include>ff.h</include>
+       </includes>
+       <depends>
+          <depend>fatfs</depend>
+diff --git a/patches/mtyas/GM/041-Violin-mtyas.axp b/patches/mtyas/GM/041-Violin-mtyas.axp
+index e790e5a8..d5cc3cf9 100644
+--- a/patches/mtyas/GM/041-Violin-mtyas.axp
++++ b/patches/mtyas/GM/041-Violin-mtyas.axp
+@@ -414,8 +414,8 @@ __attribute__( ( always_inline ) ) __STATIC_INLINE int32_t _SMLAWB (int32_t op1,
+ }
+ 
+ void setupDMACopy(int nwords) {
+-	DMA2D->IFCR |= DMA2D_IFSR_CTEIF;
+-	DMA2D->IFCR |= DMA2D_IFSR_CTCIF;
++	DMA2D->IFCR |= DMA2D_IFCR_CTEIF;
++	DMA2D->IFCR |= DMA2D_IFCR_CTCIF;
+ 	DMA2D->CR = 0;
+ 	DMA2D->FGPFCCR = 0;
+ 	DMA2D->OPFCCR = 0;

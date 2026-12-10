@@ -1,0 +1,27 @@
+<patch-1.0>
+   <patcher type="patch/patcher" uuid="a245c220448000c901caef03c8b07740d533914a" name="sp" x="56" y="56">
+      <params/>
+      <attribs>
+         <combo attributeName="poly" selection="2"/>
+         <combo attributeName="mididevice" selection="omni"/>
+         <combo attributeName="midiport" selection="omni"/>
+      </attribs>
+      <subpatch>
+         <obj type="osc/saw" name="src" x="10" y="100"><params/><attribs/></obj>
+         <obj type="mix/mix 1 g" name="g" x="100" y="100">
+            <params>
+               <frac32.u.map name="gain1" onParent="true" value="10.0"/>
+            </params>
+            <attribs/>
+         </obj>
+         <nets>
+            <net><source obj="src" outlet="wave"/><dest obj="g" inlet="in1"/></net>
+         </nets>
+         <settings>
+            <subpatchmode>polyphonic</subpatchmode>
+         </settings>
+      </subpatch>
+   </patcher>
+   <nets/>
+   <settings><subpatchmode>no</subpatchmode></settings>
+</patch-1.0>

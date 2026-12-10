@@ -1,0 +1,493 @@
+# Akso: fixes and improvements
+
+Fixes and additions for **Akso** by Zrna Research, a fork of Axoloti for an STM32H7 board. Akso is no longer followed by Zrna Research: the software gets no updates and its forum is dead.
+
+## Credits and background
+
+- **Axoloti** ([axoloti.com](http://www.axoloti.com)) was created by **Johannes Taelman**. It is an open-source environment for "sketching digital audio algorithms with the musical playability of standalone hardware". It has two parts:
+  - the **Patcher**, a desktop program similar to Max/MSP or Pure Data, where objects are placed and wired on a canvas;
+  - the **Axoloti Core**, a microcontroller board that runs the patch, live from the Patcher or on its own once the patch is stored on the board or on an SD card.
+
+  The software, the object libraries and the board schematic are all open source. Its users shared many objects and patches, the origin of the community library. The Axoloti forum is now closed; a [read-only backup](https://sebiik.github.io/community.axoloti.com.backup) remains.
+- **Akso** ([zrna.org/akso](https://zrna.org/akso)), by **Zrna Research**, builds on Axoloti's foundation. Its board is compatible with Axoloti Core, with about four times its processing power and memory, line-level and CV inputs and outputs configurable in software, and about 3,000 objects out of the box. Zrna Research dedicates the project to Johannes Taelman. The Akso Patcher, firmware and libraries are Zrna Research's work; this repository only fixes and extends them. **Akso is no longer followed**: no software updates, and its forum is dead. Owners of the board are on their own, hence this repository.
+- **Ksoloti** ([ksoloti.github.io](https://ksoloti.github.io)) is the most active branch of the family today. After the Axoloti Core became unavailable, Ksoloti rebuilt the board from the open schematic: the Ksoloti Core aims for maximum compatibility with Axoloti, with a thinner layout, more pins on headers and DIY kits (Gills desktop box, Big Genes Eurorack module). It is the place for current news and an active community: [forum](https://ksoloti.discourse.group) and [Discord](https://discord.com/invite/629kNnhj5R).
+
+These fixes are offered with gratitude to all of them. They are unofficial: neither Zrna Research nor the Ksoloti project is involved.
+
+## Overview
+
+- **Fixes**: objects that did not compile (tables used from a subpatch, includes in subpatches, objects written for the STM32F4…), objects that crashed the board (Mutable Instruments, Elements without an SD card), and editor problems (misaligned controls, knobs turning too fast, interface crash).
+- **New features**: whole-patch presets with a *Preset* menu (list, favourites, rename, duplicate, delete…), and MIDI objects to change preset or patch with Program Change or CC.
+
+Tested on macOS 26 (Apple Silicon, Akso running under Rosetta) with an Akso board on firmware 3.0.1.0.
+
+## Contents
+
+- [Credits and background](#credits-and-background)
+- [Overview](#overview)
+- [Quick install](#quick-install)
+- [Repository layout](#repository-layout)
+- [What's new](#whats-new)
+  - [Whole-patch presets: Preset menu](#whole-patch-presets-preset-menu)
+  - [Changing preset or patch by MIDI](#changing-preset-or-patch-by-midi)
+- [Fixes](#fixes)
+- [Tests](#tests)
+- [Known limitations](#known-limitations)
+- [Licence](#licence)
+
+## Quick install
+
+```bash
+git clone <this repository> && cd <this repository>
+./install.sh
+```
+
+Quit Akso before running the script. It does three things:
+
+1. It removes the quarantine attribute from `/Applications/Akso.app`. The app is not signed, and macOS refuses to open it otherwise.
+2. It copies `akso-fix.jar` into the app and puts it first on the classpath in `Contents/Resources/config.json`. The original file is saved as `config.json.orig`.
+3. It clones the `akso-factory` and `akso-community` libraries (branch `3.0.1`) into `~/Library/Akso` if they are not there, applies the library fixes and installs the new `aksofix` objects.
+
+| Option | Effect |
+|---|---|
+| `./install.sh --app` | Installs only the application fix (`akso-fix.jar`). |
+| `./install.sh --libs` | Installs only the library fixes and the `aksofix` objects. |
+| `./install.sh --jre` | Replaces the bundled Java 11 with Temurin 21 (see fix 12). |
+| `./install.sh --jre-restore` | Puts the original Java 11 back. |
+| `./install.sh --uninstall` | Removes everything: restores `config.json` and the original Java, deletes the jar, reverts the library patches and removes the `aksofix` objects. |
+
+The script can be run again safely: it detects fixes already applied. Default paths can be changed with the `AKSO_APP` and `AKSO_LIB` environment variables.
+
+> **Warning:** if Akso syncs or updates its libraries (*Libraries* menu), the modified files may be overwritten. Run `./install.sh --libs` again afterwards.
+
+## Repository layout
+
+```
+LICENSE.md                 licence terms, by folder
+install.sh                 install / uninstall
+app-fix/
+  src/axoloti/…            sources of the Java fix (19 classes)
+  akso-fix.jar             compiled classes (Java 8, loaded before Axoloti.jar)
+  build.sh                 rebuilds the jar against the app's Axoloti.jar
+  test/PresetTest.java     automated test of the preset system
+libraries/
+  akso-factory.patch       library fixes, as git diffs
+  akso-community.patch
+  akso-factory/…           full copies of the fixed files
+  akso-community/…         (same tree as the original repositories)
+objets/aksofix/            new MIDI objects: pgm patch, pgm preset, help patch
+patchs/                    test patches (see Tests)
+outils/                    test, analysis and MIDI tools
+```
+
+The library patches apply to these revisions of the `3.0.1` branch:
+
+| Repository | Commit |
+|---|---|
+| [zrna-research/akso-factory](https://github.com/zrna-research/akso-factory) | `a967995852ca7cf9354b668a0b6e77cbfa959485` |
+| [zrna-research/akso-community](https://github.com/zrna-research/akso-community) | `5a23d68e4bff2db5e80945adae517e4caf7596de` |
+
+`akso-fix.jar` replaces or adds classes without modifying `Axoloti.jar`. Each replaced class is a copy of the Akso source with marked changes (`Akso fix` comments), checked with `javap` to keep the same public interface. To rebuild the jar: `app-fix/build.sh` (needs JDK 9 or later).
+
+## What's new
+
+Everything added to the Akso interface (menus, dialogs, log messages, `aksofix` objects) is in English, like the rest of Akso.
+
+### Whole-patch presets: Preset menu
+
+The original preset system (*Recall / Edit* bar, controls included in a preset one by one) is replaced: **a preset stores and recalls the state of every control of the patch.**
+
+**Toolbar of the patch window**
+
+- a drop-down list of the presets: choosing one recalls it;
+- ◀ ▶: previous / next preset (wraps around);
+- ☆ / ★: add the current preset to the favourites, or remove it;
+- **+**: new preset from the current state of all controls.
+
+**Preset menu** (between *Board* and *Window*)
+
+- **Favourites** at the top (★), for quick recall;
+- **All presets**, numbered. This number is the one recalled by Program Change or CC with `aksofix/pgm preset`;
+- *New Preset (Current State)…*, *Save Current State to “…”*, *Rename…*, *Duplicate*, *Delete…* (asks for confirmation), *Favourite*;
+- *Move Up* / *Move Down*: changes the number of the preset, and so its Program Change.
+
+The commands act on the current preset, the one ticked in the list. All of them can be undone with *Edit > Undo*. Without *Live*, recalling a preset only changes the editor; with *Live*, the values are also sent to the board. The list follows preset changes made by MIDI: it shows the preset whose values match the controls.
+
+The right-click *Preset* submenu of each control and the small **P** to the right of the knobs, used by the old system to include a control in a preset, are removed.
+
+**Storage.** The values stay where Axoloti keeps them, in the `<presets>` list of each control in the `.axp`, and are compiled into the patch: `pgm preset` recalls them without a computer, including for a patch stored in the board's flash. Names and favourites are in a new `<presetbank>` block of the `.axp`. The number of presets and entries (*Patch > Settings*) follows the list automatically.
+
+A patch made with the old system opens with its presets named "Preset 1", "Preset 2"… On the first change, each of them is completed with the current value of the controls it did not contain, so that every preset sets the whole patch.
+
+**Limitations**
+
+- A preset added in *Live* beyond the size compiled into the running patch can only be recalled by MIDI after the patch is sent again (untick and tick *Live*). A log message says so.
+- The fix also prevents the editor from sending the board a preset table larger than the running patch's: the firmware writes it without a size check.
+- The inner controls of a subpatch are not in the presets; the ones it shows on its parent (*on parent*) are.
+- A `.axp` containing `<presetbank>` no longer opens in an Akso without this fix.
+- Every preset holds every control: the table takes *presets × controls × 8* bytes of memory. A warning is shown above 40 KB.
+
+**Checked**: automated test without a board (24 checks: add, rename, favourite, duplicate, move, delete, recall, undo, save and reload, generated code), and on the board with `patchs/banque_test/presets_test.axp` (recall from the menu and with ◀ ▶ in *Live*, Program Change, add in *Live*, undo, rename, favourite, duplicate, delete).
+
+### Changing preset or patch by MIDI
+
+Two new objects in the `aksofix` folder of `akso-community` (installed by `./install.sh --libs`). The help patch `aksofix/pgm.axh` shows both. Put them at the top level of the patch.
+
+#### Change preset: `aksofix/pgm preset`
+
+Recalls a preset of the running patch by MIDI, instantly and without reloading the patch. It works without an SD card.
+
+Source, to choose:
+
+- **Program Change on a different channel from patch changes** (recommended). For example, PC on channel 1 to change patch and PC on channel 2 to change preset. Almost all pedalboards and keyboards can send PC on a chosen channel.
+- **A CC** (number adjustable, 20 by default), whose value selects the preset. Handy if the channel already carries patch PCs, or with a controller that only sends CCs.
+
+Settings and outputs:
+
+- `channel`: the patch's channel (*Patch > Settings*), a fixed channel 1 to 16, or omni.
+- `zero`: meaning of value 0. *0 = preset 1* (default), or *0 = init*, which restores all the patch's starting values.
+- A value beyond the number of presets is ignored, and the `preset` output keeps the last preset actually applied.
+- Outputs: `preset`, the last preset applied, and `trig`, a pulse on every change.
+
+If `pgm patch` and `pgm preset` both listen to PCs on the same channel, one PC changes both patch and preset. Separate them by channel, or switch `pgm preset` to CC.
+
+A preset changes the controls at once, which can click on a volume or a filter frequency; Akso's `math/smooth` object softens these jumps.
+
+Checked on the board with `patchs/11_pgm_presets.axp` (Program Change) and `patchs/12_pgm_presets_cc.axp` (CC 20):
+
+- PC 1 and PC 2 on channel 2 apply presets 2 and 3, and the editor follows;
+- a PC on channel 3 is ignored, as is a PC in CC mode;
+- CC 20 = 1 applies preset 2;
+- a number beyond the number of presets is ignored.
+
+#### Change patch: `aksofix/pgm patch`
+
+A **Program Change** loads the patch with that number from the **patch bank on the SD card**. The Akso firmware can only load another patch from the SD card, so a micro-SD card is needed in the board.
+
+> **Not working at the moment.** On the test board, the firmware hangs whenever it *reads* the SD card. See [SD card reading](#sd-card-reading) below. The object and the tools are ready for when SD reading works.
+
+- PC 0 loads the 1st patch of the bank, PC 1 the 2nd, and so on.
+- With *Bank Select* (CC0 or CC32), the number becomes `bank × 128 + PC`.
+- A PC naming the patch already running is ignored.
+- A number outside the bank loads the SD card's startup patch (`start.bin`).
+- Without a mounted SD card, the PC is ignored (with a log message) and the running patch carries on.
+- Channel: the patch's channel, a fixed channel 1 to 16, or omni.
+- Outputs: `index`, the number of the running patch in the bank (negative if it was not loaded from the bank), and `pgm`, the last PC received.
+
+**Every patch of the bank must contain this object, at the top level.** The running patch is the one listening to Program Changes: a patch without it no longer reacts.
+
+Preparing a bank with `outils/banque.py`:
+
+```bash
+python3 -I outils/banque.py my_bank.axb synth.axp bass.axp fx.axp             # checks
+python3 -I outils/banque.py my_bank.axb synth.axp bass.axp fx.axp --add        # adds pgm patch where missing
+```
+
+The script writes the `.axb` index, lists "PC n -> file" and warns about patches without `pgm patch`. `--add` first saves each modified patch as `.axp.before-pgm`. `--channel 1..16|patch|omni` and `--bank none|cc0|cc32` set the added object (the older French options `--ajouter` and `--canal` still work). Patches must have different names: on the SD card only the name counts. Then, in Akso:
+
+1. open `my_bank.axb` (*File > Open*), or build the bank by hand with *File > New patch bank*;
+2. with the board connected and its SD card in, click **Upload Patch Bank**. Each patch is compiled and sent as `/<name>/patch.bin`, with the index `/index.axb`;
+3. to start on the 1st patch, also send it as the startup patch (*Patch > Upload to SDCard as startup* in the patch window).
+
+#### SD card reading
+
+On the test board (status on 10 December 2026), **writing to the SD card works, but any read by the firmware hangs**:
+
+- a Program Change with `pgm patch`: the USB connection with Akso drops, and after reconnecting no patch is running;
+- `pcA` sent as startup patch (`/start.bin`): the board hangs at boot (visible over USB, but it does not answer Akso). It boots normally without the SD card;
+- after reinserting the SD card while powered, merely listing files (*Board > File manager > Refresh*) times out.
+
+The SD card used (SDHC 32 GB, FAT32) was checked on the Mac: the files written by Akso are intact and their headers are correct (3 segments, addresses 0x24000000 and 0x24060000). The hang therefore happens when the firmware reads. Akso's own bank window also shows "Not (fully) implemented yet!". Still to try: another, smaller SD card formatted with *SD Card Formatter*, then a firmware fix. Test files are in `patchs/banque_test/`.
+
+**Note:** an SD card holding `start.bin` makes the board hang at boot as long as this problem lasts. Delete `start.bin` from the card, or boot without the card.
+
+#### Testing without a MIDI controller
+
+`outils/midi_envoi.swift` sends MIDI from the Mac:
+
+```bash
+swift outils/midi_envoi.swift list             # list the Mac's MIDI outputs
+swift outils/midi_envoi.swift pc 1 2           # Program Change 2 on channel 1
+swift outils/midi_envoi.swift cc 2 20 1        # CC 20 = 1 on channel 2
+```
+
+The output used is the first whose name contains "akso". To target another one: `MIDI_OUTPUT="name"`.
+
+## Fixes
+
+### 1. Tables (and other objects) referenced from a subpatch — `akso-fix.jar`
+
+**Symptom.** A patch that uses a table of the parent patch from a subpatch does not compile, for example when the subpatch contains `table/read` with the reference `../mytable`. The error is:
+
+```
+error: 'class rootc::instance…' has no member named 'parent'
+```
+
+This affects, among others, the `table.axh` help file and the factory demo `granular_verb`.
+
+**Cause.** The code generator (class `axoloti.codegen.patch.object.AxoObjectInstancePatcherCodegenView`, in `Axoloti.jar`) turns `../x` into `parent->parent->instancex_i`. But the C++ class generated for a subpatch has no `parent` member: it was commented out in Akso.
+
+**Fix.** A fixed version of this class in `akso-fix.jar`:
+
+- declares `parent` in the subpatch class and in its `voice` class (polyphonic subpatches);
+- sets it in `Init()` and passes it on to the voices (`v->parent = this->parent`).
+
+### 2. Duplicate Mutable Instruments headers — include guard
+
+**Symptom.** A patch mixing the factory Clouds/Rings effects (`fx/clds`, `fx/rngs`) with the community `sss/MI/FX` effects does not compile, because of redefinitions of the `rings_fx::…` and `clouds_fx::…` classes.
+
+**Cause.** `rings_fx.h` and `clouds_fx.h` exist in two places. `#pragma once` only works for the same file path, so the same class is included twice.
+
+**Fix.** These 4 files now share a common guard (`#ifndef AKSO_RINGS_FX_H_` / `AKSO_CLOUDS_FX_H_`):
+
+- `akso-factory/objects/fx/rngs/rings_fx.h`
+- `akso-factory/objects/fx/clds/clouds_fx.h`
+- `akso-community/objects/sss/MI/FX/rings_fx.h`
+- `akso-community/objects/sss/MI/FX/clouds_fx.h`
+
+### 3. Functions without `return` — board crash
+
+**Symptom.** With the `sss/MI/FX` effects (glitch, multifx, roomdelay), the board crashes right after the patch loads. The log shows `Control transfer failed`, then the board disconnects and reconnects over USB.
+
+**Cause.** Many objects written for Axoloti declare functions returning a value (`int32_t`, `msg_t`…) without any `return` statement. Axoloti's old compiler tolerated this in practice. With Akso's GCC 8 it is undefined behaviour: the compiler may assume the end of the function is never reached, and the generated code runs off into the weeds.
+
+**Fix.**
+
+- In `sss/MI/FX/glitch`, `multifx` and `roomdelay`, the 21 functions concerned became `void`, since their return value is never used.
+- For the rest of the library, every object variant (3,208) was compiled to collect the `-Wreturn-type` warning. The 220 functions concerned, in about 140 objects, received a final `return {};`, marked `/* Akso fix: missing return */`.
+
+The second point mostly covers thread functions (`ThreadX` / `ThreadX2`) of MIDI, GPIO, display and preset-manager objects, and the processing functions of many `sss/*` objects (osc, filter, fx, patt, lfo, edrum…). After the fix, no object triggers this warning any more.
+
+### 4. Elements without an SD card — board crash
+
+**Symptom.** `fx/lmnts` (Elements) crashes the board when no SD card holds `/shared/elements/smp_sample_data.raw` and `smp_noise_data.raw`.
+
+**Cause.** When these files are missing, `loadElementsData()` does not set `elements::sample_table`. The exciter then reads address 0.
+
+**Fix.** In `akso-factory/objects/fx/lmnts/lmnts.axo`, if loading fails, the allocated buffers are filled with silence and assigned to `sample_table`. The log then shows `Elements: no sample data on SD card, using silence`.
+
+Elements thus works without an SD card, but the sample-based exciters stay silent. With an SD card, Akso copies the `.raw` files (object dependencies) and the sound is complete.
+
+### 5. Missing objects ("zombies") — `akso-fix.jar`
+
+**Symptom.** A patch containing a missing object does not compile, with unreadable gcc errors:
+
+```
+error: 'inlet_in' does not name a type
+error: 'void rootc::Init()' conflicts with a previous declaration
+```
+
+The most common case is an object that was deleted, renamed or private to its author. An old comment that was not read properly gives the same error. The factory help files `patch/comment`, `patch/zombie`, `patch/zombie2` and `patch/annotations` all failed because of this.
+
+**Cause.** Akso replaces the missing object with a "zombie" (the red box in the editor), but the code generator treats it as a normal object: it produces a nameless C++ class with untyped inlets and outlets.
+
+**Fix.** `AxoObjectInstanceCodegenViewFactory` is replaced in `akso-fix.jar`:
+
+- **Isolated zombie**, with no connection: it generates no code, like a comment, and the patch compiles.
+- **Zombie connected to other objects**: compilation stops with a clear message, for example `Object not found: "hipass~" (instance "hipass_1"). Replace or delete it before compiling.` Compiling a patch with a missing link would be misleading.
+
+### 6. `parent` not reachable from object code — `akso-fix.jar`
+
+**Symptom.** An object that uses `parent` in its own functions does not compile: `'parent' was not declared in this scope`. This is the case of a script changing a patch parameter with `ParameterChange(&parent->PExch[...], ...)`, like the help file `script/param_automation.axh`.
+
+**Cause.** In Akso, `parent` is only a parameter of `Init()` and `dsp()`, not a member of the object.
+
+**Fix.** A new code generation view, `AxoObjectInstanceParentCodegenView`, adds a `parent` member to every object, set at the start of `Init()`, as fix 1 does for subpatches.
+
+- In `Init()` and `dsp()`, the parameter of the same name hides this member and has the same value: existing code behaves as before.
+- An object that already declares its own `parent` (`tiar/fx/nestVerb`) is left alone.
+- It adds 4 bytes per object. Checked on the board with `2_tables.axp`.
+
+### 7. `script` objects — static thread function
+
+**Symptom.** The code of a `script/script` or `script/script2` object that reads its inlets or writes its outlets (`out1 = ...`) does not compile: `invalid use of member 'out1' in static member function`. This is the case of the factory demo `scripted_midi_drama`.
+
+**Cause.** The user's script is placed in `static THD_FUNCTION(ThreadX2, arg)`. A static function cannot reach the object's variables, although the `ThreadX` wrapper already calls it as an instance method (`((attr_parent *)arg)->ThreadX2(arg)`).
+
+**Fix.** `ThreadX2` becomes a member function in `script/script.axo`, `script/script2.axo` and `spectral/rfft 128.axo`, which used the same pattern.
+
+### 8. Help file `dist/inf.axh`
+
+This file used `hipass~`, the old Axoloti 1.0 name of `filter/hp1`; the object's `sha` fingerprint confirms the match. It is replaced with `filter/hp1`, with a cutoff of −64 (about 8 Hz, to remove the DC component).
+
+The other old names (`dac~`, `osc~`, `rand~`, `square`…) are found automatically by Akso through their fingerprint and cause no problem.
+
+### 9. Duplicate subpatch control — `akso-fix.jar`
+
+**Symptom.** A subpatch no longer compiles: `redeclaration of 'const int rootc::PARAM_INDEX_…'`. In the editor, the same control appears twice on the subpatch object. Three conditions are needed:
+
+- the subpatch contains a **polymorphic** object, i.e. a `.axo` file with several variants, such as `mix/mix 1 g`;
+- a control of that object is shown on the parent (*on parent*);
+- an inlet of that object is connected to another object.
+
+This was the case of `midi/ctrl/mpe.axh`. A minimal case is provided: `patchs/10_poly_param_minimal.axp`.
+
+**Cause.** A polymorphic object changes variant depending on what is connected to its inlets. Akso then creates a new object and copies the old one's values into it. When copying the *on parent* option, the new object adds its control to the subpatch (`ParameterInstance.setOnParent`). The old object is deleted, but its control is never removed from the subpatch.
+
+**Fix.**
+
+- `axoloti.object.ObjectController` is replaced in `akso-fix.jar`. For a subpatch object, `addParameter()` first removes any control already present under the same name (the old variant's).
+- As a safeguard, the subpatch code generation view also drops duplicate names.
+
+Checked on the board with `patchs/9_mpe_poly.axp`: a single `sub_osc_mix` knob, saved value kept, control sent live.
+
+### 10. `#include`s missing in subpatches — `akso-fix.jar`
+
+**Symptom.** An object that depends on a header file compiles on its own, but fails as soon as it is placed in a subpatch (`patch/patcher`). For example, with the factory Braids oscillators: `'braids_digital_deriv' does not name a type`.
+
+**Cause.** `PatchModel.getIncludes()` only goes through the objects of the main patch. The `<include>`, `<depends>` and modules of objects placed in a subpatch are never written to `xpatch.cpp`.
+
+**Fix.** `axoloti.patch.PatchModel` is replaced in `akso-fix.jar`. `getIncludes()`, `getDepends()` and `getModules()` now go down into subpatches and remove duplicates.
+
+**Result.** 97 more community patches compile, about fifty of them using Braids. 25 subpatch patches that already compiled were rebuilt without regression.
+
+### 11. Community objects written for the STM32F4
+
+These objects target the original Axoloti's processor. They are adapted to Akso's STM32H7:
+
+| Objects | Problem | Fix |
+|---|---|---|
+| 38 SD objects (`sss/table`, `rbrt/testing`, `jaffa/table`…) | `<include>chibios/ext/fatfs/src/ff.h</include>`, a path that no longer exists | `<include>ff.h</include>` (already in Akso's include path) |
+| `tiar/HW/OLED*` (8 objects) | their `enum` reuses `LCDWIDTH`/`LCDHEIGHT`, macros of the Akso firmware; F4 I2C configuration (`OPMODE_I2C`) | `#undef` of both macros; I2C configuration of the factory object `gpio/i2c/config` (same pins PB8/PB9) |
+| `jt/granular/grain*` (3 objects) | memory copy with the F4's DMA2D | copy by the CPU. On the H7, the DMA2D cannot read the DTCM and bypasses the data cache: it would give wrong results without any error |
+| `rbrt/old/loop_multi_stereo` | missing brace, and an `else outlet_start = 0;` line lost compared with the mono version | aligned with `loop_multi` |
+
+Result: 84 of the 90 patches using the OLED or `jt/granular` compile. **These objects are only checked at compile time**: the OLED needs an SSD1306 screen wired over I2C on PB8/PB9.
+
+### 12. Interface crash — Java 21 (optional, `./install.sh --jre`)
+
+**Symptom.** After a long session, the interface closes abruptly. The crash report shipped in the app (`Contents/Resources/hs_err_pid71548.log`) shows a SIGILL in `-[NSOpenGLContext setView:]` after 31 minutes of use.
+
+**Cause.** The bundled JRE 11.0.8 draws the interface with OpenGL, the only Java renderer on macOS before Metal. OpenGL is deprecated on macOS.
+
+**Fix.** `./install.sh --jre` replaces `Contents/Resources/jre` with **Temurin 21.0.13 JRE x86_64** from Adoptium, which draws with Metal:
+
+- the archive URL and SHA-256 are fixed in the script;
+- the old Java is kept in `jre-11-orig`, and `./install.sh --jre-restore` puts it back.
+
+The JRE must stay x86_64, because `libusb4java` only exists as x86_64 on macOS.
+
+Checks done on a copy of the app:
+
+- Java 21 does pick `sun.java2d.metal.MTLGraphicsConfig`;
+- the 9 test patches and the script/table demos compile, without reflective-access warnings;
+- USB connection, *Live* with `8_sss_fx.axp` (DSP 76 %) and controls moved live, with no error in the log.
+
+No long session was run: the disappearance of the 30-minute crash is not demonstrated yet.
+
+### 13. Misaligned controls, knobs too fast — `akso-fix.jar`
+
+- **Alignment.** In an object, controls and displays are stacked in a column that centred each row, so rows of different widths (`pitch` / `reso Q=0,9`, `vuLeft` / `vuRight`) looked shifted. They are now left-aligned, and within an object all names take the width of the longest one: knobs and displays form a straight column (new class `LabelColumn`).
+- **Spacing.** A small margin separates the rows (2 points above and below) and each name from its control (4 points). Objects are therefore slightly taller; their position in the patch does not change.
+- **Empty tooltip.** Hovering a knob sometimes showed a thin pale-yellow bar: an empty HTML tooltip. It is replaced by one line of text, or nothing when there is nothing to show.
+- **Knobs turning too fast.** While a knob is turned, Akso moves the pointer back to where the drag started. On macOS this needs an accessibility permission. Without it, the pointer is not moved back: the distance from the click keeps growing and is added again on every movement, so the value races away. Controls now follow the movement since the previous event, and the pointer stays visible (vertical-drag cursor). A knob sweeps its whole range in 400 points of vertical movement; *Shift* or *Cmd* make it 10 times finer, both together 100 times. Arrow keys work as before. The pointer fix applies to every control; the 400-point range applies to knobs.
+
+### 14. Old preset editing removed from controls — `akso-fix.jar`
+
+With whole-patch presets (see [What's new](#whole-patch-presets-preset-menu)), the right-click *Preset* submenu of each control and the **P** indicator next to knobs no longer make sense: they are removed, in the normal patch view and in the alternative *Piccolo* view.
+
+### 15. Library status flooding the log — `akso-fix.jar`
+
+At startup Akso checks its libraries with git and wrote one log line per locally changed file (`modified: …`, `uncommited: …`). With the library fixes, that is several hundred lines in the main window. `axoloti.objectlibrary.AxoGitLibrary` is replaced: it now writes a single line per library, for example `community: 176 files changed locally (Akso fixes or your own edits)`. The per-file detail is still logged at `FINE` level.
+
+## Tests
+
+### Headless compilation
+
+The application can compile a patch without opening a window:
+
+```bash
+cd /Applications/Akso.app/Contents/MacOS && ./Akso -runTest /path/to/patch.axp
+```
+
+Other modes: `-runAllTests`, `-runPatchTests`, `-runObjTests`. Do not run two Akso instances at the same time: they share the build folder `~/Library/Akso/build` and the USB connection.
+
+`outils/runtest.sh log_dir files…` compiles a list of patches and prints OK/FAIL and the memory used.
+
+### Preset test without a board
+
+`app-fix/test/PresetTest.java` loads a patch, runs the Preset menu operations on a copy, then checks saving, reloading and the generated code:
+
+```bash
+R=/Applications/Akso.app/Contents/Resources; T=$(mktemp -d)
+javac --release 8 -nowarn -cp $R/akso-fix.jar:$R/Axoloti.jar -d $T app-fix/test/PresetTest.java
+cp patchs/11_pgm_presets.axp $T/p.axp
+(cd $R && jre/bin/java -cp akso-fix.jar:Axoloti.jar:$T PresetTest $T/p.axp $T/out.axp | grep -E '^(OK|FAIL|ALL)')
+```
+
+It prints `OK` or `FAIL` for each check, then `ALL OK` when everything passes.
+
+### Test patches (`patchs/`)
+
+DSP load measured on the board, with the fixes:
+
+| Patch | Contents | DSP |
+|---|---|---|
+| `1_braids.axp` | the 41 Braids oscillator models | 51 % |
+| `2_tables.axp` | 8, 16 and 32-bit tables (SRAM and SDRAM), write and read, `../table` subpatch | 6 % |
+| `4_elements_seul.axp` | Elements alone | 88 % |
+| `5_clouds.axp` | Clouds and pitch shifter | 66 % |
+| `6_rings.axp` | Rings: resonator, chorus, reverb, ensemble | 32 % |
+| `7_warps_streams.axp` | Warps, vocoder, Streams | 44 % |
+| `8_sss_fx.axp` | community `sss/MI/FX` effects | 78 % |
+| `9_mpe_poly.axp` | MPE synth (polyphonic subpatch, factory help `mpe.axh`) | 10 % |
+| `10_poly_param_minimal.axp` | minimal case of fix 9 (compile only) | — |
+| `11_pgm_presets.axp` | `pgm patch` + `pgm preset` (Program Change), 3 presets | — |
+| `12_pgm_presets_cc.axp` | the same with `pgm preset` on CC 20 | — |
+| `3_fx_sans_elements.axp` | all MI effects except Elements | > 100 % |
+| `akso_test_geant.axp` | everything at once | > 100 % |
+
+The last two compile but **exceed the board's processing power**, and the board resets. They are only for testing compilation. To listen, use the per-family patches: the SLOT and BANK selectors switch between objects.
+
+`patchs/banque_test/` holds the SD bank test (`pcA.axp`, `pcB.axp`, `test_pc.axb`), the preset test patch `presets_test.axp` and `usine_min.axp`, a minimal patch without `aksofix` objects for SD startup tests.
+
+`outils/gen_giant.py` regenerates the large patches:
+
+```bash
+python3 -I outils/gen_giant.py out.axp brds,fx,tab
+```
+
+Sections: `brds`, `fx`, `tab`. Filters: `nolmnts`, `lmntsonly`, `only:prefix+prefix`.
+
+### Whole-library scan
+
+```bash
+python3 -I outils/gen_scan.py /tmp/scan 60           # batches of 60 objects per patch
+python3 -I outils/scan_driver.py /tmp/scan            # compiles, sets aside broken includes
+python3 -I outils/fix_noreturn.py /tmp/scan/results.tsv            # dry run
+python3 -I outils/fix_noreturn.py /tmp/scan/results.tsv --apply    # apply
+```
+
+`results.tsv` lists objects with a missing `return` (`NORETURN`) and those with an include that cannot be found (`BADINCLUDE`). `outils/objets_en_erreur.tsv` lists the 123 objects that still fail to compile, with their errors.
+
+## Known limitations
+
+With all fixes, the factory library compiles 179 of 182 files (`-runTest` on the whole folder; 171 before fixes 5 to 9). The files that still fail:
+
+- **`23_stretcher`**, **`reverb/satrev.axh`** and **`reverb/schroeder_late_reverb.axh`** use samples stored in flash (`flashwaveplay~`), which do not exist in Akso. They now stop with the message "Object not found".
+
+Other limitations:
+
+- **Loading patches from the SD card** hangs the test board (see [SD card reading](#sd-card-reading)). Patch changes with `pgm patch` therefore do not work yet; preset changes do.
+- **Community patches**: about 1,100 of the 1,389 help and demo files compile (920 before fixes 10 and 11). Causes of the remaining failures:
+  - about 230 patches use authors' private objects that were never published (`sebti`, `smoothgate8`, `dirac`, `yellow`, `mutelights`…);
+  - 76 use Axoloti's old preset API (`ParameterExchange_t`, `KeyValuePair`, `NPEXCH`), absent from Akso;
+  - a few use functions of a modified Axoloti firmware (`sdReadFilePingpong`, `MidiInMsgHandler`, `eeprom.h`) or STM32F4 registers (SPI, `RCC->APB1ENR`).
+- **Interface crash under Java 11**: see fix 12 (optional).
+- Some folder and file names of this repository are in French (`patchs/`, `outils/`, `objets/`, `banque.py`…).
+
+## Licence
+
+The original work of this project is free to use, share and modify, **for non-commercial purposes only**. The parts derived from Axoloti stay under GPL v3. See [LICENSE.md](LICENSE.md) for the details by folder.
+
+- **Original work of this repository**, under **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)** (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International). It covers:
+  - `install.sh`, `app-fix/build.sh` and the tools in `outils/`;
+  - the `aksofix` objects in `objets/`;
+  - the test patches in `patchs/` (except `9_mpe_poly.axp`);
+  - this README.
+
+  You may use, copy, modify and share these files, provided that you credit this project, do not use them commercially, and share your modified versions under the same licence.
+- **Parts derived from Axoloti, under [GPL v3](https://www.gnu.org/licenses/gpl-3.0.html).** These are the Java fix (`app-fix/src/`, `akso-fix.jar`, `app-fix/test/`), the `akso-factory` fixes (`libraries/akso-factory/`, `akso-factory.patch`) and `patchs/9_mpe_poly.axp`, made from a factory help file. Axoloti, from which Akso derives, and `akso-factory` are under GPL v3. The GPL forbids adding restrictions, so the non-commercial clause cannot apply to these parts: they remain free for any use, under the GPL's terms.
+- **`akso-community` fixes** (`libraries/akso-community/`, `akso-community.patch`). This library has no licence file: each object belongs to its author, named in the `.axo` file. The files are redistributed as they are, with only the fixes described here. Check that this suits you before publishing the repository, or keep only `akso-community.patch`.
+
+Axoloti, Akso and Ksoloti are the work and names of their respective authors (see [Credits and background](#credits-and-background)).

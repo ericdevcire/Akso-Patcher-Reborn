@@ -1,0 +1,104 @@
+<patch-1.0>
+   <comment type="patch/comment" x="20" y="10" text="pgm patch: Program Change -> patch N of the SD card bank (index.axb). Put it in every patch of the bank."/>
+   <comment type="patch/comment" x="20" y="25" text="pgm preset: Program Change (or CC) -> preset N of this patch (Preset menu of the patch window)."/>
+   <obj type="aksofix/pgm patch" name="pgm_patch" x="20" y="50">
+      <params/>
+      <attribs>
+         <combo attributeName="channel" selection="1"/>
+         <combo attributeName="bankselect" selection="CC0 (MSB)"/>
+      </attribs>
+   </obj>
+   <obj type="aksofix/pgm preset" name="pgm_preset" x="200" y="50">
+      <params/>
+      <attribs>
+         <combo attributeName="channel" selection="2"/>
+         <combo attributeName="source" selection="CC"/>
+         <spinner attributeName="cc" value="20"/>
+         <combo attributeName="zero" selection="0 = preset 1"/>
+      </attribs>
+   </obj>
+   <obj type="disp/i" name="patch_index" x="20" y="160">
+      <params/>
+      <attribs/>
+   </obj>
+   <obj type="disp/i" name="preset" x="200" y="160">
+      <params/>
+      <attribs/>
+   </obj>
+   <obj type="osc/saw" name="saw_1" x="20" y="240">
+      <params>
+         <frac32.s.map name="pitch" value="-12.0">
+            <presets>
+               <preset index="1">
+                  <f v="-12.0"/>
+               </preset>
+               <preset index="2">
+                  <f v="0.0"/>
+               </preset>
+               <preset index="3">
+                  <f v="7.0"/>
+               </preset>
+            </presets>
+         </frac32.s.map>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="filter/vcf3" name="vcf3_1" x="140" y="240">
+      <params>
+         <frac32.s.map name="pitch" value="10.0">
+            <presets>
+               <preset index="1">
+                  <f v="10.0"/>
+               </preset>
+               <preset index="2">
+                  <f v="30.0"/>
+               </preset>
+               <preset index="3">
+                  <f v="-10.0"/>
+               </preset>
+            </presets>
+         </frac32.s.map>
+         <frac32.u.map name="reso" value="30.0"/>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="math/*c" name="volume" x="280" y="240">
+      <params>
+         <frac32.u.map name="amp" value="12.0"/>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="audio/out stereo" name="out" x="400" y="240">
+      <params/>
+      <attribs/>
+   </obj>
+   <nets>
+      <net>
+         <source obj="pgm_patch" outlet="index"/>
+         <dest obj="patch_index" inlet="in"/>
+      </net>
+      <net>
+         <source obj="pgm_preset" outlet="preset"/>
+         <dest obj="preset" inlet="in"/>
+      </net>
+      <net>
+         <source obj="saw_1" outlet="wave"/>
+         <dest obj="vcf3_1" inlet="in"/>
+      </net>
+      <net>
+         <source obj="vcf3_1" outlet="out"/>
+         <dest obj="volume" inlet="in"/>
+      </net>
+      <net>
+         <source obj="volume" outlet="out"/>
+         <dest obj="out" inlet="left"/>
+         <dest obj="out" inlet="right"/>
+      </net>
+   </nets>
+   <settings>
+      <subpatchmode>no</subpatchmode>
+      <NPresets>8</NPresets>
+      <NPresetEntries>32</NPresetEntries>
+   </settings>
+   <notes><![CDATA[]]></notes>
+</patch-1.0>

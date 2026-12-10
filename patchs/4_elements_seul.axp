@@ -1,0 +1,190 @@
+<patch-1.0 appVersion="3.0.1">
+   <obj type="ctrl/dial b" name="PITCH" x="14" y="14">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/dial p" name="TIMBRE" x="100" y="14">
+      <params><frac32.u.map name="value" value="32.0"/></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/dial p" name="COLOR" x="186" y="14">
+      <params><frac32.u.map name="value" value="32.0"/></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="lfo/square" name="STRIKE" x="272" y="14">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/i radio 8 h" name="SLOT" x="400" y="14">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/i radio 8 h" name="BANK" x="400" y="70">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/i radio 4 h" name="SECTION" x="400" y="126">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/saw" name="SRC" x="14" y="112">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/brds/vowel" name="FXMOD" x="14" y="1900">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 8" uuid="a09f1f8ed9a5ae2334f6eaee0bf5500cdaa683ea" name="fmux0" x="1800" y="2000">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 8" uuid="a09f1f8ed9a5ae2334f6eaee0bf5500cdaa683ea" name="fmux1" x="1800" y="2260">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 8" uuid="a09f1f8ed9a5ae2334f6eaee0bf5500cdaa683ea" name="fx_bank" x="2000" y="2000">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="fx/lmnts/diffuser" name="diffuser" x="14" y="2000">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="fx/lmnts/lmnts" name="lmnts" x="234" y="2000">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="fx/lmnts/reverb" name="lreverb" x="454" y="2000">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="fx/lmnts/string" name="lstring" x="674" y="2000">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="fx/lmnts/tube" name="tube" x="894" y="2000">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="fx/strms/strms" name="strms" x="14" y="2560">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="disp/dial p" name="strms_gain" x="220" y="2560">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="disp/dial p" name="strms_freq" x="320" y="2560">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 4" uuid="e511105cf5630d1a0b4a144dc3fabb3cc7c07bd" name="OUT_SEL" x="2200" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="math/*c" uuid="7a66f52a9594e7e9eb31328ea725cb3641a80b55" name="VOLUME" x="2400" y="300">
+      <params><frac32.u.map name="amp" value="16.0"/></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="audio/out stereo" name="OUT" x="2600" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="disp/scope 128 b" name="SCOPE" x="2600" y="400">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <nets>
+      <net>
+         <source obj="PITCH" outlet="out"/>
+         <dest obj="SRC" inlet="pitch"/>
+         <dest obj="FXMOD" inlet="pitch"/>
+         <dest obj="lmnts" inlet="pitch"/>
+         <dest obj="lstring" inlet="frequency"/>
+         <dest obj="tube" inlet="frequency"/>
+      </net>
+      <net>
+         <source obj="SLOT" outlet="out"/>
+         <dest obj="fmux0" inlet="s"/>
+         <dest obj="fmux1" inlet="s"/>
+      </net>
+      <net>
+         <source obj="BANK" outlet="out"/>
+         <dest obj="fx_bank" inlet="s"/>
+      </net>
+      <net>
+         <source obj="fmux0" outlet="o"/>
+         <dest obj="fx_bank" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="fmux1" outlet="o"/>
+         <dest obj="fx_bank" inlet="i1"/>
+      </net>
+      <net>
+         <source obj="SRC" outlet="wave"/>
+         <dest obj="diffuser" inlet="in"/>
+         <dest obj="lreverb" inlet="l"/>
+         <dest obj="lreverb" inlet="r"/>
+         <dest obj="lstring" inlet="in"/>
+         <dest obj="tube" inlet="in"/>
+         <dest obj="strms" inlet="in"/>
+      </net>
+      <net>
+         <source obj="diffuser" outlet="out"/>
+         <dest obj="fmux0" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="STRIKE" outlet="wave"/>
+         <dest obj="lmnts" inlet="gate"/>
+      </net>
+      <net>
+         <source obj="lmnts" outlet="l"/>
+         <dest obj="fmux0" inlet="i1"/>
+      </net>
+      <net>
+         <source obj="lreverb" outlet="l"/>
+         <dest obj="fmux0" inlet="i2"/>
+      </net>
+      <net>
+         <source obj="lstring" outlet="l"/>
+         <dest obj="fmux0" inlet="i3"/>
+      </net>
+      <net>
+         <source obj="tube" outlet="out"/>
+         <dest obj="fmux0" inlet="i4"/>
+      </net>
+      <net>
+         <source obj="strms" outlet="gain"/>
+         <dest obj="strms_gain" inlet="in"/>
+      </net>
+      <net>
+         <source obj="strms" outlet="freq"/>
+         <dest obj="strms_freq" inlet="in"/>
+      </net>
+      <net>
+         <source obj="SECTION" outlet="out"/>
+         <dest obj="OUT_SEL" inlet="s"/>
+      </net>
+      <net>
+         <source obj="fx_bank" outlet="o"/>
+         <dest obj="OUT_SEL" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="OUT_SEL" outlet="o"/>
+         <dest obj="VOLUME" inlet="in"/>
+      </net>
+      <net>
+         <source obj="VOLUME" outlet="out"/>
+         <dest obj="OUT" inlet="left"/>
+         <dest obj="OUT" inlet="right"/>
+         <dest obj="SCOPE" inlet="in"/>
+      </net>
+   </nets>
+   <settings>
+      <subpatchmode>no</subpatchmode>
+   </settings>
+   <notes><![CDATA[Akso test patch: Braids / MI FX / tables.
+SECTION: 0=Braids 1=MI FX 2=tables (in generation order).
+BANK + SLOT select the source inside a section.]]></notes>
+</patch-1.0>

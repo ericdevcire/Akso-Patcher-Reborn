@@ -1,0 +1,88 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="pgm preset" uuid="9aa4a240f7fb88cdd43d68f7e2e2a6d88b69b102">
+      <sDescription>Selects one of the presets of the running patch (Preset menu of the patch window).
+Source: MIDI Program Change, or the value of a CC.
+Mapping: value 0 = preset 1 (or value 0 = initial values, with 'zero' = init).
+Put this object at the top level of the patch.</sDescription>
+      <author>Akso fix</author>
+      <license>GPL</license>
+      <helpPatch>pgm.axh</helpPatch>
+      <inlets/>
+      <outlets>
+         <int32 name="preset" description="last preset applied (0 = initial values, -1 = none yet)"/>
+         <bool32.pulse name="trig" description="pulse when a preset is applied"/>
+      </outlets>
+      <displays/>
+      <params/>
+      <attribs>
+         <combo name="channel">
+            <MenuEntries>
+               <string>patch channel</string>
+               <string>1</string><string>2</string><string>3</string><string>4</string>
+               <string>5</string><string>6</string><string>7</string><string>8</string>
+               <string>9</string><string>10</string><string>11</string><string>12</string>
+               <string>13</string><string>14</string><string>15</string><string>16</string>
+               <string>omni</string>
+            </MenuEntries>
+            <CEntries>
+               <string>attr_midichannel</string>
+               <string>0</string><string>1</string><string>2</string><string>3</string>
+               <string>4</string><string>5</string><string>6</string><string>7</string>
+               <string>8</string><string>9</string><string>10</string><string>11</string>
+               <string>12</string><string>13</string><string>14</string><string>15</string>
+               <string>16</string>
+            </CEntries>
+         </combo>
+         <combo name="source">
+            <MenuEntries>
+               <string>program change</string>
+               <string>CC</string>
+            </MenuEntries>
+            <CEntries>
+               <string>0</string>
+               <string>1</string>
+            </CEntries>
+         </combo>
+         <spinner name="cc" MinValue="0" MaxValue="127" DefaultValue="20"/>
+         <combo name="zero">
+            <MenuEntries>
+               <string>0 = preset 1</string>
+               <string>0 = init</string>
+            </MenuEntries>
+            <CEntries>
+               <string>1</string>
+               <string>0</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <code.declaration><![CDATA[int32_t pending;
+int32_t current;
+int32_t ntrig;
+]]></code.declaration>
+      <code.init><![CDATA[pending = -1;
+current = -1;
+ntrig = 0;
+]]></code.init>
+      <code.krate><![CDATA[outlet_trig = ntrig;
+ntrig = 0;
+if (pending >= 0) {
+  int32_t p = pending;
+  pending = -1;
+  if (p <= (int32_t)parent->NPRESETS) {
+    parent->ApplyPreset(p);
+    current = p;
+    ntrig = 1;
+  }
+}
+outlet_preset = current;
+]]></code.krate>
+      <code.midihandler><![CDATA[if ((attr_channel == 16) || ((status & 0x0F) == attr_channel)) {
+  if ((attr_source == 0) && ((status & 0xF0) == MIDI_PROGRAM_CHANGE)) {
+    pending = data1 + attr_zero;
+  } else if ((attr_source == 1) && ((status & 0xF0) == MIDI_CONTROL_CHANGE) && (data1 == attr_cc)) {
+    pending = data2 + attr_zero;
+  }
+}
+]]></code.midihandler>
+   </obj.normal>
+</objdefs>

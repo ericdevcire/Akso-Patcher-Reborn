@@ -1,0 +1,152 @@
+<patch appVersion="3.0.1">
+   <comment type="patch/comment" name="0" x="20" y="10" text="pgm patch: Program Change -&gt; patch N of the SD card bank (index.axb). Put it in every patch of the bank."/>
+   <comment type="patch/comment" name="1" x="20" y="25" text="pgm preset: Program Change (or CC) -&gt; preset N of this patch (Preset menu of the patch window)."/>
+   <obj type="aksofix/pgm patch" uuid="8cab7c886dcc87c1ecfc246055f8ee4091341d78" name="pgm_patch" x="20" y="50">
+      <params/>
+      <attribs>
+         <combo attributeName="channel" selection="1"/>
+         <combo attributeName="bankselect" selection="CC0 (MSB)"/>
+      </attribs>
+   </obj>
+   <obj type="aksofix/pgm preset" uuid="9aa4a240f7fb88cdd43d68f7e2e2a6d88b69b102" name="pgm_preset" x="200" y="50">
+      <params/>
+      <attribs>
+         <combo attributeName="channel" selection="2"/>
+         <combo attributeName="source" selection="program change"/>
+         <spinner attributeName="cc" value="20"/>
+         <combo attributeName="zero" selection="0 = preset 1"/>
+      </attribs>
+   </obj>
+   <obj type="disp/i" uuid="5e35fd0c62d81e70017289250cf28edd26e19e4a" name="patch_index" x="20" y="160">
+      <params/>
+      <attribs/>
+   </obj>
+   <obj type="disp/i" uuid="5e35fd0c62d81e70017289250cf28edd26e19e4a" name="preset" x="200" y="160">
+      <params/>
+      <attribs/>
+   </obj>
+   <obj type="osc/saw" uuid="739ecc36017ef3249479b8f01716b8bbfba9abc1" name="saw_1" x="20" y="240">
+      <params>
+         <frac32.s.map name="pitch" onParent="false" value="0.0">
+            <presets>
+               <preset index="1">
+                  <f v="0.0"/>
+               </preset>
+               <preset index="2">
+                  <f v="-12.0"/>
+               </preset>
+               <preset index="3">
+                  <f v="7.0"/>
+               </preset>
+               <preset index="4">
+                  <f v="5.0"/>
+               </preset>
+            </presets>
+         </frac32.s.map>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="filter/vcf3" uuid="92455c652cd098cbb682a5497baa18abbf2ef865" name="vcf3_1" x="140" y="240">
+      <params>
+         <frac32.s.map name="pitch" onParent="false" value="30.0">
+            <presets>
+               <preset index="1">
+                  <f v="30.0"/>
+               </preset>
+               <preset index="2">
+                  <f v="10.0"/>
+               </preset>
+               <preset index="3">
+                  <f v="-10.0"/>
+               </preset>
+               <preset index="4">
+                  <f v="10.0"/>
+               </preset>
+            </presets>
+         </frac32.s.map>
+         <frac32.u.map name="reso" onParent="false" value="30.0">
+            <presets>
+               <preset index="1">
+                  <f v="30.0"/>
+               </preset>
+               <preset index="2">
+                  <f v="30.0"/>
+               </preset>
+               <preset index="3">
+                  <f v="30.0"/>
+               </preset>
+               <preset index="4">
+                  <f v="30.0"/>
+               </preset>
+            </presets>
+         </frac32.u.map>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="math/*c" uuid="7a66f52a9594e7e9eb31328ea725cb3641a80b55" name="volume" x="280" y="240">
+      <params>
+         <frac32.u.map name="amp" onParent="false" value="12.0">
+            <presets>
+               <preset index="1">
+                  <f v="12.0"/>
+               </preset>
+               <preset index="2">
+                  <f v="12.0"/>
+               </preset>
+               <preset index="3">
+                  <f v="12.0"/>
+               </preset>
+               <preset index="4">
+                  <f v="12.0"/>
+               </preset>
+            </presets>
+         </frac32.u.map>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="audio/out stereo" uuid="a1ca7a567f535acc21055669829101d3ee7f0189" name="out" x="400" y="240">
+      <params/>
+      <attribs/>
+   </obj>
+   <nets>
+      <net>
+         <source obj="pgm_patch" outlet="index"/>
+         <dest obj="patch_index" inlet="in"/>
+      </net>
+      <net>
+         <source obj="pgm_preset" outlet="preset"/>
+         <dest obj="preset" inlet="in"/>
+      </net>
+      <net>
+         <source obj="saw_1" outlet="wave"/>
+         <dest obj="vcf3_1" inlet="in"/>
+      </net>
+      <net>
+         <source obj="vcf3_1" outlet="out"/>
+         <dest obj="volume" inlet="in"/>
+      </net>
+      <net>
+         <source obj="volume" outlet="out"/>
+         <dest obj="out" inlet="left"/>
+         <dest obj="out" inlet="right"/>
+      </net>
+   </nets>
+   <settings>
+      <subpatchmode>no</subpatchmode>
+      <NPresets>4</NPresets>
+      <NPresetEntries>32</NPresetEntries>
+   </settings>
+   <notes><![CDATA[]]></notes>
+   <windowPos>
+      <x>0</x>
+      <y>39</y>
+      <width>2056</width>
+      <height>1241</height>
+   </windowPos>
+   <presetbank>
+      <preset name="Preset 2"/>
+      <preset name="Preset 1"/>
+      <preset name="Preset 3"/>
+      <preset name="Lead"/>
+   </presetbank>
+</patch>

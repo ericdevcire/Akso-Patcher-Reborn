@@ -1,0 +1,302 @@
+<patch-1.0 appVersion="3.0.1">
+   <obj type="ctrl/dial b" name="PITCH" x="14" y="14">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/dial p" name="TIMBRE" x="100" y="14">
+      <params><frac32.u.map name="value" value="32.0"/></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/dial p" name="COLOR" x="186" y="14">
+      <params><frac32.u.map name="value" value="32.0"/></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="lfo/square" name="STRIKE" x="272" y="14">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/i radio 8 h" name="SLOT" x="400" y="14">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/i radio 8 h" name="BANK" x="400" y="70">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/i radio 4 h" name="SECTION" x="400" y="126">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="osc/saw" name="SRC" x="14" y="112">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="lfo/saw" name="LFOSAW" x="14" y="2900">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="lfo/sine" name="LFOSINE" x="120" y="2900">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="ctrl/i" name="IDX" x="240" y="2900">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 8" uuid="a09f1f8ed9a5ae2334f6eaee0bf5500cdaa683ea" name="tmux" x="1800" y="3000">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="table/alloc 16b" name="t16" x="14" y="3000">
+      <params></params>
+      <attribs><combo attributeName="size" selection="16384"/><text attributeName="init"><sText><![CDATA[]]></sText></text></attribs>
+   </obj>
+   <obj type="table/record" name="rec_t16" x="14" y="3080">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t16"/></attribs>
+   </obj>
+   <obj type="table/play pitch loop" name="play_t16" x="214" y="3080">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t16"/></attribs>
+   </obj>
+   <obj type="table/alloc 16b sdram" name="t16s" x="434" y="3000">
+      <params></params>
+      <attribs><combo attributeName="size" selection="32768"/><text attributeName="init"><sText><![CDATA[]]></sText></text></attribs>
+   </obj>
+   <obj type="table/record" name="rec_t16s" x="434" y="3080">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t16s"/></attribs>
+   </obj>
+   <obj type="table/play pitch" name="play_t16s" x="634" y="3080">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t16s"/></attribs>
+   </obj>
+   <obj type="table/alloc 32b sdram" name="t32s" x="854" y="3000">
+      <params></params>
+      <attribs><combo attributeName="size" selection="16384"/><text attributeName="init"><sText><![CDATA[]]></sText></text></attribs>
+   </obj>
+   <obj type="table/record" name="rec_t32s" x="854" y="3080">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t32s"/></attribs>
+   </obj>
+   <obj type="table/play" name="play_t32s" x="1054" y="3080">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t32s"/></attribs>
+   </obj>
+   <obj type="table/alloc 8b sdram" name="t8s" x="1274" y="3000">
+      <params></params>
+      <attribs><combo attributeName="size" selection="8192"/><text attributeName="init"><sText><![CDATA[]]></sText></text></attribs>
+   </obj>
+   <obj type="table/record" name="rec_t8s" x="1274" y="3080">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t8s"/></attribs>
+   </obj>
+   <obj type="table/play pitch loop" name="play_t8s" x="1474" y="3080">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t8s"/></attribs>
+   </obj>
+   <obj type="table/alloc 8b" name="t8" x="14" y="3300">
+      <params></params>
+      <attribs><combo attributeName="size" selection="256"/><text attributeName="init"><sText><![CDATA[]]></sText></text></attribs>
+   </obj>
+   <obj type="table/write" uuid="ae85c48e960e33bd95ba61cce3832cf2a3a3de26" name="wr_t8" x="14" y="3380">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t8"/></attribs>
+   </obj>
+   <obj type="table/read interp" uuid="e650ab07d8398b3a0fc7b498a9580d4144727675" name="ri_t8" x="214" y="3380">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t8"/></attribs>
+   </obj>
+   <obj type="table/read" uuid="65eb8d0f6a3344638de94c9882999b9af15510d0" name="rd_t8" x="214" y="3460">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t8"/></attribs>
+   </obj>
+   <obj type="disp/dial b" name="dri_t8" x="414" y="3380">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="disp/dial b" name="drd_t8" x="414" y="3460">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="table/alloc 32b" name="t32" x="614" y="3300">
+      <params></params>
+      <attribs><combo attributeName="size" selection="256"/><text attributeName="init"><sText><![CDATA[]]></sText></text></attribs>
+   </obj>
+   <obj type="table/write" uuid="ae85c48e960e33bd95ba61cce3832cf2a3a3de26" name="wr_t32" x="614" y="3380">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t32"/></attribs>
+   </obj>
+   <obj type="table/read interp" uuid="e650ab07d8398b3a0fc7b498a9580d4144727675" name="ri_t32" x="814" y="3380">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t32"/></attribs>
+   </obj>
+   <obj type="table/read" uuid="65eb8d0f6a3344638de94c9882999b9af15510d0" name="rd_t32" x="814" y="3460">
+      <params></params>
+      <attribs><objref attributeName="table" obj="t32"/></attribs>
+   </obj>
+   <obj type="disp/dial b" name="dri_t32" x="1014" y="3380">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="disp/dial b" name="drd_t32" x="1014" y="3460">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="table/allocate 32b 16sliders" name="sliders" x="1300" y="3300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="table/read" uuid="65eb8d0f6a3344638de94c9882999b9af15510d0" name="rd_sl" x="1300" y="3500">
+      <params></params>
+      <attribs><objref attributeName="table" obj="sliders"/></attribs>
+   </obj>
+   <obj type="disp/dial b" name="drd_sl" x="1500" y="3500">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="mux/mux 4" uuid="e511105cf5630d1a0b4a144dc3fabb3cc7c07bd" name="OUT_SEL" x="2200" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="math/*c" uuid="7a66f52a9594e7e9eb31328ea725cb3641a80b55" name="VOLUME" x="2400" y="300">
+      <params><frac32.u.map name="amp" value="16.0"/></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="audio/out stereo" name="OUT" x="2600" y="300">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <obj type="disp/scope 128 b" name="SCOPE" x="2600" y="400">
+      <params></params>
+      <attribs></attribs>
+   </obj>
+   <patcher type="patch/patcher" name="SUB_parent_table" x="1300" y="3700">
+      <params/>
+      <attribs/>
+      <subpatch appVersion="3.0.1">
+         <obj type="lfo/saw" name="sub_saw" x="14" y="14"><params/><attribs/></obj>
+         <obj type="lfo/sine" name="sub_sine" x="14" y="100"><params/><attribs/></obj>
+         <obj type="lfo/square" name="sub_trig" x="14" y="200"><params/><attribs/></obj>
+         <obj type="table/write" name="sub_write" x="200" y="14"><params/><attribs><objref attributeName="table" obj="../t8"/></attribs></obj>
+         <nets>
+            <net><source obj="sub_saw" outlet="wave"/><dest obj="sub_write" inlet="a"/></net>
+            <net><source obj="sub_sine" outlet="wave"/><dest obj="sub_write" inlet="v"/></net>
+            <net><source obj="sub_trig" outlet="wave"/><dest obj="sub_write" inlet="trig"/></net>
+         </nets>
+         <settings><subpatchmode>no</subpatchmode></settings>
+         <notes><![CDATA[]]></notes>
+      </subpatch>
+   </patcher>
+   <nets>
+      <net>
+         <source obj="PITCH" outlet="out"/>
+         <dest obj="SRC" inlet="pitch"/>
+         <dest obj="play_t16" inlet="pitch"/>
+         <dest obj="play_t16s" inlet="pitch"/>
+         <dest obj="play_t8s" inlet="pitch"/>
+      </net>
+      <net>
+         <source obj="SLOT" outlet="out"/>
+         <dest obj="tmux" inlet="s"/>
+      </net>
+      <net>
+         <source obj="SRC" outlet="wave"/>
+         <dest obj="rec_t16" inlet="wave"/>
+         <dest obj="rec_t16s" inlet="wave"/>
+         <dest obj="rec_t32s" inlet="wave"/>
+         <dest obj="rec_t8s" inlet="wave"/>
+      </net>
+      <net>
+         <source obj="STRIKE" outlet="wave"/>
+         <dest obj="rec_t16" inlet="start"/>
+         <dest obj="play_t16" inlet="start"/>
+         <dest obj="rec_t16s" inlet="start"/>
+         <dest obj="play_t16s" inlet="start"/>
+         <dest obj="rec_t32s" inlet="start"/>
+         <dest obj="play_t32s" inlet="start"/>
+         <dest obj="rec_t8s" inlet="start"/>
+         <dest obj="play_t8s" inlet="start"/>
+         <dest obj="wr_t8" inlet="trig"/>
+         <dest obj="wr_t32" inlet="trig"/>
+      </net>
+      <net>
+         <source obj="play_t16" outlet="wave"/>
+         <dest obj="tmux" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="play_t16s" outlet="wave"/>
+         <dest obj="tmux" inlet="i1"/>
+      </net>
+      <net>
+         <source obj="play_t32s" outlet="wave"/>
+         <dest obj="tmux" inlet="i2"/>
+      </net>
+      <net>
+         <source obj="play_t8s" outlet="wave"/>
+         <dest obj="tmux" inlet="i3"/>
+      </net>
+      <net>
+         <source obj="LFOSAW" outlet="wave"/>
+         <dest obj="wr_t8" inlet="a"/>
+         <dest obj="ri_t8" inlet="a"/>
+         <dest obj="wr_t32" inlet="a"/>
+         <dest obj="ri_t32" inlet="a"/>
+      </net>
+      <net>
+         <source obj="LFOSINE" outlet="wave"/>
+         <dest obj="wr_t8" inlet="v"/>
+         <dest obj="wr_t32" inlet="v"/>
+      </net>
+      <net>
+         <source obj="IDX" outlet="out"/>
+         <dest obj="rd_t8" inlet="a"/>
+         <dest obj="rd_t32" inlet="a"/>
+         <dest obj="rd_sl" inlet="a"/>
+      </net>
+      <net>
+         <source obj="ri_t8" outlet="o"/>
+         <dest obj="dri_t8" inlet="in"/>
+      </net>
+      <net>
+         <source obj="rd_t8" outlet="o"/>
+         <dest obj="drd_t8" inlet="in"/>
+      </net>
+      <net>
+         <source obj="ri_t32" outlet="o"/>
+         <dest obj="dri_t32" inlet="in"/>
+      </net>
+      <net>
+         <source obj="rd_t32" outlet="o"/>
+         <dest obj="drd_t32" inlet="in"/>
+      </net>
+      <net>
+         <source obj="rd_sl" outlet="o"/>
+         <dest obj="drd_sl" inlet="in"/>
+      </net>
+      <net>
+         <source obj="SECTION" outlet="out"/>
+         <dest obj="OUT_SEL" inlet="s"/>
+      </net>
+      <net>
+         <source obj="tmux" outlet="o"/>
+         <dest obj="OUT_SEL" inlet="i0"/>
+      </net>
+      <net>
+         <source obj="OUT_SEL" outlet="o"/>
+         <dest obj="VOLUME" inlet="in"/>
+      </net>
+      <net>
+         <source obj="VOLUME" outlet="out"/>
+         <dest obj="OUT" inlet="left"/>
+         <dest obj="OUT" inlet="right"/>
+         <dest obj="SCOPE" inlet="in"/>
+      </net>
+   </nets>
+   <settings>
+      <subpatchmode>no</subpatchmode>
+   </settings>
+   <notes><![CDATA[Akso test patch: Braids / MI FX / tables.
+SECTION: 0=Braids 1=MI FX 2=tables (in generation order).
+BANK + SLOT select the source inside a section.]]></notes>
+</patch-1.0>
