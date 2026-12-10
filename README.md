@@ -254,7 +254,7 @@ Checked on the board with `patchs/11_pgm_presets.axp` (Program Change) and `patc
 
 A **Program Change** loads the patch with that number from the **patch bank on the SD card**. The Akso firmware can only load another patch from the SD card, so a micro-SD card is needed in the board.
 
-> **Needs the firmware fix.** With the original firmware, the board crashes whenever it loads a patch from the SD card. With [fix 16](#16-sd-card-reads-crash-the-board--firmware-optional-installsh---firmware) (`./install.sh --firmware`), Program Change switches between the bank's patches on the test board. See [SD card reading](#sd-card-reading) below.
+> **Works with the firmware fix.** With the original firmware, the board crashes whenever it loads a patch from the SD card. Install [fix 16](#16-sd-card-reads-crash-the-board--firmware-optional-installsh---firmware) (`./install.sh --firmware`, then flash from Akso): Program Change then switches between the bank's patches, and the startup patch boots. See [SD card reading](#sd-card-reading) below.
 
 - PC 0 loads the 1st patch of the bank, PC 1 the 2nd, and so on.
 - With *Bank Select* (CC0 or CC32), the number becomes `bank × 128 + PC`.
@@ -281,21 +281,17 @@ The script writes the `.axb` index, lists "PC n -> file" and warns about patches
 
 #### SD card reading
 
-On the test board (status on 10 December 2026), **writing to the SD card works, but any read by the firmware hangs**:
+**Working with the firmware fix 16** ([SD card reads crash the board](#16-sd-card-reads-crash-the-board--firmware-optional-installsh---firmware)). Checked on the test board on 10 December 2026 (SDHC 32 GB, FAT32):
 
-- a Program Change with `pgm patch`: the USB connection with Akso drops, and after reconnecting no patch is running;
-- `pcA` sent as startup patch (`/start.bin`): the board hangs at boot (visible over USB, but it does not answer Akso). It boots normally without the SD card;
-- after reinserting the SD card while powered, merely listing files (*Board > File manager > Refresh*) times out.
+- the startup patch `/start.bin` boots, and Akso connects;
+- Program Change with `pgm patch` loads the bank's patches from the card (`pcA` ⇄ `pcB`), with no error and no USB drop;
+- *Board > File manager > Refresh* lists the whole card, including folders and long names copied from the Mac.
 
-The SD card used (SDHC 32 GB, FAT32) was checked on the Mac: the files written by Akso are intact and their headers are correct (3 segments, addresses 0x24000000 and 0x24060000). The hang therefore happens when the firmware reads. Akso's own bank window also shows "Not (fully) implemented yet!". Still to try: another, smaller SD card formatted with *SD Card Formatter*, then a firmware fix. Test files are in `patchs/banque_test/`.
+Files added from the Mac (folders, long names, macOS hidden files `._*`, `.Spotlight-V100`, `.Trashes`, `.fseventsd`) are harmless.
 
-**Fix:** firmware fix 16 ([SD card reads crash the board](#16-sd-card-reads-crash-the-board--firmware-optional-installsh---firmware)). With it, on 10 December 2026, the startup patch `/start.bin` boots and Program Change loads the bank's patches from the card (`pcA` ⇄ `pcB`), without errors.
+**With the original firmware**, writing to the card works, but loading a patch from it crashes the board: a Program Change drops the USB connection, and a card holding `start.bin` makes the board hang at boot (seen over USB, but it does not answer Akso). Delete or rename `start.bin`, or boot without the card. Listing a folder whose path is longer than about 64 characters also corrupts memory.
 
-**Note:** with the original firmware, an SD card holding `start.bin` makes the board hang at boot. Delete or rename `start.bin` (for example `start.bin.off`), or boot without the card.
-
-Confirmed on 10 December 2026: with `start.bin` renamed, the same card boots and the board answers Akso, although it also holds folders and files copied from the Mac (`IR/`, `NAM/`, long names, macOS hidden files `._*`, `.Spotlight-V100`, `.Trashes`, `.fseventsd`). Mounting the card and reading its free space at boot work; the hang comes from reading `start.bin`. Files added from the Mac are harmless at boot.
-
-A separate firmware bug was found while reading the file listing code (`scan_files` in `firmware/pconnection.c`, used by *File manager > Refresh*): the folder path being listed has only 64 bytes before the message sent to Akso, in the same buffer. A folder path longer than about 64 characters is corrupted, and past about 76 characters the copy never ends and overwrites memory. Keep folder paths on the card under 60 characters until the firmware is fixed.
+**After any firmware change, send the card's patches again** (*Upload to SD Card as startup*, *Upload Patch Bank*): a patch compiled for another firmware crashes the board, which restarts in a loop if that patch is `start.bin`. Test files are in `patchs/banque_test/`.
 
 #### Testing without a MIDI controller
 
@@ -335,7 +331,7 @@ Attribute: `model` (the converted model). Displays: model loaded, gate threshold
 
 **Models.** Only **A2-Lite** fits: the A2-Full model alone needs about five times the board's processing power. An A2 file usually holds both sizes (a *SlimmableContainer*); the converter keeps its Lite model. A1 models (WaveNet "standard", LSTM…) are not supported.
 
-**Loading.** On our board the firmware hangs whenever it reads the SD card (see [SD card reading](#sd-card-reading)), so the model and the IR are **embedded in the patch when it is compiled**. Convert them first:
+**Loading.** The model and the IR are **embedded in the patch when it is compiled**: no SD card is needed, and this works with the original firmware, whose SD reads crash the board (see [SD card reading](#sd-card-reading)). Convert them first:
 
 ```bash
 python3 -I outils/nam2akso.py "My amp.nam" "My cab.wav"
