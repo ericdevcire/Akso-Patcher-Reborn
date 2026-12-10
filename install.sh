@@ -3,6 +3,8 @@
 #
 # usage:
 #   ./install.sh              installs everything (application + libraries)
+#                             (if Akso.app is missing, downloads the original app
+#                             from this project's GitHub Release first)
 #   ./install.sh --app        application only (akso-fix.jar, quarantine)
 #   ./install.sh --libs       libraries only (fixes + aksofix objects)
 #   ./install.sh --jre        replaces the bundled Java 11 with Temurin 21 (x86_64, Metal rendering)
@@ -20,6 +22,12 @@ BRANCH="3.0.1"
 # Replacement JRE: fixed version and checksum (https://adoptium.net).
 JRE_URL="https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jre_x64_mac_hotspot_21.0.13.1_2.tar.gz"
 JRE_SHA256="10cee6ba4cd83fd4613a3f0bb3ef9dddd68c68d5f3ccfcc7e456707c9e1eafe0"
+# Original Akso 3.0.1 app (macOS), kept in this project's GitHub Release in case
+# Zrna Research's download disappears. Same app, minus ST's STM32CubeProgrammer.
+APP_URL="https://github.com/ericdevcire/Akso-Patcher-Reborn/releases/download/akso-3.0.1/Akso-3.0.1-macOS.zip"
+APP_SHA256="7b74bc88d6a0a6cd991b072e4f80ee161c56a5a0f915618e3b55ceda00944373"
+# Default install location of ST's STM32CubeProgrammer (needed only for DFU firmware flashing).
+STPROG="/Applications/STMicroelectronics/STM32Cube/STM32CubeProgrammer/STM32CubeProgrammer.app"
 MODE="${1:---all}"
 
 say() { printf '\033[1m%s\033[0m\n' "$*"; }
@@ -27,7 +35,35 @@ die() { printf 'Error: %s\n' "$*" >&2; exit 1; }
 
 if pgrep -x Akso >/dev/null; then die "Akso is running: quit it first."; fi
 
+download_app() {
+  say "Akso.app not found: downloading the original app (~340 MB) from this project's Release"
+  local tmp; tmp="$(mktemp -d)"
+  curl -fL --progress-bar -o "$tmp/akso.zip" "$APP_URL" || { rm -rf "$tmp"; die "download failed: $APP_URL"; }
+  echo "$APP_SHA256  $tmp/akso.zip" | shasum -a 256 -c - >/dev/null || { rm -rf "$tmp"; die "wrong SHA-256 checksum"; }
+  ditto -x -k "$tmp/akso.zip" "$tmp/x"
+  [ -d "$tmp/x/Akso.app" ] || { rm -rf "$tmp"; die "unexpected archive"; }
+  mkdir -p "$(dirname "$APP")"
+  ditto "$tmp/x/Akso.app" "$APP"
+  rm -rf "$tmp"
+  echo "  original Akso app installed in $APP"
+}
+
+link_stprog() {
+  # The DFU firmware upload script expects ST's programmer inside the app.
+  local dst="$RES/external/STM32CubeProgrammer/mac/STM32CubeProgrammer.app"
+  [ -e "$dst" ] && return
+  if [ -d "$STPROG" ]; then
+    mkdir -p "$(dirname "$dst")"
+    ln -s "$STPROG" "$dst"
+    echo "  STM32CubeProgrammer linked for DFU firmware upload"
+  else
+    echo "  note: STM32CubeProgrammer not found. Only needed to flash the firmware over DFU:"
+    echo "        install it from st.com, then run ./install.sh --app again."
+  fi
+}
+
 install_app() {
+  [ -d "$APP" ] || download_app
   [ -d "$APP" ] || die "application not found: $APP"
   say "Application: $APP"
   # Akso is not signed: without this, macOS refuses to open it.
@@ -35,6 +71,7 @@ install_app() {
   cp "$HERE/app-fix/akso-fix.jar" "$RES/akso-fix.jar"
   rm -rf "$RES/akso-fix-src" "$RES/akso-fix-src.java"
   cp -R "$HERE/app-fix/src" "$RES/akso-fix-src"
+  link_stprog
   if grep -q '"akso-fix.jar"' "$RES/config.json"; then
     echo "  config.json already loads akso-fix.jar"
   else
@@ -53,7 +90,19 @@ ensure_repo() {
     say "Cloning $r ($BRANCH)"
     mkdir -p "$LIB"
     # HTTP/1.1: cloning over HTTP/2 often fails on these large repositories.
-    git -c http.version=HTTP/1.1 clone -b "$BRANCH" "https://github.com/zrna-research/$r.git" "$LIB/$r"
+    if git -c http.version=HTTP/1.1 clone -b "$BRANCH" "https://github.com/zrna-research/$r.git" "$LIB/$r"; then
+      return
+    fi
+    rm -rf "$LIB/$r"
+    # Offline, or the upstream repository is gone: use the full copy bundled in
+    # this repository (it already contains the fixes).
+    [ -d "$HERE/libraries/$r/objects" ] || die "could not clone $r, and no full copy of it in libraries/"
+    say "Clone failed: installing $r from the copy in libraries/$r"
+    cp -R "$HERE/libraries/$r" "$LIB/$r"
+    # Akso expects a git repository on branch $BRANCH.
+    git -C "$LIB/$r" init -q -b "$BRANCH"
+    git -C "$LIB/$r" add -A
+    git -C "$LIB/$r" -c user.name=akso-fix -c user.email=akso-fix@localhost commit -q -m "$r $BRANCH with Akso fixes (from Akso-Patcher-Reborn)"
   fi
 }
 
@@ -130,6 +179,6 @@ case "$MODE" in
   --jre)         install_jre ;;
   --jre-restore) restore_jre ;;
   --uninstall) uninstall ;;
-  *)           sed -n '2,14p' "$0"; exit 1 ;;
+  *)           sed -n '2,16p' "$0"; exit 1 ;;
 esac
 say "Done."

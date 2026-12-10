@@ -1,42 +1,28 @@
 # Licence
 
-This repository contains three kinds of files, under different terms.
+This repository contains two kinds of files.
 
-## 1. Original work: CC BY-NC-SA 4.0
+## 1. Everything except the community library: GNU GPL v3
 
-Licensed under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International** licence (CC BY-NC-SA 4.0):
-https://creativecommons.org/licenses/by-nc-sa/4.0/
-Full legal text: https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+Licensed under the **GNU General Public License, version 3 or later**, the licence of Axoloti and Akso. The full text is in [`COPYING`](COPYING); see also https://www.gnu.org/licenses/gpl-3.0.html
 
-Files covered:
+Files covered: everything in this repository except `libraries/akso-community/` and `libraries/akso-community.patch`, that is:
 
-- `README.md`, `LICENSE.md`
-- `install.sh`, `app-fix/build.sh`
-- `outils/` (all files)
-- `objets/aksofix/` (all files)
-- `patchs/` (all files, except `patchs/9_mpe_poly.axp`)
+- the Java fix (`app-fix/`), derived from the Akso Patcher;
+- the whole factory library (`libraries/akso-factory/`, `libraries/akso-factory.patch`), from the original Axoloti;
+- the `aksofix` objects (`objets/`), the test patches (`patchs/`), the tools (`outils/`), `install.sh`;
+- the documentation (`README.md`, `LICENSE.md`, `libraries/akso-community-AUTHORS.md`; the names in that list belong to their owners).
 
-In short, you may copy, share and modify these files if:
+In short, you may use, copy, modify and share these files for any purpose, including commercially, provided that what you distribute stays under the GPL v3, with its source code and these licence notices.
 
-- **Attribution**: you credit this project and indicate whether you made changes;
-- **NonCommercial**: you do not use them for commercial purposes;
-- **ShareAlike**: you share your modified versions under the same licence.
+Copyright notices: Axoloti © Johannes Taelman; Akso © Zrna Research; the fixes and additions of this repository © their author. The Mutable Instruments code used by some objects is © Émilie Gillet, under the MIT licence.
 
-## 2. Parts derived from Axoloti: GNU GPL v3
-
-Licensed under the **GNU General Public License, version 3**:
-https://www.gnu.org/licenses/gpl-3.0.html
-
-Files covered:
-
-- `app-fix/src/` (all files), `app-fix/akso-fix.jar`, `app-fix/test/`
-- `libraries/akso-factory/` (all files), `libraries/akso-factory.patch`
-- `patchs/9_mpe_poly.axp` (made from the factory help file `midi/ctrl/mpe.axh`)
-
-Axoloti (Johannes Taelman) and Akso's `akso-factory` library are under GPL v3. These files are modified copies or extensions of that code, so they keep the GPL v3. The GPL does not allow further restrictions: the non-commercial clause of section 1 does not apply to them.
-
-## 3. `akso-community` fixes: authors' own terms
+## 2. `akso-community` library: each author's own rights
 
 Files covered: `libraries/akso-community/` (all files), `libraries/akso-community.patch`.
 
-The `akso-community` library has no licence file. Each object belongs to its author, named in its `.axo` file. These files are the original objects, redistributed with only the fixes described in the README.
+These objects and patches were shared by Axoloti users in the *axoloti-contrib* library, then taken over by Zrna Research as `akso-community`. The library has no licence file: **each object and patch belongs to its author**, named in its `<author>` field and its contributor folder. The contributors are listed in `libraries/akso-community-AUTHORS.md`.
+
+They are redistributed here unchanged except for the fixes described in the README, non-commercially and with their authors' names intact. The GPL v3 of section 1 does not apply to them, and no other licence is claimed on them. Do not remove or change the author names.
+
+If you are the author of an object or patch and want it credited differently or removed, please open an issue on this repository: it will be done.

@@ -81,15 +81,16 @@ The remaining failures and their causes are listed in [Known limitations](#known
 ## Quick install
 
 ```bash
-git clone <this repository> && cd <this repository>
+git clone https://github.com/ericdevcire/Akso-Patcher-Reborn.git && cd Akso-Patcher-Reborn
 ./install.sh
 ```
 
-Quit Akso before running the script. It does three things:
+Quit Akso before running the script. It does four things:
 
-1. It removes the quarantine attribute from `/Applications/Akso.app`. The app is not signed, and macOS refuses to open it otherwise.
-2. It copies `akso-fix.jar` into the app and puts it first on the classpath in `Contents/Resources/config.json`. The original file is saved as `config.json.orig`.
-3. It clones the `akso-factory` and `akso-community` libraries (branch `3.0.1`) into `~/Library/Akso` if they are not there, applies the library fixes and installs the new `aksofix` objects.
+1. If `/Applications/Akso.app` is missing, it downloads the original Akso 3.0.1 app from this project's [Release](#akso-app-and-source-kept-in-this-projects-release) (about 340 MB, checksum verified) and installs it.
+2. It removes the quarantine attribute from `/Applications/Akso.app`. The app is not signed, and macOS refuses to open it otherwise.
+3. It copies `akso-fix.jar` into the app and puts it first on the classpath in `Contents/Resources/config.json`. The original file is saved as `config.json.orig`. If ST's STM32CubeProgrammer is installed, it is linked into the app for DFU firmware upload.
+4. It clones the `akso-factory` and `akso-community` libraries (branch `3.0.1`) into `~/Library/Akso` if they are not there, applies the library fixes and installs the new `aksofix` objects. If a library cannot be cloned (no network, or the upstream repository is gone), it is installed from its full copy in `libraries/`, which already contains the fixes.
 
 | Option | Effect |
 |---|---|
@@ -103,9 +104,29 @@ The script can be run again safely: it detects fixes already applied. Default pa
 
 > **Warning:** if Akso syncs or updates its libraries (*Libraries* menu), the modified files may be overwritten. Run `./install.sh --libs` again afterwards.
 
+## Akso app and source kept in this project's Release
+
+Akso is no longer followed by Zrna Research. So that the board stays usable even if Zrna's downloads disappear, this project's GitHub Release **`akso-3.0.1`** keeps:
+
+| File | Contents |
+|---|---|
+| `Akso-3.0.1-macOS.zip` (337 MB) | the original Akso 3.0.1 app for macOS, unmodified: Patcher, Java 11, ARM compiler (GCC 8.3), ChibiOS, firmware. Only ST's STM32CubeProgrammer is removed (see below). |
+| `akso-source-2937859.tar.gz` (299 MB) | the complete Akso source (`zrna-research/akso`, commit `2937859`, 7 September 2020, the revision of this app), with the ARM toolchains for macOS, Windows and Linux. |
+| `SHA256SUMS.txt` | checksums of both files. |
+
+`install.sh` downloads the app from there when `/Applications/Akso.app` is missing. Akso is under GPL v3, so this redistribution is allowed, with its source.
+
+Notes:
+
+- **STM32CubeProgrammer** is ST's proprietary software and is not redistributed. It is only needed to flash the firmware over DFU (`platform_osx/upload_fw_dfu.sh`). Install it from [st.com](https://www.st.com/en/development-tools/stm32cubeprog.html), then run `./install.sh --app` again: it is linked into the app automatically.
+- In the source archive, a few large files stored with Git LFS upstream are only LFS pointers: the Java 11 JDK archives (available from [Adoptium](https://adoptium.net)), `make-4.3-built-osx.tar.gz` and a ChibiOS FatFS documentation zip. The built macOS app contains what they provide.
+- Only the macOS app is kept. Windows and Linux apps can be built from the source (`packr-*.json`), which was not tested.
+
 ## Repository layout
 
 ```
+COPYING                    GNU GPL v3, full text
+dist/                      Release files, not in git (see .gitignore)
 LICENSE.md                 licence terms, by folder
 install.sh                 install / uninstall
 app-fix/
@@ -116,12 +137,18 @@ app-fix/
 libraries/
   akso-factory.patch       library fixes, as git diffs
   akso-community.patch
-  akso-factory/…           full copies of the fixed files
-  akso-community/…         (same tree as the original repositories)
+  akso-community-AUTHORS.md  contributors of the community library, by folder
+  akso-factory/…           the whole factory library (797 files), fixes included
+  akso-community/…         the whole community library (4,044 files), fixes included
 objets/aksofix/            new MIDI objects: pgm patch, pgm preset, help patch
 patchs/                    test patches (see Tests)
 outils/                    test, analysis and MIDI tools
 ```
+
+**Both libraries are complete.** `libraries/akso-factory/` and `libraries/akso-community/` hold the whole libraries, at the revisions below with the fixes applied (checked: each copy is exactly the upstream revision plus its `.patch`). They keep the Axoloti and Akso heritage available even if Zrna Research's repositories disappear.
+
+- `akso-factory`: the original Axoloti factory objects, help files and demos, under GPL v3.
+- `akso-community`: the objects and patches shared by Axoloti users (the former *axoloti-contrib* library, 44 contributor folders, about 2,400 objects and 1,500 patches and help files). **Every file keeps its author**, in its `<author>` field and in its contributor folder. [`libraries/akso-community-AUTHORS.md`](libraries/akso-community-AUTHORS.md) lists the contributors by folder. These files are not covered by this project's licence (see [Licence](#licence)).
 
 The library patches apply to these revisions of the `3.0.1` branch:
 
@@ -521,16 +548,9 @@ Other limitations:
 
 ## Licence
 
-The original work of this project is free to use, share and modify, **for non-commercial purposes only**. The parts derived from Axoloti stay under GPL v3. See [LICENSE.md](LICENSE.md) for the details by folder.
+This project is under the **[GNU GPL v3](COPYING)**, like Axoloti and Akso: free to use, share and modify, for any purpose, provided that what you distribute stays under the GPL v3 with its source code. See [LICENSE.md](LICENSE.md).
 
-- **Original work of this repository**, under **[CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)** (Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International). It covers:
-  - `install.sh`, `app-fix/build.sh` and the tools in `outils/`;
-  - the `aksofix` objects in `objets/`;
-  - the test patches in `patchs/` (except `9_mpe_poly.axp`);
-  - this README.
-
-  You may use, copy, modify and share these files, provided that you credit this project, do not use them commercially, and share your modified versions under the same licence.
-- **Parts derived from Axoloti, under [GPL v3](https://www.gnu.org/licenses/gpl-3.0.html).** These are the Java fix (`app-fix/src/`, `akso-fix.jar`, `app-fix/test/`), the `akso-factory` fixes (`libraries/akso-factory/`, `akso-factory.patch`) and `patchs/9_mpe_poly.axp`, made from a factory help file. Axoloti, from which Akso derives, and `akso-factory` are under GPL v3. The GPL forbids adding restrictions, so the non-commercial clause cannot apply to these parts: they remain free for any use, under the GPL's terms.
-- **`akso-community` fixes** (`libraries/akso-community/`, `akso-community.patch`). This library has no licence file: each object belongs to its author, named in the `.axo` file. The files are redistributed as they are, with only the fixes described here. Check that this suits you before publishing the repository, or keep only `akso-community.patch`.
+- **Everything except the community library** is under GPL v3: the Java fix, the factory library, the `aksofix` objects, the test patches, the tools and the documentation.
+- **`akso-community` library** (`libraries/akso-community/`, `akso-community.patch`). These objects and patches were shared by Axoloti users in the *axoloti-contrib* library, then taken over by Zrna Research as `akso-community`. The library has no licence file: **each object and patch belongs to its author**, named in its `<author>` field and its contributor folder, and listed in [`libraries/akso-community-AUTHORS.md`](libraries/akso-community-AUTHORS.md). They are redistributed here, non-commercially and with their authors' names intact, to keep this shared work available and usable on Akso; the only changes are the fixes described in this README. This project's licence does not apply to them, and no other licence is claimed. **If you are the author of an object or patch and want it credited differently or removed, please open an issue: it will be done.**
 
 Axoloti, Akso and Ksoloti are the work and names of their respective authors (see [Credits and background](#credits-and-background)).
