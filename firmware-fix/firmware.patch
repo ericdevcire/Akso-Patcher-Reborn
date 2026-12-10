@@ -1,0 +1,470 @@
+--- a/firmware/Makefile
++++ b/firmware/Makefile
+@@ -150,6 +150,8 @@
+ include $(CHIBIOS)/os/hal/osal/rt-nil/osal.mk
+ include $(CHIBIOS)/tools/mk/autobuild.mk
+ include $(CHIBIOS)/os/various/fatfs_bindings/fatfs.mk
++# Akso fix: SD transfers through a non-cacheable bounce buffer (fatfs_diskio_akso.c)
++ALLCSRC := $(filter-out %/fatfs_diskio.c,$(ALLCSRC)) ${FIRMWARE}/fatfs_diskio_akso.c
+ 
+ include $(CHIBIOS_CONTRIB)/os/hal/hal.mk
+ include ${CHIBIOS_CONTRIB}/os/hal/ports/STM32/LLD/FSMCv1/driver.mk
+--- a/firmware/cfg/mcuconf.h
++++ b/firmware/cfg/mcuconf.h
+@@ -390,8 +390,8 @@
+ #define STM32_SDC_USE_SDMMC1                TRUE
+ #define STM32_SDC_USE_SDMMC2                FALSE
+ #define STM32_SDC_SDMMC_UNALIGNED_SUPPORT   TRUE
+-#define STM32_SDC_SDMMC_WRITE_TIMEOUT       0xffffffff
+-#define STM32_SDC_SDMMC_READ_TIMEOUT        0xffffffff
++#define STM32_SDC_SDMMC_WRITE_TIMEOUT       0x0fffffff /* Akso fix: finite (was 0xffffffff), an error instead of a hang */
++#define STM32_SDC_SDMMC_READ_TIMEOUT        0x0fffffff /* Akso fix: finite (was 0xffffffff) */
+ #define STM32_SDC_SDMMC_CLOCK_DELAY         10
+ #define STM32_SDC_SDMMC_PWRSAV              TRUE
+ 
+--- a/firmware/fatfs_diskio_akso.c
++++ b/firmware/fatfs_diskio_akso.c
+@@ -0,0 +1,311 @@
++/*-----------------------------------------------------------------------*/
++/* Low level disk I/O module skeleton for FatFs     (C)ChaN, 2007        */
++/*-----------------------------------------------------------------------*/
++/* This is a stub disk I/O module that acts as front end of the existing */
++/* disk I/O modules and attach it to FatFs module with common interface. */
++/*-----------------------------------------------------------------------*/
++
++#include "hal.h"
++#include "ffconf.h"
++#include "ff.h"
++#include "diskio.h"
++#include <string.h>
++
++/*
++ * Akso fix: the SDMMC1 IDMA writes to and reads from memory directly, behind
++ * the Cortex-M7 data cache, and cannot reach the DTCM at all. ChibiOS's SDMMCv2
++ * driver does no cache maintenance. Reading a patch into the cached AXI SRAM
++ * (0x24000000) therefore left stale cache lines over the data just read, which
++ * were written back later: the patch code was corrupted and the board crashed.
++ * All transfers whose buffer is not in the non-cacheable, DMA-reachable window
++ * (.ram0a, 0x2407e000-0x24080000, MPU region 7) now go through a bounce buffer
++ * there, copied by the CPU through the cache.
++ */
++#define SD_BOUNCE_SECTORS 4
++static uint8_t sd_bounce[SD_BOUNCE_SECTORS * MMCSD_BLOCK_SIZE] SDMMC_MEM_FW;
++
++static bool sd_dma_safe(const void *buf, UINT count) {
++  uint32_t a = (uint32_t)buf;
++  return ((a & 3U) == 0U) && (a >= 0x2407E000U) &&
++         (a + count * MMCSD_BLOCK_SIZE <= 0x24080000U);
++}
++
++#if HAL_USE_MMC_SPI && HAL_USE_SDC
++#error "cannot specify both MMC_SPI and SDC drivers"
++#endif
++
++#if !defined(FATFS_HAL_DEVICE)
++#if HAL_USE_MMC_SPI
++#define FATFS_HAL_DEVICE MMCD1
++#else
++#define FATFS_HAL_DEVICE SDCD1
++#endif
++#endif
++
++#if HAL_USE_MMC_SPI
++extern MMCDriver FATFS_HAL_DEVICE;
++#elif HAL_USE_SDC
++extern SDCDriver FATFS_HAL_DEVICE;
++#else
++#error "MMC_SPI or SDC driver must be specified"
++#endif
++
++#if HAL_USE_RTC
++extern RTCDriver RTCD1;
++#endif
++
++/*-----------------------------------------------------------------------*/
++/* Correspondence between physical drive number and physical drive.      */
++
++#define MMC     0
++#define SDC     0
++
++
++
++/*-----------------------------------------------------------------------*/
++/* Inidialize a Drive                                                    */
++
++DSTATUS disk_initialize (
++    BYTE pdrv         /* Physical drive number (0..) */
++)
++{
++  DSTATUS stat;
++
++  switch (pdrv) {
++#if HAL_USE_MMC_SPI
++  case MMC:
++    stat = 0;
++    /* It is initialized externally, just reads the status.*/
++    if (blkGetDriverState(&FATFS_HAL_DEVICE) != BLK_READY)
++      stat |= STA_NOINIT;
++    if (mmcIsWriteProtected(&FATFS_HAL_DEVICE))
++      stat |=  STA_PROTECT;
++    return stat;
++#else
++  case SDC:
++    stat = 0;
++    /* It is initialized externally, just reads the status.*/
++    if (blkGetDriverState(&FATFS_HAL_DEVICE) != BLK_READY)
++      stat |= STA_NOINIT;
++    if (sdcIsWriteProtected(&FATFS_HAL_DEVICE))
++      stat |=  STA_PROTECT;
++    return stat;
++#endif
++  }
++  return STA_NOINIT;
++}
++
++
++
++/*-----------------------------------------------------------------------*/
++/* Return Disk Status                                                    */
++
++DSTATUS disk_status (
++    BYTE pdrv         /* Physical drive number (0..) */
++)
++{
++  DSTATUS stat;
++
++  switch (pdrv) {
++#if HAL_USE_MMC_SPI
++  case MMC:
++    stat = 0;
++    /* It is initialized externally, just reads the status.*/
++    if (blkGetDriverState(&FATFS_HAL_DEVICE) != BLK_READY)
++      stat |= STA_NOINIT;
++    if (mmcIsWriteProtected(&FATFS_HAL_DEVICE))
++      stat |= STA_PROTECT;
++    return stat;
++#else
++  case SDC:
++    stat = 0;
++    /* It is initialized externally, just reads the status.*/
++    if (blkGetDriverState(&FATFS_HAL_DEVICE) != BLK_READY)
++      stat |= STA_NOINIT;
++    if (sdcIsWriteProtected(&FATFS_HAL_DEVICE))
++      stat |= STA_PROTECT;
++    return stat;
++#endif
++  }
++  return STA_NOINIT;
++}
++
++
++
++/*-----------------------------------------------------------------------*/
++/* Read Sector(s)                                                        */
++
++DRESULT disk_read (
++    BYTE pdrv,        /* Physical drive number (0..) */
++    BYTE *buff,       /* Data buffer to store read data */
++    DWORD sector,     /* Sector address (LBA) */
++    UINT count        /* Number of sectors to read (1..255) */
++)
++{
++  switch (pdrv) {
++#if HAL_USE_MMC_SPI
++  case MMC:
++    if (blkGetDriverState(&FATFS_HAL_DEVICE) != BLK_READY)
++      return RES_NOTRDY;
++    if (mmcStartSequentialRead(&FATFS_HAL_DEVICE, sector))
++      return RES_ERROR;
++    while (count > 0) {
++      if (mmcSequentialRead(&FATFS_HAL_DEVICE, buff))
++        return RES_ERROR;
++      buff += MMCSD_BLOCK_SIZE;
++      count--;
++    }
++    if (mmcStopSequentialRead(&FATFS_HAL_DEVICE))
++        return RES_ERROR;
++    return RES_OK;
++#else
++  case SDC:
++    if (blkGetDriverState(&FATFS_HAL_DEVICE) != BLK_READY)
++      return RES_NOTRDY;
++    if (sd_dma_safe(buff, count)) {
++      if (sdcRead(&FATFS_HAL_DEVICE, sector, buff, count))
++        return RES_ERROR;
++      return RES_OK;
++    }
++    while (count > 0) {
++      UINT n = count > SD_BOUNCE_SECTORS ? SD_BOUNCE_SECTORS : count;
++      if (sdcRead(&FATFS_HAL_DEVICE, sector, sd_bounce, n))
++        return RES_ERROR;
++      memcpy(buff, sd_bounce, n * MMCSD_BLOCK_SIZE);
++      buff += n * MMCSD_BLOCK_SIZE;
++      sector += n;
++      count -= n;
++    }
++    return RES_OK;
++#endif
++  }
++  return RES_PARERR;
++}
++
++
++
++/*-----------------------------------------------------------------------*/
++/* Write Sector(s)                                                       */
++
++#if !FF_FS_READONLY
++DRESULT disk_write (
++    BYTE pdrv,        /* Physical drive number (0..) */
++    const BYTE *buff, /* Data to be written */
++    DWORD sector,     /* Sector address (LBA) */
++    UINT count        /* Number of sectors to write (1..255) */
++)
++{
++  switch (pdrv) {
++#if HAL_USE_MMC_SPI
++  case MMC:
++    if (blkGetDriverState(&FATFS_HAL_DEVICE) != BLK_READY)
++        return RES_NOTRDY;
++    if (mmcIsWriteProtected(&FATFS_HAL_DEVICE))
++        return RES_WRPRT;
++    if (mmcStartSequentialWrite(&FATFS_HAL_DEVICE, sector))
++        return RES_ERROR;
++    while (count > 0) {
++        if (mmcSequentialWrite(&FATFS_HAL_DEVICE, buff))
++            return RES_ERROR;
++        buff += MMCSD_BLOCK_SIZE;
++        count--;
++    }
++    if (mmcStopSequentialWrite(&FATFS_HAL_DEVICE))
++        return RES_ERROR;
++    return RES_OK;
++#else
++  case SDC:
++    if (blkGetDriverState(&FATFS_HAL_DEVICE) != BLK_READY)
++      return RES_NOTRDY;
++    if (sd_dma_safe(buff, count)) {
++      if (sdcWrite(&FATFS_HAL_DEVICE, sector, buff, count))
++        return RES_ERROR;
++    } else {
++      while (count > 0) {
++        UINT n = count > SD_BOUNCE_SECTORS ? SD_BOUNCE_SECTORS : count;
++        memcpy(sd_bounce, buff, n * MMCSD_BLOCK_SIZE);
++        if (sdcWrite(&FATFS_HAL_DEVICE, sector, sd_bounce, n))
++          return RES_ERROR;
++        buff += n * MMCSD_BLOCK_SIZE;
++        sector += n;
++        count -= n;
++      }
++    }
++    return RES_OK;
++#endif
++  }
++  return RES_PARERR;
++}
++#endif /* _FS_READONLY */
++
++
++
++/*-----------------------------------------------------------------------*/
++/* Miscellaneous Functions                                               */
++
++DRESULT disk_ioctl (
++    BYTE pdrv,        /* Physical drive number (0..) */
++    BYTE cmd,         /* Control code */
++    void *buff        /* Buffer to send/receive control data */
++)
++{
++  (void)buff;
++
++  switch (pdrv) {
++#if HAL_USE_MMC_SPI
++  case MMC:
++    switch (cmd) {
++    case CTRL_SYNC:
++        return RES_OK;
++#if FF_MAX_SS > FF_MIN_SS
++    case GET_SECTOR_SIZE:
++        *((WORD *)buff) = MMCSD_BLOCK_SIZE;
++        return RES_OK;
++#endif
++#if FF_USE_TRIM
++    case CTRL_TRIM:
++        mmcErase(&FATFS_HAL_DEVICE, *((DWORD *)buff), *((DWORD *)buff + 1));
++        return RES_OK;
++#endif
++    default:
++        return RES_PARERR;
++    }
++#else
++  case SDC:
++    switch (cmd) {
++    case CTRL_SYNC:
++        return RES_OK;
++    case GET_SECTOR_COUNT:
++        *((DWORD *)buff) = mmcsdGetCardCapacity(&FATFS_HAL_DEVICE);
++        return RES_OK;
++#if FF_MAX_SS > FF_MIN_SS
++    case GET_SECTOR_SIZE:
++        *((WORD *)buff) = MMCSD_BLOCK_SIZE;
++        return RES_OK;
++#endif
++    case GET_BLOCK_SIZE:
++        *((DWORD *)buff) = 256; /* 512b blocks in one erase block */
++        return RES_OK;
++#if FF_USE_TRIM
++    case CTRL_TRIM:
++        sdcErase(&FATFS_HAL_DEVICE, *((DWORD *)buff), *((DWORD *)buff + 1));
++        return RES_OK;
++#endif
++    default:
++        return RES_PARERR;
++    }
++#endif
++  }
++  return RES_PARERR;
++}
++
++DWORD get_fattime(void) {
++#if HAL_USE_RTC
++    RTCDateTime timespec;
++
++    rtcGetTime(&RTCD1, &timespec);
++    return rtcConvertDateTimeToFAT(&timespec);
++#else
++    return ((uint32_t)0 | (1 << 16)) | (1 << 21); /* wrong but valid time */
++#endif
++}
+--- a/firmware/pconnection.c
++++ b/firmware/pconnection.c
+@@ -226,13 +226,23 @@
+     return m;
+ }
+ 
+-static FRESULT scan_files(char *path) {
++// Akso fix: the path being listed is at the start of fbuff and the message at
++// byte 64 of the same buffer: a folder path longer than 64 characters was
++// overwritten, and past about 76 the copy never ended and overwrote memory.
++// The message now starts at byte 1024, paths are limited to SCAN_PATH_MAX
++// characters, and the recursion (on a 1.5 KB thread stack, with FatFs's name
++// buffers on it) to SCAN_DEPTH_MAX levels of folders.
++#define SCAN_MSG_OFFSET 1024
++#define SCAN_PATH_MAX 600
++#define SCAN_DEPTH_MAX 4
++
++static FRESULT scan_files1(char *path, int depth) {
+   FRESULT res;
+   DIR dir;
+   UINT i;
+   static FILINFO fno;
+ 
+-  char *msg = &((char*)fbuff)[64];
++  char *msg = &((char*)fbuff)[SCAN_MSG_OFFSET];
+ 
+   res = f_opendir(&dir, path);
+   if (res == FR_OK) {
+@@ -253,6 +263,8 @@
+         continue;
+       if (fno.fattrib & AM_DIR) {
+         i = strlen(path);
++        if ((depth >= SCAN_DEPTH_MAX) || (i + 1 + strlen(fno.fname) > SCAN_PATH_MAX))
++          continue;
+         path[i] = '/';
+         strcpy(&path[i+1], fno.fname);
+ 
+@@ -268,10 +280,12 @@
+         msg[13+l] = 0;
+         BulkUsbTransmitPacket((const unsigned char* )msg, l+14);
+ 
+-        res = scan_files(path);
++        res = scan_files1(path, depth + 1);
+         if (res != FR_OK) break;
+         path[i] = 0;
+       } else {
++        if (strlen(path) + 1 + strlen(fn) > SCAN_PATH_MAX)
++          continue;
+         msg[0] = 'A';
+         msg[1] = 'x';
+         msg[2] = 'o';
+@@ -290,6 +304,10 @@
+ 	  report_fatfs_error(res,0);
+   }
+   return res;
++}
++
++static FRESULT scan_files(char *path) {
++  return scan_files1(path, 0);
+ }
+ 
+ static void bulk_tx_dirlist(void) {
+@@ -321,7 +339,7 @@
+   fbuff[1] = 0;
+   scan_files((char *)&fbuff[0]);
+ 
+-  char *msg = &((char*)fbuff)[64];
++  char *msg = &((char*)fbuff)[SCAN_MSG_OFFSET];
+   msg[0] = 'A';
+   msg[1] = 'x';
+   msg[2] = 'o';
+@@ -476,7 +494,7 @@
+ 	return r;
+ }
+ 
+-static THD_WORKING_AREA(waBulkWriter, 1536);
++static THD_WORKING_AREA(waBulkWriter, 3072); // Akso fix: was 1536, too small for the recursive file listing
+ static THD_FUNCTION(BulkWriter, arg) {
+ 
+ 	(void) arg;
+--- a/firmware/sdcard.c
++++ b/firmware/sdcard.c
+@@ -217,7 +217,8 @@
+ 	FRESULT err;
+ 	uint32_t bytes_read;
+ 
+-	err = f_read(FileObject, patch_header, sizeof(fbuff), (UINT*) &bytes_read);
++	// Akso fix: read only the header (sizeof(fbuff) = 2048 bytes overflowed the 80-byte patch_header)
++	err = f_read(FileObject, patch_header, sizeof(patch_header), (UINT*) &bytes_read);
+ 
+ 	if (err != FR_OK) {
+ 		report_fatfs_error(err, "loader");
+@@ -228,8 +229,8 @@
+ 
+ 	// TODO: check signature...
+ 
+-	// support only up to 10 segments...
+-	if (pre->nsegments > 10)
++	// Akso fix: patch_header holds MAX_SEGMENTS segments, not 10
++	if (pre->nsegments > MAX_SEGMENTS)
+ 		return -4;
+ 	if (!pre->nsegments)
+ 		return -5; // zero segments?
+@@ -267,23 +268,22 @@
+ 			chSysHalt("LDRADDR");
+ #endif
+ 
+-		f_lseek(FileObject, segment_src);
++		err = f_lseek(FileObject, segment_src);
+ 		if (err != FR_OK) {
+ 			report_fatfs_error(err, "fseek");
+ 			return -1;
+ 		}
+ 
+         err = f_read(FileObject, segment_dest_addr, segment_length, (UINT*) &bytes_read);
+-        if(err != FR_OK) {
+-            chSysHalt("LDRFILE");
+-        }
+ 
+ 		if (err != FR_OK) {
+ 			report_fatfs_error(err, "f_read");
+ 			return -1;
+ 		}
+-		/* if (bytes_read != segment_length) */
+-		/* 	chSysHalt("LDRFILE"); */
++		if (bytes_read != segment_length) {
++			report_fatfs_error(FR_INT_ERR, "short read");
++			return -1;
++		}
+ 		segment++;
+ 	}
+ #if BOARD_AKSO

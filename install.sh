@@ -9,6 +9,9 @@
 #   ./install.sh --libs       libraries only (fixes + aksofix objects)
 #   ./install.sh --jre        replaces the bundled Java 11 with Temurin 21 (x86_64, Metal rendering)
 #   ./install.sh --jre-restore puts the original Java 11 back
+#   ./install.sh --firmware   installs the firmware with the SD card fixes in the app
+#                             (then flash it from Akso: it offers the update on connect)
+#   ./install.sh --firmware-restore puts the original firmware back in the app
 #   ./install.sh --uninstall  removes akso-fix.jar, restores Java and reverts the library changes
 #
 # Variables: AKSO_APP (default /Applications/Akso.app), AKSO_LIB (default ~/Library/Akso)
@@ -157,6 +160,36 @@ restore_jre() {
   echo "  original Java 11 restored"
 }
 
+# Firmware with the SD card fixes (firmware-fix/, see README). The app's files
+# that change are saved once in firmware/akso-fix-orig/.
+FW_SRC="sdcard.c pconnection.c Makefile cfg/mcuconf.h"
+FW_BUILD="axoloti.bin axoloti.elf axoloti.map"
+
+install_firmware() {
+  local fw="$RES/firmware" orig="$RES/firmware/akso-fix-orig"
+  [ -f "$HERE/firmware-fix/build/axoloti.bin" ] || die "firmware-fix/build/axoloti.bin missing: run firmware-fix/build.sh"
+  if [ ! -d "$orig" ]; then
+    mkdir -p "$orig/cfg" "$orig/build"
+    for f in $FW_SRC; do cp "$fw/$f" "$orig/$f"; done
+    for f in $FW_BUILD; do cp "$fw/build/$f" "$orig/build/$f"; done
+  fi
+  for f in $FW_SRC fatfs_diskio_akso.c; do cp "$HERE/firmware-fix/src/$f" "$fw/$f"; done
+  for f in $FW_BUILD; do cp "$HERE/firmware-fix/build/$f" "$fw/build/$f"; done
+  echo "  firmware with SD fixes installed in the app (original kept in firmware/akso-fix-orig)"
+  echo "  next: connect the board in Akso and accept the firmware update"
+}
+
+restore_firmware() {
+  local fw="$RES/firmware" orig="$RES/firmware/akso-fix-orig"
+  [ -d "$orig" ] || { echo "  original firmware already in place"; return; }
+  for f in $FW_SRC; do cp "$orig/$f" "$fw/$f"; done
+  for f in $FW_BUILD; do cp "$orig/build/$f" "$fw/build/$f"; done
+  rm -f "$fw/fatfs_diskio_akso.c"
+  rm -rf "$orig"
+  echo "  original firmware restored in the app"
+  echo "  next: connect the board in Akso and accept the firmware update to flash it back"
+}
+
 uninstall() {
   if [ -f "$RES/config.json.orig" ]; then
     mv "$RES/config.json.orig" "$RES/config.json"
@@ -164,6 +197,7 @@ uninstall() {
     sed -i '' '/"akso-fix.jar",/d' "$RES/config.json"
   fi
   rm -rf "$RES/akso-fix.jar" "$RES/akso-fix-src" "$RES/akso-fix-src.java"
+  restore_firmware
   restore_jre
   echo "  application restored"
   for r in akso-factory akso-community; do
@@ -184,7 +218,9 @@ case "$MODE" in
   --libs)      install_libs ;;
   --jre)         install_jre ;;
   --jre-restore) restore_jre ;;
+  --firmware)  install_firmware ;;
+  --firmware-restore) restore_firmware ;;
   --uninstall) uninstall ;;
-  *)           sed -n '2,16p' "$0"; exit 1 ;;
+  *)           sed -n '2,17p' "$0"; exit 1 ;;
 esac
 say "Done."

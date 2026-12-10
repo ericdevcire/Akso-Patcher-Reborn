@@ -9,6 +9,7 @@ Licensed under the **GNU General Public License, version 3 or later**, the licen
 Files covered: everything in this repository except `libraries/akso-community/` and `libraries/akso-community.patch`, that is:
 
 - the Java fix (`app-fix/`), derived from the Akso Patcher;
+- the firmware fix (`firmware-fix/`), derived from the Akso firmware (Axoloti © Johannes Taelman, Akso © Zrna Research); `fatfs_diskio_akso.c` is ChibiOS's FatFs disk I/O binding, based on the FatFs skeleton © ChaN (FatFs licence, GPL-compatible), with the Akso changes;
 - the whole factory library (`libraries/akso-factory/`, `libraries/akso-factory.patch`), from the original Axoloti;
 - the `aksofix` objects (`objets/`), the test patches (`patchs/`), the tools (`outils/`), `install.sh`;
 - the documentation (`README.md`, `LICENSE.md`, `libraries/akso-community-AUTHORS.md`; the names in that list belong to their owners).

@@ -103,6 +103,8 @@ Quit Akso before running the script. It does four things:
 | `./install.sh --libs` | Installs only the library fixes and the `aksofix` objects. |
 | `./install.sh --jre` | Replaces the bundled Java 11 with Temurin 21 (see fix 12). |
 | `./install.sh --jre-restore` | Puts the original Java 11 back. |
+| `./install.sh --firmware` | Puts the firmware with the SD card fixes in the app (see fix 16); Akso then offers to flash it. Not part of the default install. |
+| `./install.sh --firmware-restore` | Puts the original firmware back in the app; flash it again from Akso. |
 | `./install.sh --uninstall` | Removes everything: restores `config.json` and the original Java, deletes the jar, reverts the library patches and removes the `aksofix` objects. |
 
 The script can be run again safely: it detects fixes already applied. Default paths can be changed with the `AKSO_APP` and `AKSO_LIB` environment variables.
@@ -140,6 +142,11 @@ COPYING                    GNU GPL v3, full text
 dist/                      Release files, not in git (see .gitignore)
 LICENSE.md                 licence terms, by folder
 install.sh                 install / uninstall
+firmware-fix/
+  src/                     modified firmware sources (SD card fixes, fix 16)
+  firmware.patch           the same changes, as a diff against the app's firmware
+  build.sh                 rebuilds the firmware with the app's sources and GCC 8
+  build/axoloti.bin, .elf  the built firmware (installed by ./install.sh --firmware)
 app-fix/
   src/axoloti/…            sources of the Java fix (19 classes)
   akso-fix.jar             compiled classes (Java 8, loaded before Axoloti.jar)
@@ -282,7 +289,13 @@ On the test board (status on 10 December 2026), **writing to the SD card works, 
 
 The SD card used (SDHC 32 GB, FAT32) was checked on the Mac: the files written by Akso are intact and their headers are correct (3 segments, addresses 0x24000000 and 0x24060000). The hang therefore happens when the firmware reads. Akso's own bank window also shows "Not (fully) implemented yet!". Still to try: another, smaller SD card formatted with *SD Card Formatter*, then a firmware fix. Test files are in `patchs/banque_test/`.
 
-**Note:** an SD card holding `start.bin` makes the board hang at boot as long as this problem lasts. Delete `start.bin` from the card, or boot without the card.
+**Fix:** firmware fix 16 ([SD card reads crash the board](#16-sd-card-reads-crash-the-board--firmware-optional-installsh---firmware)), not yet tested on the board.
+
+**Note:** with the original firmware, an SD card holding `start.bin` makes the board hang at boot. Delete or rename `start.bin` (for example `start.bin.off`), or boot without the card.
+
+Confirmed on 10 December 2026: with `start.bin` renamed, the same card boots and the board answers Akso, although it also holds folders and files copied from the Mac (`IR/`, `NAM/`, long names, macOS hidden files `._*`, `.Spotlight-V100`, `.Trashes`, `.fseventsd`). Mounting the card and reading its free space at boot work; the hang comes from reading `start.bin`. Files added from the Mac are harmless at boot.
+
+A separate firmware bug was found while reading the file listing code (`scan_files` in `firmware/pconnection.c`, used by *File manager > Refresh*): the folder path being listed has only 64 bytes before the message sent to Akso, in the same buffer. A folder path longer than about 64 characters is corrupted, and past about 76 characters the copy never ends and overwrites memory. Keep folder paths on the card under 60 characters until the firmware is fixed.
 
 #### Testing without a MIDI controller
 
@@ -515,6 +528,22 @@ With whole-patch presets (see [What's new](#whole-patch-presets-preset-menu)), t
 ### 15. Library status flooding the log — `akso-fix.jar`
 
 At startup Akso checks its libraries with git and wrote one log line per locally changed file (`modified: …`, `uncommited: …`). With the library fixes, that is several hundred lines in the main window. `axoloti.objectlibrary.AxoGitLibrary` is replaced: it now writes a single line per library, for example `community: 176 files changed locally (Akso fixes or your own edits)`. The per-file detail is still logged at `FINE` level.
+
+### 16. SD card reads crash the board — firmware (optional, `./install.sh --firmware`)
+
+**Symptom.** Loading a patch from the SD card crashes the board: a startup patch `/start.bin` makes it hang at boot (it is seen over USB but does not answer Akso), and a patch change by Program Change (`pgm patch`) drops the USB connection. Writing to the card works. See [SD card reading](#sd-card-reading).
+
+**Cause.** The SD card controller of the STM32H7 (SDMMC1) copies data with its own DMA, directly to memory, behind the processor's data cache; ChibiOS's driver does no cache maintenance. The loader reads the patch into cached memory (0x24000000) that it has just filled with a test pattern through the cache, then writes the cache back: the stale cache lines overwrite the patch just read, and the board runs garbage. The same DMA cannot reach the DTCM, where patch objects keep their variables, so a patch object reading the card into its own buffer could not work either. The read timeout was set to infinite, which turned errors into hangs.
+
+**Fix** (firmware, `firmware-fix/`):
+- `fatfs_diskio_akso.c` replaces ChibiOS's `fatfs_diskio.c`: every read or write whose buffer is not in the non-cacheable SD memory (0x2407e000–0x24080000) goes through a 2 KB bounce buffer there, copied by the processor. This covers the patch loader, the patch bank index and patch objects that read or write the card;
+- `sdcard.c`: the patch header read wrote 2,048 bytes into an 80-byte buffer; at most 3 segments are accepted (the size of that buffer); a read error returns an error instead of halting the board, and the `f_lseek` result is now checked;
+- `pconnection.c` (file listing, *File manager > Refresh*): the folder path being listed had 64 bytes before the message to Akso in the same buffer, and a longer path overwrote memory; the message now starts at byte 1,024, paths are limited to 600 characters and folders to 4 levels, and the listing thread's stack goes from 1.5 to 3 KB;
+- `cfg/mcuconf.h`: finite SD read and write timeouts.
+
+**Install and flash.** Quit Akso, run `./install.sh --firmware`, open Akso and connect the board: Akso sees that the firmware differs and offers the update (*Board > Firmware > Flash* does the same). The original firmware is kept in the app (`firmware/akso-fix-orig/`); `./install.sh --firmware-restore` puts it back, then flash again. If flashing fails, the board can still be flashed over DFU (*Flash (Rescue)*, needs ST's STM32CubeProgrammer; hold switch 1 while powering on).
+
+**Checked**: the original firmware rebuilds from the app's sources with the bundled GCC 8 (same size, one CMSIS math function scheduled differently); the fixed firmware builds without new warnings, and patches compile and link against it. **Not yet tested on the board.**
 
 ## Tests
 
