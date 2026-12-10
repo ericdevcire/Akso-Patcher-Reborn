@@ -1,7 +1,7 @@
 <objdefs appVersion="1.0.12">
    <obj.normal id="amp" uuid="9773c594-2f8c-474e-88d2-2a0fb133730c">
       <sDescription>Neural Amp Modeler A2 amp, with the options of the NAM / Gateway plugin: input gain, noise gate, 3-band tone stack, output gain, output mode, input calibration. For the cab IR, follow it with nam/cab.
-The model is embedded in the patch when it is compiled: convert it with outils/nam2akso.py (it goes to ~/Library/Akso/nam/), then pick the .h file with the model attribute.
+The model is embedded in the patch when it is compiled: convert it with tools/nam2akso.py (it goes to ~/Library/Akso/nam/), then pick the .h file with the model attribute.
 Only A2-Lite runs on Akso (about 41 % of the CPU); A2 containers use their Lite submodel.
 threshold: 0..64 = -100..0 dB (default -80 dB). bass, middle, treble: 0..64 = 0..10 (default 5).
 mode: 0 normalized (-18 dB loudness), 1 raw, 2 calibrated. callevel: dBu of the Akso input at full scale (Gateway default: 12).

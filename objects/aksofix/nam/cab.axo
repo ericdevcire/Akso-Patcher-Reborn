@@ -1,7 +1,7 @@
 <objdefs appVersion="1.0.12">
    <obj.normal id="cab" uuid="3ae6bcb3-d9fd-4c18-9f3a-dc14ab5a68b3">
       <sDescription>Cab IR loader: convolves the signal with an impulse response (speaker cabinet), as the IR section of the NAM / Gateway plugin. Place it after nam/amp, or after any other amp or distortion.
-The IR is embedded in the patch when it is compiled: convert the .wav with outils/nam2akso.py (it goes to ~/Library/Akso/nam/, resampled to 48 kHz, with the plugin's -18 dB), then pick the .h file with the ir attribute.
+The IR is embedded in the patch when it is compiled: convert the .wav with tools/nam2akso.py (it goes to ~/Library/Akso/nam/, resampled to 48 kHz, with the plugin's -18 dB), then pick the .h file with the ir attribute.
 taps: maximum IR length kept (CPU about 12 % for 1024, 25 % for 2048; longer IRs are cut). bypass: signal passes unchanged.
 Credits: IR handling (resampling, -18 dB gain law) as the Neural Amp Modeler plugin by Steven Atkinson (MIT).</sDescription>
       <author>Steven Atkinson (NAM), Akso fix</author>

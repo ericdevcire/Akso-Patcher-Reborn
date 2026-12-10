@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Prepares an Akso patch bank driven by MIDI Program Change.
 
-    python3 -I outils/banque.py my_bank.axb patch1.axp patch2.axp ...
-    python3 -I outils/banque.py my_bank.axb patch1.axp ... --add --channel 1 --bank cc0
+    python3 -I tools/bank.py my_bank.axb patch1.axp patch2.axp ...
+    python3 -I tools/bank.py my_bank.axb patch1.axp ... --add --channel 1 --bank cc0
 
 - Writes my_bank.axb: one line per patch, paths relative to the .axb file.
   Program Change 0 = 1st patch, PC 1 = 2nd patch, etc. (with Bank Select: bank*128 + PC).

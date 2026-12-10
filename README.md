@@ -23,7 +23,7 @@ These fixes are offered with gratitude to all of them. They are unofficial: neit
 - **New features**: whole-patch presets with a *Preset* menu (list, favourites, rename, duplicate, delete…), and MIDI objects to change preset or patch with Program Change or CC.
 - **Neural Amp Modeler**: two objects with the options of the NAM plugin: `nam/amp`, a guitar amp that runs NAM A2-Lite models, and `nam/cab`, a cab IR loader.
 
-> **macOS only, for now.** The install script, the fixed app, the tools (`outils/`) and the firmware build all target the macOS version of Akso. Windows and Linux are not supported yet: the library fixes and the `aksofix` objects should work there if copied by hand, but nothing was tested.
+> **macOS only, for now.** The install script, the fixed app, the tools (`tools/`) and the firmware build all target the macOS version of Akso. Windows and Linux are not supported yet: the library fixes and the `aksofix` objects should work there if copied by hand, but nothing was tested.
 
 Tested on macOS 26 (Apple Silicon, Akso running under Rosetta) with an Akso board on firmware 3.0.1.0.
 
@@ -50,7 +50,7 @@ As shipped, several of them did not compile together or crashed the board. This 
 - Elements runs without an SD card instead of reading address 0 ([fix 4](#4-elements-without-an-sd-card--board-crash));
 - Braids now works inside subpatches, so it can be used in polyphonic voices ([fix 10](#10-includes-missing-in-subpatches--akso-fixjar)).
 
-Every module was then checked on the board, with its DSP load measured: see the test patches `1_braids.axp`, `4_elements_seul.axp`, `5_clouds.axp`, `6_rings.axp`, `7_warps_streams.axp` and `8_sss_fx.axp` ([Test patches](#test-patches-patchs)).
+Every module was then checked on the board, with its DSP load measured: see the test patches `1_braids.axp`, `4_elements_alone.axp`, `5_clouds.axp`, `6_rings.axp`, `7_warps_streams.axp` and `8_sss_fx.axp` ([Test patches](#test-patches-patches)).
 
 ### Factory and community patches of the original Axoloti
 
@@ -162,11 +162,12 @@ libraries/
   akso-community-AUTHORS.md  contributors of the community library, by folder
   akso-factory/…           the whole factory library (797 files), fixes included
   akso-community/…         the whole community library (4,044 files), fixes included
-objets/aksofix/            new MIDI objects: pgm patch, pgm preset, help patch
-objets/aksofix/nam/        NAM objects: amp (nam_amp.h, tone-3000 engine in t3k/), cab IR loader (nam_cab.h)
-objets/nam/                example NAM model, converted (installed in ~/Library/Akso/nam)
-patchs/                    test patches (see Tests)
-outils/                    test, analysis and MIDI tools
+objects/aksofix/           new MIDI objects: pgm patch, pgm preset, help patch
+objects/aksofix/nam/       NAM objects: amp (nam_amp.h, tone-3000 engine in t3k/), cab IR loader (nam_cab.h)
+objects/nam/               example NAM model, converted (installed in ~/Library/Akso/nam)
+patches/                   test patches (see Tests)
+patches/bank_test/         SD bank and preset test patches
+tools/                     test, analysis, MIDI and NAM conversion tools
 ```
 
 **Both libraries are complete.** `libraries/akso-factory/` and `libraries/akso-community/` hold the whole libraries, at the revisions below with the fixes applied (checked: each copy is exactly the upstream revision plus its `.patch`). They keep the Axoloti and Akso heritage available even if Zrna Research's repositories disappear.
@@ -221,7 +222,7 @@ A patch made with the old system opens with its presets named "Preset 1", "Prese
 - A `.axp` containing `<presetbank>` no longer opens in an Akso without this fix.
 - Every preset holds every control: the table takes *presets × controls × 8* bytes of memory. A warning is shown above 40 KB.
 
-**Checked**: automated test without a board (24 checks: add, rename, favourite, duplicate, move, delete, recall, undo, save and reload, generated code), and on the board with `patchs/banque_test/presets_test.axp` (recall from the menu and with ◀ ▶ in *Live*, Program Change, add in *Live*, undo, rename, favourite, duplicate, delete).
+**Checked**: automated test without a board (24 checks: add, rename, favourite, duplicate, move, delete, recall, undo, save and reload, generated code), and on the board with `patches/bank_test/presets_test.axp` (recall from the menu and with ◀ ▶ in *Live*, Program Change, add in *Live*, undo, rename, favourite, duplicate, delete).
 
 ### Changing preset or patch by MIDI
 
@@ -247,7 +248,7 @@ If `pgm patch` and `pgm preset` both listen to PCs on the same channel, one PC c
 
 A preset changes the controls at once, which can click on a volume or a filter frequency; Akso's `math/smooth` object softens these jumps.
 
-Checked on the board with `patchs/11_pgm_presets.axp` (Program Change) and `patchs/12_pgm_presets_cc.axp` (CC 20):
+Checked on the board with `patches/11_pgm_presets.axp` (Program Change) and `patches/12_pgm_presets_cc.axp` (CC 20):
 
 - PC 1 and PC 2 on channel 2 apply presets 2 and 3, and the editor follows;
 - a PC on channel 3 is ignored, as is a PC in CC mode;
@@ -270,11 +271,11 @@ A **Program Change** loads the patch with that number from the **patch bank on t
 
 **Every patch of the bank must contain this object, at the top level.** The running patch is the one listening to Program Changes: a patch without it no longer reacts.
 
-Preparing a bank with `outils/banque.py`:
+Preparing a bank with `tools/bank.py`:
 
 ```bash
-python3 -I outils/banque.py my_bank.axb synth.axp bass.axp fx.axp             # checks
-python3 -I outils/banque.py my_bank.axb synth.axp bass.axp fx.axp --add        # adds pgm patch where missing
+python3 -I tools/bank.py my_bank.axb synth.axp bass.axp fx.axp             # checks
+python3 -I tools/bank.py my_bank.axb synth.axp bass.axp fx.axp --add        # adds pgm patch where missing
 ```
 
 The script writes the `.axb` index, lists "PC n -> file" and warns about patches without `pgm patch`. `--add` first saves each modified patch as `.axp.before-pgm`. `--channel 1..16|patch|omni` and `--bank none|cc0|cc32` set the added object (the older French options `--ajouter` and `--canal` still work). Patches must have different names: on the SD card only the name counts. Then, in Akso:
@@ -295,16 +296,16 @@ Files added from the Mac (folders, long names, macOS hidden files `._*`, `.Spotl
 
 **With the original firmware**, writing to the card works, but loading a patch from it crashes the board: a Program Change drops the USB connection, and a card holding `start.bin` makes the board hang at boot (seen over USB, but it does not answer Akso). Delete or rename `start.bin`, or boot without the card. Listing a folder whose path is longer than about 64 characters also corrupts memory.
 
-**After any firmware change, send the card's patches again** (*Upload to SD Card as startup*, *Upload Patch Bank*): a patch compiled for another firmware crashes the board, which restarts in a loop if that patch is `start.bin`. Test files are in `patchs/banque_test/`.
+**After any firmware change, send the card's patches again** (*Upload to SD Card as startup*, *Upload Patch Bank*): a patch compiled for another firmware crashes the board, which restarts in a loop if that patch is `start.bin`. Test files are in `patches/bank_test/`.
 
 #### Testing without a MIDI controller
 
-`outils/midi_envoi.swift` sends MIDI from the Mac:
+`tools/midi_send.swift` sends MIDI from the Mac:
 
 ```bash
-swift outils/midi_envoi.swift list             # list the Mac's MIDI outputs
-swift outils/midi_envoi.swift pc 1 2           # Program Change 2 on channel 1
-swift outils/midi_envoi.swift cc 2 20 1        # CC 20 = 1 on channel 2
+swift tools/midi_send.swift list             # list the Mac's MIDI outputs
+swift tools/midi_send.swift pc 1 2           # Program Change 2 on channel 1
+swift tools/midi_send.swift cc 2 20 1        # CC 20 = 1 on channel 2
 ```
 
 The output used is the first whose name contains "akso". To target another one: `MIDI_OUTPUT="name"`.
@@ -338,7 +339,7 @@ Attribute: `model` (the converted model). Displays: model loaded, gate threshold
 **Loading.** The model and the IR are **embedded in the patch when it is compiled**: no SD card is needed, and this works with the original firmware, whose SD reads crash the board (see [SD card reading](#sd-card-reading)). Convert them first:
 
 ```bash
-python3 -I outils/nam2akso.py "My amp.nam" "My cab.wav"
+python3 -I tools/nam2akso.py "My amp.nam" "My cab.wav"
 ```
 
 The headers go to `~/Library/Akso/nam/` (`My_amp.h`, `My_cab.h`). Set the `model` attribute of `nam/amp` and the `ir` attribute of `nam/cab` to these file names, then compile the patch. `./install.sh --libs` also installs the example model `A2_example.h` (from NeuralAmpModelerCore). A WAV IR may be 16, 24 or 32-bit or float, mono or stereo (first channel used), at any sample rate: like the plugin, it is resampled to 48 kHz and gets −18 dB, folded into its coefficients.
@@ -459,7 +460,7 @@ The other old names (`dac~`, `osc~`, `rand~`, `square`…) are found automatical
 - a control of that object is shown on the parent (*on parent*);
 - an inlet of that object is connected to another object.
 
-This was the case of `midi/ctrl/mpe.axh`. A minimal case is provided: `patchs/10_poly_param_minimal.axp`.
+This was the case of `midi/ctrl/mpe.axh`. A minimal case is provided: `patches/10_poly_param_minimal.axp`.
 
 **Cause.** A polymorphic object changes variant depending on what is connected to its inlets. Akso then creates a new object and copies the old one's values into it. When copying the *on parent* option, the new object adds its control to the subpatch (`ParameterInstance.setOnParent`). The old object is deleted, but its control is never removed from the subpatch.
 
@@ -468,7 +469,7 @@ This was the case of `midi/ctrl/mpe.axh`. A minimal case is provided: `patchs/10
 - `axoloti.object.ObjectController` is replaced in `akso-fix.jar`. For a subpatch object, `addParameter()` first removes any control already present under the same name (the old variant's).
 - As a safeguard, the subpatch code generation view also drops duplicate names.
 
-Checked on the board with `patchs/9_mpe_poly.axp`: a single `sub_osc_mix` knob, saved value kept, control sent live.
+Checked on the board with `patches/9_mpe_poly.axp`: a single `sub_osc_mix` knob, saved value kept, control sent live.
 
 ### 10. `#include`s missing in subpatches — `akso-fix.jar`
 
@@ -559,7 +560,7 @@ cd /Applications/Akso.app/Contents/MacOS && ./Akso -runTest /path/to/patch.axp
 
 Other modes: `-runAllTests`, `-runPatchTests`, `-runObjTests`. Do not run two Akso instances at the same time: they share the build folder `~/Library/Akso/build` and the USB connection.
 
-`outils/runtest.sh log_dir files…` compiles a list of patches and prints OK/FAIL and the memory used.
+`tools/runtest.sh log_dir files…` compiles a list of patches and prints OK/FAIL and the memory used.
 
 ### Preset test without a board
 
@@ -568,13 +569,13 @@ Other modes: `-runAllTests`, `-runPatchTests`, `-runObjTests`. Do not run two Ak
 ```bash
 R=/Applications/Akso.app/Contents/Resources; T=$(mktemp -d)
 javac --release 8 -nowarn -cp $R/akso-fix.jar:$R/Axoloti.jar -d $T app-fix/test/PresetTest.java
-cp patchs/11_pgm_presets.axp $T/p.axp
+cp patches/11_pgm_presets.axp $T/p.axp
 (cd $R && jre/bin/java -cp akso-fix.jar:Axoloti.jar:$T PresetTest $T/p.axp $T/out.axp | grep -E '^(OK|FAIL|ALL)')
 ```
 
 It prints `OK` or `FAIL` for each check, then `ALL OK` when everything passes.
 
-### Test patches (`patchs/`)
+### Test patches (`patches/`)
 
 DSP load measured on the board, with the fixes:
 
@@ -582,7 +583,7 @@ DSP load measured on the board, with the fixes:
 |---|---|---|
 | `1_braids.axp` | the 41 Braids oscillator models | 51 % |
 | `2_tables.axp` | 8, 16 and 32-bit tables (SRAM and SDRAM), write and read, `../table` subpatch | 6 % |
-| `4_elements_seul.axp` | Elements alone | 88 % |
+| `4_elements_alone.axp` | Elements alone | 88 % |
 | `5_clouds.axp` | Clouds and pitch shifter | 66 % |
 | `6_rings.axp` | Rings: resonator, chorus, reverb, ensemble | 32 % |
 | `7_warps_streams.axp` | Warps, vocoder, Streams | 44 % |
@@ -592,17 +593,17 @@ DSP load measured on the board, with the fixes:
 | `11_pgm_presets.axp` | `pgm patch` + `pgm preset` (Program Change), 3 presets | — |
 | `12_pgm_presets_cc.axp` | the same with `pgm preset` on CC 20 | — |
 | `13_nam_amp.axp` | `nam/amp` with the example A2 model, then `nam/cab` (no IR: set its `ir` attribute) | to measure |
-| `3_fx_sans_elements.axp` | all MI effects except Elements | > 100 % |
-| `akso_test_geant.axp` | everything at once | > 100 % |
+| `3_fx_without_elements.axp` | all MI effects except Elements | > 100 % |
+| `akso_test_giant.axp` | everything at once | > 100 % |
 
 The last two compile but **exceed the board's processing power**, and the board resets. They are only for testing compilation. To listen, use the per-family patches: the SLOT and BANK selectors switch between objects.
 
-`patchs/banque_test/` holds the SD bank test (`pcA.axp`, `pcB.axp`, `test_pc.axb`), the preset test patch `presets_test.axp` and `usine_min.axp`, a minimal patch without `aksofix` objects for SD startup tests.
+`patches/bank_test/` holds the SD bank test (`pcA.axp`, `pcB.axp`, `test_pc.axb`), the preset test patch `presets_test.axp` and `factory_min.axp`, a minimal patch without `aksofix` objects for SD startup tests.
 
-`outils/gen_giant.py` regenerates the large patches:
+`tools/gen_giant.py` regenerates the large patches:
 
 ```bash
-python3 -I outils/gen_giant.py out.axp brds,fx,tab
+python3 -I tools/gen_giant.py out.axp brds,fx,tab
 ```
 
 Sections: `brds`, `fx`, `tab`. Filters: `nolmnts`, `lmntsonly`, `only:prefix+prefix`.
@@ -610,13 +611,13 @@ Sections: `brds`, `fx`, `tab`. Filters: `nolmnts`, `lmntsonly`, `only:prefix+pre
 ### Whole-library scan
 
 ```bash
-python3 -I outils/gen_scan.py /tmp/scan 60           # batches of 60 objects per patch
-python3 -I outils/scan_driver.py /tmp/scan            # compiles, sets aside broken includes
-python3 -I outils/fix_noreturn.py /tmp/scan/results.tsv            # dry run
-python3 -I outils/fix_noreturn.py /tmp/scan/results.tsv --apply    # apply
+python3 -I tools/gen_scan.py /tmp/scan 60           # batches of 60 objects per patch
+python3 -I tools/scan_driver.py /tmp/scan            # compiles, sets aside broken includes
+python3 -I tools/fix_noreturn.py /tmp/scan/results.tsv            # dry run
+python3 -I tools/fix_noreturn.py /tmp/scan/results.tsv --apply    # apply
 ```
 
-`results.tsv` lists objects with a missing `return` (`NORETURN`) and those with an include that cannot be found (`BADINCLUDE`). `outils/objets_en_erreur.tsv` lists the 123 objects that still fail to compile, with their errors.
+`results.tsv` lists objects with a missing `return` (`NORETURN`) and those with an include that cannot be found (`BADINCLUDE`). `tools/failing_objects.tsv` lists the 123 objects that still fail to compile, with their errors.
 
 ## Known limitations
 
@@ -633,14 +634,13 @@ Other limitations:
   - 76 use Axoloti's old preset API (`ParameterExchange_t`, `KeyValuePair`, `NPEXCH`), absent from Akso;
   - a few use functions of a modified Axoloti firmware (`sdReadFilePingpong`, `MidiInMsgHandler`, `eeprom.h`) or STM32F4 registers (SPI, `RCC->APB1ENR`).
 - **Interface crash under Java 11**: see fix 12 (optional).
-- Some folder and file names of this repository are in French (`patchs/`, `outils/`, `objets/`, `banque.py`…).
 
 ## Contributing
 
 This project is vibe coded, so there is probably a lot to optimise: cleaner code, faster tools, better tests. It is open to everyone: feel free to participate to make it better or add new cool features.
 
 - **Report a problem**: open an issue with the patch (`.axp`), what you expected and the log of the Akso window.
-- **Fix or add something**: fork the repository and open a pull request. Java changes go in `app-fix/src/` (rebuild with `app-fix/build.sh`), library fixes in `libraries/` (keep the `.patch` files in step), new objects in `objets/`.
+- **Fix or add something**: fork the repository and open a pull request. Java changes go in `app-fix/src/` (rebuild with `app-fix/build.sh`), library fixes in `libraries/` (keep the `.patch` files in step), new objects in `objects/`.
 - **Test on your board**: reports of what works or not on other boards and SD cards are very welcome, especially about [SD card reading](#sd-card-reading).
 - **Ideas welcome**: Windows and Linux support (install script, app fix, firmware build), more test patches, translations of the help files…
 

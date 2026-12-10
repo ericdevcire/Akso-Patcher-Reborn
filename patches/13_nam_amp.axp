@@ -52,7 +52,7 @@
    <settings>
       <subpatchmode>no</subpatchmode>
    </settings>
-   <notes><![CDATA[Cab IR loader (aksofix/nam/cab) after the NAM amp. Set its ir attribute to a converted IR (none here: the signal passes unchanged).
+   <notes><![CDATA[Test patch: NAM A2 amp (example model) followed by the cab IR loader (no IR: set the ir attribute). Cab IR loader (aksofix/nam/cab) after the NAM amp. Set its ir attribute to a converted IR (none here: the signal passes unchanged).
 taps: maximum IR length (1024: about 12 % CPU, 2048: about 25 %). Displays: IR taps in use, CPU load of the object (permille).
-Convert models (.nam) and cab IRs (.wav) with outils/nam2akso.py; the headers go to ~/Library/Akso/nam/. Pick them by file name with the model attribute of nam/amp and the ir attribute of nam/cab, then recompile.]]></notes>
+Convert models (.nam) and cab IRs (.wav) with tools/nam2akso.py; the headers go to ~/Library/Akso/nam/. Pick them by file name with the model attribute of nam/amp and the ir attribute of nam/cab, then recompile.]]></notes>
 </patch-1.0>

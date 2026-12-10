@@ -21,6 +21,15 @@
          <file attributeName="model" file="A2_example.h"/>
       </attribs>
    </obj>
+   <obj type="aksofix/nam/cab" name="CAB" x="420" y="14">
+      <params>
+         <bool32.tgl name="bypass" value="0"/>
+      </params>
+      <attribs>
+         <file attributeName="ir" file=""/>
+         <combo attributeName="taps" selection="1024"/>
+      </attribs>
+   </obj>
    <obj type="audio/out stereo" name="OUT" x="640" y="14">
       <params></params>
       <attribs></attribs>
@@ -32,6 +41,10 @@
       </net>
       <net>
          <source obj="AMP" outlet="out"/>
+         <dest obj="CAB" inlet="in"/>
+      </net>
+      <net>
+         <source obj="CAB" outlet="out"/>
          <dest obj="OUT" inlet="left"/>
          <dest obj="OUT" inlet="right"/>
       </net>
@@ -39,8 +52,7 @@
    <settings>
       <subpatchmode>no</subpatchmode>
    </settings>
-   <notes><![CDATA[Neural Amp Modeler A2 amp (aksofix/nam/amp): guitar on the left input, amp on both outputs. Add aksofix/nam/cab after it for the cab IR.
-Settings as the NAM / Gateway plugin defaults: gate on at -80 dB (threshold 12.8), tone stack flat (32 = 5), output mode 0 = normalized.
-Displays: model loaded, gate threshold in dB, CPU load of the object (permille).
-Convert models (.nam) and cab IRs (.wav) with outils/nam2akso.py; the headers go to ~/Library/Akso/nam/. Pick them by file name with the model attribute of nam/amp and the ir attribute of nam/cab, then recompile.]]></notes>
+   <notes><![CDATA[Cab IR loader (aksofix/nam/cab) after the NAM amp. Set its ir attribute to a converted IR (none here: the signal passes unchanged).
+taps: maximum IR length (1024: about 12 % CPU, 2048: about 25 %). Displays: IR taps in use, CPU load of the object (permille).
+Convert models (.nam) and cab IRs (.wav) with tools/nam2akso.py; the headers go to ~/Library/Akso/nam/. Pick them by file name with the model attribute of nam/amp and the ir attribute of nam/cab, then recompile.]]></notes>
 </patch-1.0>

@@ -1,11 +1,11 @@
 // Sends a Program Change or a CC to the Akso board (or to another MIDI output of the Mac).
 //
-//   swift outils/midi_envoi.swift list
-//   swift outils/midi_envoi.swift pc <channel 1-16> <program 0-127>
-//   swift outils/midi_envoi.swift cc <channel 1-16> <number 0-127> <value 0-127>
+//   swift tools/midi_send.swift list
+//   swift tools/midi_send.swift pc <channel 1-16> <program 0-127>
+//   swift tools/midi_send.swift cc <channel 1-16> <number 0-127> <value 0-127>
 //
 // By default, the output used is the first whose name contains "akso".
-// To choose another one: MIDI_OUTPUT="name" swift outils/midi_envoi.swift ...
+// To choose another one: MIDI_OUTPUT="name" swift tools/midi_send.swift ...
 import CoreMIDI
 import Foundation
 
@@ -58,7 +58,7 @@ guard let (dest, dname) = outputs().first(where: { $0.1.lowercased().contains(fi
 
 var client = MIDIClientRef()
 var port = MIDIPortRef()
-MIDIClientCreate("midi_envoi" as CFString, nil, nil, &client)
+MIDIClientCreate("midi_send" as CFString, nil, nil, &client)
 MIDIOutputPortCreate(client, "output" as CFString, &port)
 
 var list = MIDIPacketList()

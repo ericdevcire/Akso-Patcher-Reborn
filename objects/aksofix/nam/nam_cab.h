@@ -1,5 +1,5 @@
 // Cab IR for Akso: direct FIR on 16-sample blocks, float32, 48 kHz.
-// The coefficients come from outils/nam2akso.py, which applies the gain law
+// The coefficients come from tools/nam2akso.py, which applies the gain law
 // of the NAM plugin (-18 dB, x 48000 / IR rate) as NeuralAmpModelerPlugin
 // (MIT License, Copyright (c) 2022-2023 Steven Atkinson).
 #ifndef NAM_CAB_H
