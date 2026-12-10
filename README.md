@@ -23,6 +23,8 @@ These fixes are offered with gratitude to all of them. They are unofficial: neit
 - **New features**: whole-patch presets with a *Preset* menu (list, favourites, rename, duplicate, delete…), and MIDI objects to change preset or patch with Program Change or CC.
 - **Neural Amp Modeler**: two objects with the options of the NAM plugin: `nam/amp`, a guitar amp that runs NAM A2-Lite models, and `nam/cab`, a cab IR loader.
 
+> **macOS only, for now.** The install script, the fixed app, the tools (`outils/`) and the firmware build all target the macOS version of Akso. Windows and Linux are not supported yet: the library fixes and the `aksofix` objects should work there if copied by hand, but nothing was tested.
+
 Tested on macOS 26 (Apple Silicon, Akso running under Rosetta) with an Akso board on firmware 3.0.1.0.
 
 ## Mutable Instruments and Axoloti patches on Akso
@@ -84,6 +86,8 @@ The remaining failures and their causes are listed in [Known limitations](#known
 - [Licence](#licence)
 
 ## Quick install
+
+macOS only (see [Overview](#overview)).
 
 ```bash
 git clone https://github.com/ericdevcire/Akso-Patcher-Reborn.git && cd Akso-Patcher-Reborn
@@ -622,6 +626,7 @@ With all fixes, the factory library compiles 179 of 182 files (`-runTest` on the
 
 Other limitations:
 
+- **macOS only for now**: Windows and Linux are not supported (install script, app, tools and firmware build are macOS only).
 - **Loading patches from the SD card** crashes the board with the original firmware; it needs the firmware fix 16 (see [SD card reading](#sd-card-reading)).
 - **Community patches**: about 1,100 of the 1,389 help and demo files compile (920 before fixes 10 and 11). Causes of the remaining failures:
   - about 230 patches use authors' private objects that were never published (`sebti`, `smoothgate8`, `dirac`, `yellow`, `mutelights`…);
@@ -637,7 +642,7 @@ This project is vibe coded, so there is probably a lot to optimise: cleaner code
 - **Report a problem**: open an issue with the patch (`.axp`), what you expected and the log of the Akso window.
 - **Fix or add something**: fork the repository and open a pull request. Java changes go in `app-fix/src/` (rebuild with `app-fix/build.sh`), library fixes in `libraries/` (keep the `.patch` files in step), new objects in `objets/`.
 - **Test on your board**: reports of what works or not on other boards and SD cards are very welcome, especially about [SD card reading](#sd-card-reading).
-- **Ideas welcome**: Windows and Linux builds, SD card reading in the firmware, more test patches, translations of the help files…
+- **Ideas welcome**: Windows and Linux support (install script, app fix, firmware build), more test patches, translations of the help files…
 
 Contributions are under GPL v3, like the rest of the project (see [Licence](#licence)).
 
