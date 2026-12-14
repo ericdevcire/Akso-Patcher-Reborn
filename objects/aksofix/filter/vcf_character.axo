@@ -1,0 +1,177 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="vcf_character" uuid="3a7c9e15b4d24f88a1e6c903f5d2b741e8a3c604">
+      <sDescription>Multimode character VCF (LP / BP / HP / Notch) with 4 analog-modeled characters: 0:Moog (24dB Ladder), 1:Korg MS-20 (12dB Screaming Sallen-Key), 2:Oberheim SEM (12dB Smooth SVF), 3:Acid 303 (18dB Diode Ladder). Includes 2x oversampling, input drive, keyboard tracking, bipolar mod attenuverter and resonance CV.</sDescription>
+      <author>Eric Avondo</author>
+      <license>GPL</license>
+      <inlets>
+         <frac32buffer name="in" description="audio input"/>
+         <frac32.bipolar name="pitch_cv" description="1V/oct keyboard tracking CV (scaled by keytrack)"/>
+         <frac32 name="mod_in" description="cutoff modulation CV (scaled by bipolar env_amt)"/>
+         <frac32 name="reso_cv" description="resonance modulation CV"/>
+      </inlets>
+      <outlets>
+         <frac32buffer name="out" description="filtered audio output"/>
+      </outlets>
+      <displays/>
+      <params>
+         <frac32.s.map.pitch name="pitch" description="cutoff frequency"/>
+         <frac32.u.map name="reso" description="resonance (up to self-oscillation)"/>
+         <frac32.u.map name="drive" description="input analog saturation / warmth"/>
+         <frac32.u.map name="keytrack" description="keyboard tracking amount for pitch_cv"/>
+         <frac32.s.map name="env_amt" description="bipolar modulation depth for mod_in"/>
+         <int32.hradio name="character" description="0:Moog 24dB  1:Korg MS-20  2:SEM SVF  3:Acid 18dB">
+            <MaxValue i="4"/>
+         </int32.hradio>
+         <int32.hradio name="mode" description="0:LP  1:BP  2:HP  3:Notch">
+            <MaxValue i="4"/>
+         </int32.hradio>
+      </params>
+      <attribs/>
+      <code.declaration><![CDATA[// 4-pole ladder / diode states + 2-pole SVF/Sallen-Key states
+float s1, s2, s3, s4;
+float ic1eq, ic2eq;
+float sk1, sk2;
+float prevIn;
+
+inline float fastTanh(float x) {
+  if (x > 3.0f) return 1.0f;
+  if (x < -3.0f) return -1.0f;
+  float x2 = x * x;
+  return x * (27.0f + x2) / (27.0f + 9.0f * x2);
+}
+
+inline float diodeClip(float x) {
+  // Asymmetric Korg/Acid diode soft clipper
+  float y = x + 0.12f * x * x;
+  return fastTanh(y);
+}
+
+inline float stepMoog(float in, float g, float reso, int mode) {
+  // 4-pole transistor ladder with bass compensation
+  float k = reso * 3.85f;
+  float comp = 0.45f * reso;
+  float fb = fastTanh(s4 - comp * in);
+  float u = fastTanh(in - k * fb);
+  s1 += g * (u - fastTanh(s1));
+  s2 += g * (fastTanh(s1) - fastTanh(s2));
+  s3 += g * (fastTanh(s2) - fastTanh(s3));
+  s4 += g * (fastTanh(s3) - fastTanh(s4));
+  if (mode == 0) return s4;                              // 24dB LP
+  if (mode == 1) return (s2 - s4) * 2.0f;                // BP
+  if (mode == 2) return in - s1 - (s1 - s2) * 0.5f;      // HP
+  return in - (s2 - s4) * 1.8f;                          // Notch
+}
+
+inline float stepKorg(float in, float g, float reso, int mode) {
+  // Aggressive Sallen-Key MS-20 topology with diode feedback
+  float k = reso * 1.92f;
+  float hpIn = (mode == 2) ? in : 0.0f;
+  float lpIn = (mode == 0 || mode == 3) ? in : 0.0f;
+  float bpIn = (mode == 1) ? in : 0.0f;
+
+  float fb = diodeClip((sk1 - sk2) * k);
+  float v1 = sk1 + g * (lpIn + bpIn + fb - sk1);
+  sk1 = v1;
+  float v2 = sk2 + g * (sk1 - sk2);
+  sk2 = v2;
+
+  if (mode == 0) return sk2;                             // LP
+  if (mode == 1) return (sk1 - sk2) * 1.8f;              // BP
+  if (mode == 2) return hpIn - sk1;                      // HP
+  return in - (sk1 - sk2) * 1.7f;                        // Notch
+}
+
+inline float stepSem(float in, float g, float reso, int mode) {
+  // Clean Oberheim SEM Cytomic ZDF State-Variable Filter
+  float k = 2.0f - reso * 1.92f;
+  if (k < 0.06f) k = 0.06f;
+  float a1 = 1.0f / (1.0f + g * (g + k));
+  float a2 = g * a1;
+  float a3 = g * a2;
+
+  float v3 = in - ic2eq;
+  float v1 = a1 * ic1eq + a2 * v3;
+  float v2 = ic2eq + a2 * ic1eq + a3 * v3;
+  ic1eq = fastTanh(2.0f * v1 - ic1eq);
+  ic2eq = fastTanh(2.0f * v2 - ic2eq);
+
+  float lp = v2;
+  float bp = v1;
+  float hp = in - k * v1 - v2;
+  if (mode == 0) return lp;
+  if (mode == 1) return bp;
+  if (mode == 2) return hp;
+  return lp + hp; // Notch
+}
+
+inline float stepAcid(float in, float g, float reso, int mode) {
+  // 18dB/oct squelchy diode-ladder character
+  float k = reso * 3.35f;
+  float fb = diodeClip(s3 * 1.15f);
+  float u = diodeClip(in * 1.2f - k * fb);
+  s1 += g * (u - s1);
+  s2 += g * (s1 - s2);
+  s3 += g * (s2 - s3);
+  if (mode == 0) return s3;                              // 18dB LP
+  if (mode == 1) return (s1 - s3) * 1.8f;                // Acid BP
+  if (mode == 2) return in - s1;                         // HP
+  return in - (s1 - s3) * 1.6f;                          // Notch
+}
+]]></code.declaration>
+      <code.init><![CDATA[s1 = s2 = s3 = s4 = 0.0f;
+ic1eq = ic2eq = 0.0f;
+sk1 = sk2 = 0.0f;
+prevIn = 0.0f;
+]]></code.init>
+      <code.krate><![CDATA[float kt = (float)param_keytrack * (1.0f / 134217728.0f);
+float envDepth = (float)param_env_amt * (1.0f / 134217728.0f);
+int32_t pitchTotal = param_pitch
+    + (int32_t)((float)inlet_pitch_cv * kt)
+    + (int32_t)((float)inlet_mod_in * envDepth);
+
+int32_t freqFixed;
+MTOFEXTENDED(pitchTotal, freqFixed);
+// Hz = freqFixed * (48000 / 2^32); 2x oversampled rate = 96000 Hz
+float fc = (float)freqFixed * (48000.0f / 4294967296.0f);
+if (fc < 18.0f) fc = 18.0f;
+if (fc > 19500.0f) fc = 19500.0f;
+float g = tanf(3.14159265f * fc * (1.0f / 96000.0f));
+if (g > 0.85f) g = 0.85f;
+
+float reso = (float)(param_reso + inlet_reso_cv) * (1.0f / 134217728.0f);
+if (reso < 0.0f) reso = 0.0f;
+if (reso > 0.99f) reso = 0.99f;
+
+float driveGain = 1.0f + (float)param_drive * (4.5f / 134217728.0f);
+int ch = param_character;
+int mode = param_mode;
+
+for (int s = 0; s < BUFSIZE; s++) {
+  float curIn = (float)inlet_in[s] * (1.0f / 134217728.0f);
+  float midIn = 0.5f * (prevIn + curIn);
+  prevIn = curIn;
+
+  float x0 = fastTanh(midIn * driveGain);
+  float x1 = fastTanh(curIn * driveGain);
+  float y = 0.0f;
+
+  if (ch == 0) {
+    stepMoog(x0, g, reso, mode);
+    y = stepMoog(x1, g, reso, mode);
+  } else if (ch == 1) {
+    stepKorg(x0, g, reso, mode);
+    y = stepKorg(x1, g, reso, mode);
+  } else if (ch == 2) {
+    stepSem(x0, g, reso, mode);
+    y = stepSem(x1, g, reso, mode);
+  } else {
+    stepAcid(x0, g, reso, mode);
+    y = stepAcid(x1, g, reso, mode);
+  }
+
+  y = fastTanh(y);
+  outlet_out[s] = (int32_t)(y * 134217727.0f);
+}
+]]></code.krate>
+   </obj.normal>
+</objdefs>

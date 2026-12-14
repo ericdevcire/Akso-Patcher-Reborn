@@ -20,6 +20,7 @@ import java.awt.geom.RoundRectangle2D;
 public class VSliderComponent extends ACtrlComponent {
 
     private double value;
+    private final double initialValue;
     private double max;
     private double min;
     private double tick;
@@ -36,6 +37,7 @@ public class VSliderComponent extends ACtrlComponent {
         this.max = max;
         this.min = min;
         this.value = value;
+        this.initialValue = Math.max(min, Math.min(max, value));
         this.tick = tick;
         setSize(DIM);
         setPreferredSize(DIM);
@@ -78,6 +80,12 @@ public class VSliderComponent extends ACtrlComponent {
         if (!e.isPopupTrigger() && isEnabled()) {
             grabFocus();
             if (e.getButton() == 1) {
+                if (e.getClickCount() == 2) {
+                    fireEventAdjustmentBegin();
+                    fireValue(initialValue);
+                    fireEventAdjustmentFinished();
+                    return;
+                }
                 fireEventAdjustmentBegin();
                 dragStartY = e.getYOnScreen();
                 dragStartValue = value;

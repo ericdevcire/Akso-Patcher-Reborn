@@ -1,0 +1,139 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="osc_morph" uuid="4e8b2c19d7a34f60b12e9a4c5f08d312a7e4b901">
+      <sDescription>Anti-aliased morphing audio oscillator: continuous morph between Sine, Triangle, Sawtooth, Square and Noise, with audio-rate FM (Linear PM / Exponential FM) and Ring / AM modulation inputs and controls.</sDescription>
+      <author>Eric Avondo</author>
+      <license>GPL</license>
+      <inlets>
+         <frac32.bipolar name="pitch" description="pitch CV"/>
+         <frac32 name="morph_cv" description="waveform morph CV"/>
+         <frac32buffer name="fm_in" description="audio-rate FM / PM input"/>
+         <frac32buffer name="ring_in" description="audio-rate Ring / AM modulator input"/>
+         <frac32buffer name="sync" description="hard sync input (rising zero-crossing)"/>
+      </inlets>
+      <outlets>
+         <frac32buffer.bipolar name="wave" description="oscillator output"/>
+      </outlets>
+      <displays/>
+      <params>
+         <frac32.s.map.pitch name="pitch" description="base pitch"/>
+         <frac32.u.map name="morph" description="0:Sin 16:Tri 32:Saw 48:Sqr 64:Noise"/>
+         <frac32.u.map name="fm_amt" description="FM / PM modulation depth"/>
+         <int32.hradio name="fm_mode" description="0:Thru-Zero PM  1:Exp FM">
+            <MaxValue i="2"/>
+         </int32.hradio>
+         <frac32.u.map name="ring_amt" description="Ring / AM modulation amount"/>
+         <int32.hradio name="ring_mode" description="0:Bipolar Ring  1:Unipolar AM">
+            <MaxValue i="2"/>
+         </int32.hradio>
+      </params>
+      <attribs/>
+      <code.declaration><![CDATA[float phase;
+float prevSync;
+uint32_t rngState;
+
+inline float randBi() {
+  uint32_t x = rngState;
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  rngState = x;
+  return (float)((int32_t)x) * (1.0f / 2147483648.0f);
+}
+
+inline float polyBlep(float t, float dt) {
+  if (dt <= 0.0f) return 0.0f;
+  if (t < dt) {
+    float u = t / dt;
+    return u + u - u * u - 1.0f;
+  } else if (t > 1.0f - dt) {
+    float u = (t - 1.0f) / dt;
+    return u * u + u + u + 1.0f;
+  }
+  return 0.0f;
+}
+
+inline float evalMorph(float p, float dt, float morph) {
+  float seg = morph * 4.0f;
+  if (seg < 0.0f) seg = 0.0f;
+  if (seg > 4.0f) seg = 4.0f;
+
+  float wSin = sinf(6.2831853f * p);
+  float wTri = (p < 0.25f) ? (4.0f * p) : ((p < 0.75f) ? (2.0f - 4.0f * p) : (4.0f * p - 4.0f));
+
+  if (seg < 1.0f) {
+    return wSin + (wTri - wSin) * seg;
+  }
+  float wSaw = (2.0f * p - 1.0f) - polyBlep(p, dt);
+  if (seg < 2.0f) {
+    float f = seg - 1.0f;
+    return wTri + (wSaw - wTri) * f;
+  }
+  float pHalf = p + 0.5f;
+  if (pHalf >= 1.0f) pHalf -= 1.0f;
+  float wSqr = ((p < 0.5f) ? 1.0f : -1.0f) + polyBlep(p, dt) - polyBlep(pHalf, dt);
+  if (seg < 3.0f) {
+    float f = seg - 2.0f;
+    return wSaw + (wSqr - wSaw) * f;
+  }
+  float wNoise = randBi();
+  float f = seg - 3.0f;
+  return wSqr + (wNoise - wSqr) * f;
+}
+]]></code.declaration>
+      <code.init><![CDATA[phase = 0.0f;
+prevSync = 0.0f;
+rngState = 0x2468ACE1U ^ (uint32_t)(parent->polyIndex * 2654435761U + 17U);
+]]></code.init>
+      <code.krate><![CDATA[int32_t freqFixed;
+MTOFEXTENDED(param_pitch + inlet_pitch, freqFixed);
+float baseDt = (float)freqFixed * (1.0f / 4294967296.0f);
+
+float morph = (float)(param_morph + inlet_morph_cv) * (1.0f / 134217728.0f);
+if (morph < 0.0f) morph = 0.0f;
+if (morph > 1.0f) morph = 1.0f;
+
+float fmAmt = (float)param_fm_amt * (1.0f / 134217728.0f);
+int fmMode = param_fm_mode;
+float ringAmt = (float)param_ring_amt * (1.0f / 134217728.0f);
+int ringMode = param_ring_mode;
+
+for (int s = 0; s < BUFSIZE; s++) {
+  float syncVal = (float)inlet_sync[s];
+  if (prevSync <= 0.0f && syncVal > 0.0f) {
+    phase = 0.0f;
+  }
+  prevSync = syncVal;
+
+  float fmIn = (float)inlet_fm_in[s] * (1.0f / 134217728.0f);
+  float dt = baseDt;
+  float pEval = phase;
+
+  if (fmMode == 1) {
+    // Exponential FM
+    dt = baseDt * powf(2.0f, fmIn * fmAmt * 4.0f);
+    if (dt > 0.48f) dt = 0.48f;
+    if (dt < 0.0f) dt = 0.0f;
+  } else {
+    // Thru-Zero Phase Modulation
+    pEval = phase + fmIn * fmAmt * 1.5f;
+    pEval -= floorf(pEval);
+  }
+
+  float out = evalMorph(pEval, dt, morph);
+
+  if (ringAmt > 0.0001f) {
+    float rIn = (float)inlet_ring_in[s] * (1.0f / 134217728.0f);
+    float mod = (ringMode == 1) ? (0.5f + 0.5f * rIn) : rIn;
+    out = out * (1.0f - ringAmt) + (out * mod) * ringAmt;
+  }
+
+  if (out > 1.0f) out = 1.0f;
+  if (out < -1.0f) out = -1.0f;
+  outlet_wave[s] = (int32_t)(out * 134217727.0f);
+
+  phase += dt;
+  if (phase >= 1.0f) phase -= floorf(phase);
+}
+]]></code.krate>
+   </obj.normal>
+</objdefs>

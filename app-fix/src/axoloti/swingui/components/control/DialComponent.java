@@ -46,6 +46,7 @@ import java.util.List;
 public class DialComponent extends ACtrlComponent {
 
     private double value;
+    private final double initialValue;
     private double max;
     private double min;
     private double tick;
@@ -60,6 +61,7 @@ public class DialComponent extends ACtrlComponent {
     public DialComponent(double value, double min, double max, double tick) {
         super();
         this.value = value;
+        this.initialValue = Math.max(min, Math.min(max, value));
         this.min = min;
         this.max = max;
         this.tick = tick;
@@ -145,6 +147,16 @@ public class DialComponent extends ACtrlComponent {
     protected void mousePressed(MouseEvent e) {
         if (!e.isPopupTrigger()) {
             if (isEnabled()) {
+                if (e.getButton() == MouseEvent.BUTTON1 && e.getClickCount() == 2) {
+                    grabFocus();
+                    mousePressedBtn = MouseEvent.NOBUTTON;
+                    getRootPane().setCursor(Cursor.getDefaultCursor());
+                    fireEventAdjustmentBegin();
+                    fireValue(initialValue);
+                    fireEventAdjustmentFinished();
+                    e.consume();
+                    return;
+                }
                 robot = createRobot();
                 grabFocus();
                 mousePressedCoordX = e.getXOnScreen();

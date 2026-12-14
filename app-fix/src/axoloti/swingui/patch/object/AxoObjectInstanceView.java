@@ -80,7 +80,8 @@ public class AxoObjectInstanceView extends AxoObjectInstanceViewAbstract {
     private GraphChevronButton graphChevron = null;
 
     private final class GraphChevronButton extends JComponent {
-        private final Dimension dim = new Dimension(13, 14);
+        private final Dimension dim = new Dimension(16, 16);
+        private boolean hovered = false;
 
         GraphChevronButton() {
             setPreferredSize(dim);
@@ -100,6 +101,18 @@ public class AxoObjectInstanceView extends AxoObjectInstanceViewAbstract {
                 public void mouseClicked(MouseEvent e) {
                     e.consume();
                 }
+
+                @Override
+                public void mouseEntered(MouseEvent e) {
+                    hovered = true;
+                    repaint();
+                }
+
+                @Override
+                public void mouseExited(MouseEvent e) {
+                    hovered = false;
+                    repaint();
+                }
             });
         }
 
@@ -108,20 +121,29 @@ public class AxoObjectInstanceView extends AxoObjectInstanceViewAbstract {
             Graphics2D g2 = (Graphics2D) g.create();
             try {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(Theme.getCurrentTheme().Object_TitleBar_Foreground);
+                Theme t = Theme.getCurrentTheme();
+                if (hovered || graphExpanded) {
+                    g2.setColor(new java.awt.Color(
+                            t.Component_Illuminated.getRed(),
+                            t.Component_Illuminated.getGreen(),
+                            t.Component_Illuminated.getBlue(),
+                            hovered ? 50 : 28));
+                    g2.fill(new java.awt.geom.RoundRectangle2D.Float(1f, 1f, getWidth() - 2f, getHeight() - 2f, 4f, 4f));
+                }
+                g2.setColor((hovered || graphExpanded) ? t.Component_Illuminated : t.Object_TitleBar_Foreground);
                 Path2D.Float tri = new Path2D.Float();
                 float cx = getWidth() * 0.5f;
                 float cy = getHeight() * 0.5f;
                 if (graphExpanded) {
                     // Down-pointing chevron ▾
-                    tri.moveTo(cx - 3.2f, cy - 1.6f);
-                    tri.lineTo(cx + 3.2f, cy - 1.6f);
-                    tri.lineTo(cx, cy + 2.4f);
+                    tri.moveTo(cx - 3.6f, cy - 1.8f);
+                    tri.lineTo(cx + 3.6f, cy - 1.8f);
+                    tri.lineTo(cx, cy + 2.8f);
                 } else {
                     // Right-pointing chevron ▸
-                    tri.moveTo(cx - 1.6f, cy - 3.2f);
-                    tri.lineTo(cx + 2.4f, cy);
-                    tri.lineTo(cx - 1.6f, cy + 3.2f);
+                    tri.moveTo(cx - 1.8f, cy - 3.6f);
+                    tri.lineTo(cx + 2.8f, cy);
+                    tri.lineTo(cx - 1.8f, cy + 3.6f);
                 }
                 tri.closePath();
                 g2.fill(tri);
@@ -263,19 +285,16 @@ public class AxoObjectInstanceView extends AxoObjectInstanceViewAbstract {
                 popup.show(popupIcon, 0, popupIcon.getHeight());
             }
         });
-        titlebar.add(popupIcon);
+        titlebar.add(popupIcon, java.awt.BorderLayout.WEST);
 
         LabelComponent idlbl = new LabelComponent(model.getTypeName());
         idlbl.setFont(axoloti.utils.Constants.FONT_TITLE);
-        idlbl.setAlignmentX(LEFT_ALIGNMENT);
         idlbl.setForeground(Theme.getCurrentTheme().Object_TitleBar_Foreground);
-        titlebar.add(idlbl);
+        titlebar.add(idlbl, java.awt.BorderLayout.CENTER);
 
         if (MicroGraphFactory.supports(getDModel())) {
-            titlebar.add(Box.createHorizontalGlue());
             graphChevron = new GraphChevronButton();
-            titlebar.add(graphChevron);
-            titlebar.add(Box.createHorizontalStrut(2));
+            titlebar.add(graphChevron, java.awt.BorderLayout.EAST);
         }
 
         updateTooltext();
@@ -322,7 +341,12 @@ public class AxoObjectInstanceView extends AxoObjectInstanceViewAbstract {
         add(p_parameterViews);
         add(p_displayViews);
 
-        resizeToGrid();
+        // Auto-expand granular cloud graph so its multi-point canvas is immediately visible
+        if (MicroGraphFactory.autoExpandByDefault(getDModel())) {
+            toggleGraphExpanded();
+        } else {
+            resizeToGrid();
+        }
         setVisible(true);
         repaint();
         revalidate();

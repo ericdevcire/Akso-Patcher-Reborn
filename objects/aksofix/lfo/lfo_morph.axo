@@ -1,0 +1,126 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="lfo_morph" uuid="9b1f7d42c3e84a918e5d2c70f61a3b84d2c9e502">
+      <sDescription>Morphing LFO: continuous morph between Sine, Triangle, Sawtooth, Square and Random/Noise, with k-rate FM (Phase / Rate) and Ring / AM modulation inputs, reset trigger, and bipolar + unipolar outputs.</sDescription>
+      <author>Eric Avondo</author>
+      <license>GPL</license>
+      <inlets>
+         <frac32.bipolar name="pitch" description="rate CV"/>
+         <frac32 name="morph_cv" description="waveform morph CV"/>
+         <frac32 name="fm_in" description="FM / PM modulation input"/>
+         <frac32 name="ring_in" description="Ring / AM modulation input"/>
+         <bool32.rising name="reset" description="reset phase to zero"/>
+      </inlets>
+      <outlets>
+         <frac32.bipolar name="wave" description="bipolar LFO output (-64..+64)"/>
+         <frac32.positive name="pos" description="unipolar LFO output (0..+64)"/>
+      </outlets>
+      <displays/>
+      <params>
+         <frac32.s.map.lfopitch name="pitch" description="LFO rate"/>
+         <frac32.u.map name="morph" description="0:Sin 16:Tri 32:Saw 48:Sqr 64:Noise"/>
+         <frac32.u.map name="fm_amt" description="FM / PM modulation depth"/>
+         <int32.hradio name="fm_mode" description="0:Phase FM  1:Rate FM">
+            <MaxValue i="2"/>
+         </int32.hradio>
+         <frac32.u.map name="ring_amt" description="Ring / AM modulation amount"/>
+         <int32.hradio name="ring_mode" description="0:Bipolar Ring  1:Unipolar AM">
+            <MaxValue i="2"/>
+         </int32.hradio>
+      </params>
+      <attribs/>
+      <code.declaration><![CDATA[float phase;
+float prevNoise;
+float nextNoise;
+int32_t prevReset;
+uint32_t rngState;
+
+inline float randBi() {
+  uint32_t x = rngState;
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  rngState = x;
+  return (float)((int32_t)x) * (1.0f / 2147483648.0f);
+}
+
+inline float evalMorph(float p, float morph, float noiseVal) {
+  float seg = morph * 4.0f;
+  if (seg < 0.0f) seg = 0.0f;
+  if (seg > 4.0f) seg = 4.0f;
+
+  float wSin = sinf(6.2831853f * p);
+  float wTri = (p < 0.25f) ? (4.0f * p) : ((p < 0.75f) ? (2.0f - 4.0f * p) : (4.0f * p - 4.0f));
+  if (seg < 1.0f) {
+    return wSin + (wTri - wSin) * seg;
+  }
+  float wSaw = 2.0f * p - 1.0f;
+  if (seg < 2.0f) {
+    return wTri + (wSaw - wTri) * (seg - 1.0f);
+  }
+  float wSqr = (p < 0.5f) ? 1.0f : -1.0f;
+  if (seg < 3.0f) {
+    return wSaw + (wSqr - wSaw) * (seg - 2.0f);
+  }
+  return wSqr + (noiseVal - wSqr) * (seg - 3.0f);
+}
+]]></code.declaration>
+      <code.init><![CDATA[phase = 0.0f;
+prevReset = 0;
+rngState = 0x9E3779B9U ^ (uint32_t)(parent->polyIndex * 2654435761U + 31U);
+prevNoise = randBi();
+nextNoise = randBi();
+]]></code.init>
+      <code.krate><![CDATA[if (inlet_reset > 0 && prevReset <= 0) {
+  phase = 0.0f;
+}
+prevReset = inlet_reset;
+
+int32_t freqFixed;
+MTOFEXTENDED(param_pitch + inlet_pitch, freqFixed);
+// k-rate runs at 3000 Hz (16x slower than 48 kHz), MTOFEXTENDED gives phase inc for s-rate/k-rate LFO
+float baseDt = (float)freqFixed * (1.0f / 4294967296.0f) * 0.25f;
+
+float morph = (float)(param_morph + inlet_morph_cv) * (1.0f / 134217728.0f);
+if (morph < 0.0f) morph = 0.0f;
+if (morph > 1.0f) morph = 1.0f;
+
+float fmAmt = (float)param_fm_amt * (1.0f / 134217728.0f);
+float fmIn = (float)inlet_fm_in * (1.0f / 134217728.0f);
+float dt = baseDt;
+float pEval = phase;
+
+if (param_fm_mode == 1) {
+  dt = baseDt * powf(2.0f, fmIn * fmAmt * 4.0f);
+  if (dt > 0.45f) dt = 0.45f;
+  if (dt < 0.0f) dt = 0.0f;
+} else {
+  pEval = phase + fmIn * fmAmt * 1.0f;
+  pEval -= floorf(pEval);
+}
+
+// Smoothly interpolated cycle-synced random for LFO noise
+float smoothNoise = prevNoise + (nextNoise - prevNoise) * (pEval * pEval * (3.0f - 2.0f * pEval));
+float out = evalMorph(pEval, morph, smoothNoise);
+
+float ringAmt = (float)param_ring_amt * (1.0f / 134217728.0f);
+if (ringAmt > 0.0001f) {
+  float rIn = (float)inlet_ring_in * (1.0f / 134217728.0f);
+  float mod = (param_ring_mode == 1) ? (0.5f + 0.5f * rIn) : rIn;
+  out = out * (1.0f - ringAmt) + (out * mod) * ringAmt;
+}
+
+if (out > 1.0f) out = 1.0f;
+if (out < -1.0f) out = -1.0f;
+
+outlet_wave = (int32_t)(out * 134217727.0f);
+outlet_pos = (int32_t)((out * 0.5f + 0.5f) * 134217727.0f);
+
+phase += dt;
+if (phase >= 1.0f) {
+  phase -= floorf(phase);
+  prevNoise = nextNoise;
+  nextNoise = randBi();
+}
+]]></code.krate>
+   </obj.normal>
+</objdefs>

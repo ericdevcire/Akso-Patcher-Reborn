@@ -175,8 +175,8 @@ public class AxoObjectInstanceViewAbstract extends ViewPanel<IAxoObjectInstance>
         return locked;
     }
 
-    private static final Dimension TITLEBAR_MINIMUM_SIZE = new Dimension(40, 16);
-    private static final Dimension TITLEBAR_MAXIMUM_SIZE = new Dimension(32768, 16);
+    private static final Dimension TITLEBAR_MINIMUM_SIZE = new Dimension(40, 18);
+    private static final Dimension TITLEBAR_MAXIMUM_SIZE = new Dimension(32768, 18);
 
     private void initComponents() {
         setVisible(false);
@@ -185,7 +185,7 @@ public class AxoObjectInstanceViewAbstract extends ViewPanel<IAxoObjectInstance>
 
         setFocusable(true);
         titlebar.removeAll();
-        titlebar.setLayout(new BoxLayout(titlebar, BoxLayout.LINE_AXIS));
+        titlebar.setLayout(new java.awt.BorderLayout(3, 0));
         titlebar.setBackground(Theme.getCurrentTheme().Object_TitleBar_Background);
         titlebar.setMinimumSize(TITLEBAR_MINIMUM_SIZE);
         titlebar.setMaximumSize(TITLEBAR_MAXIMUM_SIZE);

@@ -29,6 +29,9 @@ public abstract class MicroGraphPanel extends JComponent {
     protected static final Stroke STROKE_GRID = new BasicStroke(0.75f);
     protected static final Stroke STROKE_CURVE = new BasicStroke(1.4f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
     protected static final Stroke STROKE_CURVE_THIN = new BasicStroke(1.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
+    protected static final Stroke STROKE_DASHED = new BasicStroke(
+            0.9f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND, 0f, new float[]{2.5f, 3.0f}, 0f);
+    protected static final java.awt.Font FONT_TINY = axoloti.utils.Constants.FONT_MONO.deriveFont(7.0f);
 
     protected final IAxoObjectInstance obj;
     private final List<ParamBridge> bridges = new ArrayList<>();
@@ -178,6 +181,51 @@ public abstract class MicroGraphPanel extends JComponent {
         p.getController().changeValue(v);
     }
 
+    protected boolean getBoolParam(String... keywords) {
+        List<ParameterInstance> params = obj.getParameterInstances();
+        if (params == null) {
+            return false;
+        }
+        for (String kw : keywords) {
+            String k = kw.toLowerCase();
+            for (ParameterInstance p : params) {
+                String n = p.getName() != null ? p.getName().toLowerCase() : "";
+                if (n.equals(k) || n.contains(k)) {
+                    Object v = p.getValue();
+                    if (v instanceof Boolean) {
+                        return (Boolean) v;
+                    }
+                    if (v instanceof Number) {
+                        return ((Number) v).intValue() != 0;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    protected void setBoolParam(boolean val, String... keywords) {
+        List<ParameterInstance> params = obj.getParameterInstances();
+        if (params == null) {
+            return;
+        }
+        for (String kw : keywords) {
+            String k = kw.toLowerCase();
+            for (ParameterInstance p : params) {
+                String n = p.getName() != null ? p.getName().toLowerCase() : "";
+                if (n.equals(k) || n.contains(k)) {
+                    Object cur = p.getValue();
+                    if (cur instanceof Boolean) {
+                        p.getController().changeValue(val);
+                    } else {
+                        p.getController().changeValue(val ? 1 : 0);
+                    }
+                    return;
+                }
+            }
+        }
+    }
+
     protected static double getNorm(ParameterInstanceFrac32 p, double fallback) {
         if (p == null) {
             return fallback;
@@ -235,6 +283,14 @@ public abstract class MicroGraphPanel extends JComponent {
         } finally {
             g2.dispose();
         }
+    }
+
+    protected static Color blend(Color a, Color b, double t) {
+        double k = Math.max(0.0, Math.min(1.0, t));
+        int r = (int) Math.round(a.getRed() + (b.getRed() - a.getRed()) * k);
+        int g = (int) Math.round(a.getGreen() + (b.getGreen() - a.getGreen()) * k);
+        int bl = (int) Math.round(a.getBlue() + (b.getBlue() - a.getBlue()) * k);
+        return new Color(r, g, bl);
     }
 
     protected static Color withAlpha(Color c, int alpha) {

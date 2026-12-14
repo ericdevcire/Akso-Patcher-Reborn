@@ -1,0 +1,226 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="granular" uuid="7c3e9a21f4b84d219c6f0a51e8d3b2049f1a6c8e">
+      <sDescription>Stereo real-time granular processor with SDRAM buffer, 8 overlapping Hann-windowed grains, pitch shift, position spray, stereo spread, feedback cloud, freeze and reverse. Pairs with the interactive multi-point animated granular graph in Akso Patcher Reborn.</sDescription>
+      <author>Eric Avondo</author>
+      <license>GPL</license>
+      <inlets>
+         <frac32buffer name="inL" description="left audio input"/>
+         <frac32buffer name="inR" description="right audio input"/>
+         <frac32 name="pos_cv" description="position CV modulation"/>
+         <frac32 name="pitch_cv" description="pitch CV modulation"/>
+         <frac32 name="size_cv" description="grain size CV modulation"/>
+         <bool32 name="freeze_in" description="freeze buffer capture"/>
+      </inlets>
+      <outlets>
+         <frac32buffer name="outL" description="left audio output"/>
+         <frac32buffer name="outR" description="right audio output"/>
+      </outlets>
+      <displays/>
+      <params>
+         <frac32.u.map name="position" description="playback position in buffer"/>
+         <frac32.u.map name="size" description="grain duration (15ms - 400ms)"/>
+         <frac32.u.map name="density" description="grain spawn rate / cloud density"/>
+         <frac32.s.map name="pitch" description="grain pitch shift (-24 to +24 semitones)"/>
+         <frac32.u.map name="spray" description="random position scatter around playhead"/>
+         <frac32.u.map name="spread" description="stereo panning spread and micro-detune"/>
+         <frac32.u.map name="feedback" description="cloud feedback into capture buffer"/>
+         <frac32.u.map name="mix" description="dry / wet mix"/>
+         <bool32.tgl name="freeze" description="freeze capture buffer"/>
+         <bool32.tgl name="reverse" description="reverse grain playback"/>
+      </params>
+      <attribs>
+         <combo name="bufsize">
+            <MenuEntries>
+               <string>65536 (1.36s)</string>
+               <string>131072 (2.73s)</string>
+               <string>262144 (5.46s)</string>
+               <string>524288 (10.9s)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>16</string>
+               <string>17</string>
+               <string>18</string>
+               <string>19</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <code.declaration><![CDATA[static const uint32_t BUF_LEN = (1U << attr_bufsize);
+static const uint32_t BUF_MASK = ((1U << attr_bufsize) - 1U);
+static const int MAX_GRAINS = 8;
+
+int16_t *bufL;
+int16_t *bufR;
+uint32_t writePos;
+uint32_t rngState;
+float spawnCounter;
+float hannTable[256];
+
+struct Grain {
+  bool active;
+  float pos;
+  float inc;
+  float envPhase;
+  float envInc;
+  float panL;
+  float panR;
+};
+Grain grains[MAX_GRAINS];
+
+inline float randUni() {
+  uint32_t x = rngState;
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  rngState = x;
+  return (float)(x & 0x00FFFFFFU) * (1.0f / 16777216.0f);
+}
+
+inline float softSat(float x) {
+  if (x > 1.5f) return 1.0f;
+  if (x < -1.5f) return -1.0f;
+  return x - (x * x * x) * (4.0f / 27.0f);
+}
+
+void spawnGrain(float posNorm, float sizeNorm, float pitchSemi, float sprayNorm, float spreadNorm, bool rev) {
+  int slot = -1;
+  float oldest = -1.0f;
+  for (int i = 0; i < MAX_GRAINS; i++) {
+    if (!grains[i].active) {
+      slot = i;
+      break;
+    }
+    if (grains[i].envPhase > oldest) {
+      oldest = grains[i].envPhase;
+      slot = i;
+    }
+  }
+  if (slot < 0) return;
+
+  float durSamples = 720.0f + sizeNorm * sizeNorm * 18480.0f; // 15ms .. 400ms @ 48kHz
+  float scatter = (randUni() - 0.5f) * sprayNorm * (float)BUF_LEN * 0.45f;
+  float offset = posNorm * (float)(BUF_LEN - 2048U) + 1024.0f + scatter;
+  float startPos = (float)writePos - offset;
+  while (startPos < 0.0f) startPos += (float)BUF_LEN;
+  while (startPos >= (float)BUF_LEN) startPos -= (float)BUF_LEN;
+
+  float detune = (randUni() - 0.5f) * spreadNorm * 0.35f;
+  float ratio = powf(2.0f, (pitchSemi + detune) * (1.0f / 12.0f));
+  if (rev) ratio = -ratio;
+
+  float pan = 0.5f + (randUni() - 0.5f) * spreadNorm;
+  if (pan < 0.0f) pan = 0.0f;
+  if (pan > 1.0f) pan = 1.0f;
+
+  Grain &g = grains[slot];
+  g.active = true;
+  g.pos = startPos;
+  g.inc = ratio;
+  g.envPhase = 0.0f;
+  g.envInc = 1.0f / durSamples;
+  g.panL = cosf(pan * 1.5707963f);
+  g.panR = sinf(pan * 1.5707963f);
+}
+]]></code.declaration>
+      <code.init><![CDATA[static int16_t _bufL[attr_poly][1 << attr_bufsize] __attribute__ ((section (".sdram")));
+static int16_t _bufR[attr_poly][1 << attr_bufsize] __attribute__ ((section (".sdram")));
+bufL = &_bufL[parent->polyIndex][0];
+bufR = &_bufR[parent->polyIndex][0];
+for (uint32_t i = 0; i < BUF_LEN; i++) {
+  bufL[i] = 0;
+  bufR[i] = 0;
+}
+for (int i = 0; i < 256; i++) {
+  hannTable[i] = 0.5f * (1.0f - cosf(6.2831853f * (float)i * (1.0f / 255.0f)));
+}
+for (int i = 0; i < MAX_GRAINS; i++) {
+  grains[i].active = false;
+}
+writePos = 0;
+rngState = 0x13579BDFU ^ (uint32_t)(parent->polyIndex * 2654435761U + 1U);
+spawnCounter = 0.0f;
+]]></code.init>
+      <code.krate><![CDATA[float posNorm = (float)(param_position + inlet_pos_cv) * (1.0f / 134217728.0f);
+if (posNorm < 0.0f) posNorm = 0.0f;
+if (posNorm > 1.0f) posNorm = 1.0f;
+
+float sizeNorm = (float)(param_size + inlet_size_cv) * (1.0f / 134217728.0f);
+if (sizeNorm < 0.0f) sizeNorm = 0.0f;
+if (sizeNorm > 1.0f) sizeNorm = 1.0f;
+
+float densNorm = (float)param_density * (1.0f / 134217728.0f);
+float pitchSemi = (float)(param_pitch + inlet_pitch_cv) * (24.0f / 134217728.0f);
+if (pitchSemi < -24.0f) pitchSemi = -24.0f;
+if (pitchSemi > 24.0f) pitchSemi = 24.0f;
+
+float sprayNorm = (float)param_spray * (1.0f / 134217728.0f);
+float spreadNorm = (float)param_spread * (1.0f / 134217728.0f);
+float fbNorm = (float)param_feedback * (0.82f / 134217728.0f);
+float mixNorm = (float)param_mix * (1.0f / 134217728.0f);
+bool frozen = (param_freeze != 0) || (inlet_freeze_in != 0);
+bool rev = (param_reverse != 0);
+
+// Spawn interval in samples: 24000 (2 Hz) down to 960 (50 Hz)
+float spawnPeriod = 18000.0f * powf(0.055f, densNorm);
+if (spawnPeriod < 900.0f) spawnPeriod = 900.0f;
+
+for (int s = 0; s < BUFSIZE; s++) {
+  float dryL = (float)inlet_inL[s] * (1.0f / 134217728.0f);
+  float dryR = (float)inlet_inR[s] * (1.0f / 134217728.0f);
+
+  spawnCounter -= 1.0f;
+  if (spawnCounter <= 0.0f) {
+    spawnCounter = spawnPeriod * (0.75f + 0.5f * randUni());
+    spawnGrain(posNorm, sizeNorm, pitchSemi, sprayNorm, spreadNorm, rev);
+  }
+
+  float wetL = 0.0f;
+  float wetR = 0.0f;
+  for (int i = 0; i < MAX_GRAINS; i++) {
+    Grain &g = grains[i];
+    if (!g.active) continue;
+
+    int envIdx = (int)(g.envPhase * 255.0f);
+    if (envIdx < 0) envIdx = 0;
+    if (envIdx > 255) envIdx = 255;
+    float env = hannTable[envIdx];
+
+    int32_t idx0 = (int32_t)g.pos;
+    float frac = g.pos - (float)idx0;
+    uint32_t u0 = ((uint32_t)idx0) & BUF_MASK;
+    uint32_t u1 = (u0 + 1U) & BUF_MASK;
+
+    float sL = ((float)bufL[u0] + frac * (float)(bufL[u1] - bufL[u0])) * (1.0f / 32768.0f);
+    float sR = ((float)bufR[u0] + frac * (float)(bufR[u1] - bufR[u0])) * (1.0f / 32768.0f);
+
+    wetL += sL * env * g.panL;
+    wetR += sR * env * g.panR;
+
+    g.pos += g.inc;
+    if (g.pos >= (float)BUF_LEN) g.pos -= (float)BUF_LEN;
+    else if (g.pos < 0.0f) g.pos += (float)BUF_LEN;
+
+    g.envPhase += g.envInc;
+    if (g.envPhase >= 1.0f) {
+      g.active = false;
+    }
+  }
+
+  wetL *= 0.55f;
+  wetR *= 0.55f;
+
+  if (!frozen) {
+    writePos = (writePos + 1U) & BUF_MASK;
+    float recL = softSat(dryL + wetL * fbNorm);
+    float recR = softSat(dryR + wetR * fbNorm);
+    bufL[writePos] = (int16_t)__SSAT((int32_t)(recL * 32767.0f), 16);
+    bufR[writePos] = (int16_t)__SSAT((int32_t)(recR * 32767.0f), 16);
+  }
+
+  float outL = dryL * (1.0f - mixNorm) + wetL * mixNorm;
+  float outR = dryR * (1.0f - mixNorm) + wetR * mixNorm;
+  outlet_outL[s] = (int32_t)(softSat(outL) * 134217727.0f);
+  outlet_outR[s] = (int32_t)(softSat(outR) * 134217727.0f);
+}
+]]></code.krate>
+   </obj.normal>
+</objdefs>
