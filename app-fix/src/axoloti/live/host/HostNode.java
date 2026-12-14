@@ -19,6 +19,7 @@ import axoloti.patch.object.parameter.ParameterInstanceInt32;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Base class for all Host DSP synthesis/processing nodes.
@@ -85,6 +86,7 @@ public abstract class HostNode {
 
     private volatile Signal[] inlets = new Signal[0];
     private volatile Signal[] outlets = new Signal[0];
+    private volatile boolean[] audioOutlets = new boolean[0];
     private volatile Map<String, Integer> inletIndexByName = new HashMap<>();
     private volatile Map<String, Integer> outletIndexByName = new HashMap<>();
 
@@ -114,6 +116,7 @@ public abstract class HostNode {
         Map<String, AttributeInstance<?>> newAttrMap = new HashMap<>();
         ParameterInstance<?, ?>[] newParams = new ParameterInstance<?, ?>[0];
         DisplayInstance<?>[] newDisplays = new DisplayInstance<?>[0];
+        boolean[] newAudioOutlets = new boolean[0];
 
         if (instance instanceof AxoObjectInstance) {
             AxoObjectInstance aoi = (AxoObjectInstance) instance;
@@ -128,10 +131,19 @@ public abstract class HostNode {
             }
             List<OutletInstance> outs = aoi.getOutletInstances();
             if (outs != null) {
+                newAudioOutlets = new boolean[outs.size()];
                 for (int i = 0; i < outs.size(); i++) {
-                    String n = outs.get(i).getName();
+                    OutletInstance oi = outs.get(i);
+                    String n = oi.getName();
                     if (n != null) {
                         newOutMap.put(n.toLowerCase(), i);
+                    }
+                    try {
+                        if (oi.getDModel() != null
+                                && oi.getDModel().getDataType() instanceof axoloti.datatypes.Frac32buffer) {
+                            newAudioOutlets[i] = true;
+                        }
+                    } catch (Throwable ignored) {
                     }
                 }
             }
@@ -169,6 +181,7 @@ public abstract class HostNode {
         this.displays = newDisplays;
         this.inlets = inSignals;
         this.outlets = outSignals;
+        this.audioOutlets = newAudioOutlets;
     }
 
     public void init(HostPatchContext ctx) {
@@ -180,6 +193,68 @@ public abstract class HostNode {
     public abstract void process(HostPatchContext ctx);
 
     public void dispose() {
+    }
+
+    protected final DisplayInstance<?>[] getDisplays() {
+        return displays;
+    }
+
+    /**
+     * Lock-free peak latch called on the DSP thread (3000 Hz) to retain the
+     * maximum absolute amplitude across all blocks until the 30 Hz UI tick.
+     */
+    protected static void latchPeak(AtomicInteger peakBits, float[] buf) {
+        float blkPeak = 0f;
+        for (int i = 0; i < buf.length; i++) {
+            float a = Math.abs(buf[i]);
+            if (a > blkPeak && Float.isFinite(a)) {
+                blkPeak = a;
+            }
+        }
+        if (blkPeak <= 0f) {
+            return;
+        }
+        int newBits = Float.floatToRawIntBits(blkPeak);
+        while (true) {
+            int curBits = peakBits.get();
+            float cur = Float.intBitsToFloat(curBits);
+            if (blkPeak <= cur) {
+                return;
+            }
+            if (peakBits.compareAndSet(curBits, newBits)) {
+                return;
+            }
+        }
+    }
+
+    /**
+     * Reads and resets the latched peak on the Swing EDT (~30 Hz).
+     */
+    protected static float consumePeak(AtomicInteger peakBits) {
+        return Float.intBitsToFloat(peakBits.getAndSet(0));
+    }
+
+    /**
+     * Updates stereo VU displays (vuLeft / vuRight) independently on the Swing EDT.
+     */
+    protected final void updateStereoVuDisplays(AtomicInteger peakLBits, AtomicInteger peakRBits) {
+        if (displays.length == 0) {
+            return;
+        }
+        double valL = consumePeak(peakLBits) * 64.0;
+        double valR = consumePeak(peakRBits) * 64.0;
+        for (int i = 0; i < displays.length; i++) {
+            DisplayInstance<?> d = displays[i];
+            if (d instanceof DisplayInstanceFrac32) {
+                try {
+                    String rawName = (d.getDModel() != null) ? d.getDModel().getName() : null;
+                    String name = (rawName != null) ? rawName.toLowerCase() : "";
+                    boolean isRight = name.contains("right") || (!name.contains("left") && i == 1);
+                    d.setValue(isRight ? valR : valL);
+                } catch (Throwable ignored) {
+                }
+            }
+        }
     }
 
     /**
@@ -208,6 +283,27 @@ public abstract class HostNode {
         }
     }
 
+    /**
+     * Resets all display widgets to zero on the Swing EDT (e.g. when stopping Live mode).
+     */
+    public void resetDisplays() {
+        if (displays.length == 0) {
+            return;
+        }
+        for (DisplayInstance<?> d : displays) {
+            try {
+                if (d instanceof DisplayInstanceFrac32) {
+                    d.setValue(0.0);
+                } else if (d instanceof DisplayInstanceBool32) {
+                    d.setValue(0);
+                } else if (d instanceof DisplayInstanceInt32) {
+                    d.setValue(0);
+                }
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
     // --- Inlet readers ---
 
     protected final boolean hasInlet(int idx) {
@@ -225,6 +321,10 @@ public abstract class HostNode {
 
     protected final int outletCount() {
         return outlets.length;
+    }
+
+    protected final boolean isAudioOutlet(int idx) {
+        return idx >= 0 && idx < audioOutlets.length && audioOutlets[idx];
     }
 
     protected final float[] inAudio(int idx) {

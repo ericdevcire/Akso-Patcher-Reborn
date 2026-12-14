@@ -1,0 +1,992 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="creative_looper" uuid="a8f3c2d1-9b4e-4f1a-8e2c-7d6b5a4c3e2f">
+      <sDescription>Creative Stereo Performance Looper for Akso Core (STM32H7 / SDRAM) &amp; Live Host.
+Direct on-object transport buttons (Rec, Play/Stop, Undo/Redo, Clear) + full CV/trigger control.
+5 Creative Modes:
+- 0: Tape (Varispeed with analog tape inertia, wow/flutter, random micro-dropouts, stereo drift)
+- 1: Shimmer (Dual playhead: main + octave-up / fifth / sub-octave harmonic stereo cloud)
+- 2: Slice (Rhythmic beat-slicer: auto-chops loop into musical slices with generative jump &amp; reverse)
+- 3: Glitch (Tempo-synced micro-stutter bursts, probability reverse flips &amp; sample-rate crush)
+- 4: PingPong (Bidirectional pendulum loop with stereo L/R phase offset &amp; evolving polyrhythm)
+Plus DJ Bipolar Filter (LP/HP), Frippertronics Feedback decay, Start+Window micro-looping, Freeze, and zero-glitch O(1) Undo/Redo.</sDescription>
+      <author>Akso Creative DSP</author>
+      <license>MIT</license>
+      <inlets>
+         <frac32buffer name="inL" description="Audio input Left"/>
+         <frac32buffer name="inR" description="Audio input Right"/>
+         <bool32.rising name="rec" description="Rec / Close / Overdub trigger"/>
+         <bool32.rising name="overdub" description="Toggle Overdub trigger"/>
+         <bool32.rising name="play_stop" description="Toggle Play / Stop trigger"/>
+         <bool32.rising name="clear" description="Clear loop trigger"/>
+         <bool32.rising name="undo" description="Instant Undo / Redo trigger"/>
+         <bool32.rising name="tap" description="Tap Tempo trigger"/>
+         <bool32.rising name="ext_clk" description="External Clock pulse"/>
+         <bool32.rising name="ext_rst" description="External Bar Reset pulse"/>
+         <bool32 name="reverse" description="Reverse playback gate (XOR with button)"/>
+         <bool32 name="freeze" description="Tempo-synced Stutter / Freeze gate (OR with button)"/>
+         <frac32.bipolar name="speed_cv" description="Playback speed / pitch CV modulation"/>
+         <frac32.positive name="start_cv" description="Loop start offset CV (0..100%)"/>
+         <frac32.positive name="win_cv" description="Loop window length CV (reduces length)"/>
+         <frac32.positive name="chaos_cv" description="Creative Chaos / FX intensity CV"/>
+      </inlets>
+      <outlets>
+         <frac32buffer name="outL" description="Mixed Dry/Wet output Left"/>
+         <frac32buffer name="outR" description="Mixed Dry/Wet output Right"/>
+         <frac32buffer name="loopL" description="Loop Wet-only output Left"/>
+         <frac32buffer name="loopR" description="Loop Wet-only output Right"/>
+         <frac32.positive name="phase" description="Normalized playhead position (0..64)"/>
+         <bool32.pulse name="beat_trig" description="Pulse on every beat"/>
+         <bool32.pulse name="bar_trig" description="Pulse on bar downbeat (beat 1)"/>
+         <bool32.pulse name="loop_trig" description="Pulse on loop wrap-around"/>
+         <int32 name="bpm_out" description="Active BPM (integer)"/>
+         <int32 name="state" description="0:Empty 1:Armed 2:Rec 3:Play 4:Overdub 5:Stop"/>
+         <int32 name="cur_beat" description="Current beat in bar"/>
+         <int32 name="cur_bar" description="Current bar in loop"/>
+      </outlets>
+      <displays>
+         <int32.label name="d_bpm" noLabel="false"/>
+         <int32.label name="d_bar" noLabel="false"/>
+         <int32.label name="d_beat" noLabel="false"/>
+         <bool32 name="d_rec" noLabel="false"/>
+         <bool32 name="d_play" noLabel="false"/>
+         <bool32 name="d_odub" noLabel="false"/>
+      </displays>
+      <params>
+         <bool32.mom name="rec" description="Rec / Close Loop / Overdub"/>
+         <bool32.mom name="play" description="Play / Stop"/>
+         <bool32.mom name="undo" description="Instant Undo / Redo"/>
+         <bool32.mom name="clear" description="Clear loop"/>
+         <int32.hradio name="sync" description="0:Free  1:BPM  2:ExtClk">
+            <MaxValue i="3"/>
+         </int32.hradio>
+         <int32 name="bpm" description="Internal BPM (overridden by Tap/ExtClk)">
+            <MinValue i="40"/>
+            <MaxValue i="240"/>
+         </int32>
+         <int32 name="bars" description="Bars before auto-close in BPM/ExtClk">
+            <MinValue i="1"/>
+            <MaxValue i="16"/>
+         </int32>
+         <bool32.tgl name="quantize" description="Quantize Rec/Stop/Overdub to bar"/>
+         <int32.hradio name="mode" description="0:Tape 1:Shimmer 2:Slice 3:Glitch 4:PingPong">
+            <MaxValue i="5"/>
+         </int32.hradio>
+         <frac32.u.map name="chaos" description="Creative intensity (Flutter / Shimmer / Slice Jump / Glitch / Stereo Drift)">
+            <DefaultValue v="20.0"/>
+         </frac32.u.map>
+         <frac32.s.map name="speed" description="Tape speed / pitch (-1 oct .. +1 oct, smooth inertia)"/>
+         <bool32.tgl name="reverse" description="Reverse playback (smooth tape brake)"/>
+         <bool32.tgl name="freeze" description="Tempo-synced Stutter / Freeze"/>
+         <frac32.u.map name="start" description="Loop window start offset"/>
+         <frac32.u.map name="window" description="Loop window length (64 = full loop, low = micro-loop)">
+            <DefaultValue v="64.0"/>
+         </frac32.u.map>
+         <frac32.s.map name="filter" description="DJ Tilt Filter (Left: Warm LP, Center: Bypass, Right: Airy HP)"/>
+         <frac32.u.map name="feedback" description="Overdub feedback / Frippertronics decay">
+            <DefaultValue v="58.0"/>
+         </frac32.u.map>
+         <frac32.u.map name="mix" description="Dry / Wet mix on outL/outR">
+            <DefaultValue v="32.0"/>
+         </frac32.u.map>
+      </params>
+      <attribs>
+         <combo name="size" description="Max stereo loop duration in SDRAM (includes Undo buffer)">
+            <MenuEntries>
+               <string>16s stereo + Undo (6MB)</string>
+               <string>32s stereo + Undo (12MB)</string>
+               <string>64s stereo + Undo (24MB)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>768000</string>
+               <string>1536000</string>
+               <string>3072000</string>
+            </CEntries>
+         </combo>
+         <combo name="beats_bar" description="Beats per bar (Carrure)">
+            <MenuEntries>
+               <string>4/4 (4 beats)</string>
+               <string>3/4 (3 beats)</string>
+               <string>5/4 (5 beats)</string>
+               <string>6/8 (6 beats)</string>
+               <string>7/8 (7 beats)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>4</string>
+               <string>3</string>
+               <string>5</string>
+               <string>6</string>
+               <string>7</string>
+            </CEntries>
+         </combo>
+         <combo name="clk_ppqn" description="External Clock PPQN">
+            <MenuEntries>
+               <string>1 PPQN (Quarter)</string>
+               <string>4 PPQN (16th)</string>
+               <string>24 PPQN (MIDI)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>1</string>
+               <string>4</string>
+               <string>24</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <code.declaration><![CDATA[
+static const int32_t MAX_SAMPLES = attr_size;
+static const int32_t BEATS_BAR   = attr_beats_bar;
+static const int32_t CLK_PPQN    = attr_clk_ppqn;
+static const int32_t XFADE_LEN   = 256;
+static const int32_t JUMP_XFADE  = 64;
+
+enum LooperState {
+   ST_EMPTY   = 0,
+   ST_ARMED   = 1,
+   ST_REC     = 2,
+   ST_PLAY    = 3,
+   ST_OVERDUB = 4,
+   ST_STOPPED = 5
+};
+
+enum CreativeMode {
+   MD_TAPE     = 0,
+   MD_SHIMMER  = 1,
+   MD_SLICE    = 2,
+   MD_GLITCH   = 3,
+   MD_PINGPONG = 4
+};
+
+// --- SDRAM Buffers (Main + Undo) ---
+int16_t *bufL;
+int16_t *bufR;
+int16_t *undoL;
+int16_t *undoR;
+
+// --- Core State ---
+int32_t state;
+int32_t loop_len;
+int32_t target_loop_len;
+int32_t write_pos;
+float   read_pos;
+float   read_pos_r;     // Secondary / Stereo offset playhead (Shimmer / PingPong)
+float   cur_speed;      // Slewed tape speed (analog inertia)
+float   pp_dir_l;       // PingPong direction L (+1 / -1)
+float   pp_dir_r;       // PingPong direction R (+1 / -1)
+
+// Clickless jump crossfade
+float   xf_old_pos;
+int32_t xf_rem;
+
+// --- Lazy Undo Sync ---
+int32_t undo_sync_pos;
+uint8_t undo_needs_sync;
+uint8_t undo_available;
+
+// --- Clock / Sync ---
+uint8_t pending_stop_rec;
+uint8_t pending_odub_toggle;
+int32_t rec_beats_elapsed;
+
+float   active_bpm;
+int32_t last_param_bpm;
+float   samples_per_beat;
+float   beat_sample_acc;
+int32_t cur_beat;
+int32_t cur_bar;
+
+int32_t ext_clk_pulse_cnt;
+int32_t ext_clk_samples_since;
+float   ext_clk_avg_interval;
+uint8_t ext_clk_locked;
+
+int32_t tap_samples_since;
+float   tap_intervals[4];
+int32_t tap_count;
+int32_t tap_idx;
+
+// --- Edge Detection ---
+uint8_t prev_rec;
+uint8_t prev_odub;
+uint8_t prev_play;
+uint8_t prev_clear;
+uint8_t prev_undo;
+uint8_t prev_tap;
+uint8_t prev_ext_clk;
+uint8_t prev_ext_rst;
+
+// --- Pulse Latches ---
+uint8_t out_beat_pulse;
+uint8_t out_bar_pulse;
+uint8_t out_loop_pulse;
+
+// --- Creative DSP State ---
+uint32_t rng_state;
+uint8_t  freeze_active;
+float    freeze_start_pos;
+float    freeze_len;
+float    freeze_phase;
+
+// Slice & Glitch scheduler
+float    subdiv_acc;
+int32_t  slice_rev;
+int32_t  glitch_active;
+float    glitch_start;
+float    glitch_len;
+float    glitch_phase;
+float    crush_acc;
+float    crush_holdL, crush_holdR;
+
+// Tape wow/flutter + dropout
+float    wow_phase;
+float    dropout_env;
+
+// Bipolar SVF Filter (L/R)
+float    svf_lpL, svf_bpL;
+float    svf_lpR, svf_bpR;
+
+float    out_gain_smooth;
+
+// --- Fast Helpers ---
+static inline float i16_to_f(int16_t s) {
+   return (float)s * (1.0f / 32768.0f);
+}
+
+static inline int16_t f_to_i16(float f) {
+   if (f > 0.99996f) f = 0.99996f;
+   else if (f < -1.0f) f = -1.0f;
+   return (int16_t)(f * 32767.0f);
+}
+
+static inline float soft_sat(float x, float drive) {
+   float y = x * (1.0f + drive * 2.5f);
+   return y / (1.0f + fabsf(y) * 0.6f);
+}
+
+// Fast triangle-to-sine approximation for LFO in [0..1) -> [-1..1]
+static inline float fast_tri_sin(float ph) {
+   float x = ph * 4.0f;
+   if (x > 3.0f) x -= 4.0f;
+   else if (x > 1.0f) x = 2.0f - x;
+   // Smooth cubic shaping
+   return x * (1.5f - 0.5f * x * x);
+}
+
+inline uint32_t xorshift32() {
+   uint32_t x = rng_state;
+   x ^= x << 13;
+   x ^= x >> 17;
+   x ^= x << 5;
+   rng_state = x;
+   return x;
+}
+
+inline float rng_unit() {
+   return (float)(xorshift32() & 0xFFFF) * (1.0f / 65536.0f);
+}
+
+inline void read_interp(float pos, float &oL, float &oR) {
+   if (loop_len <= 1) { oL = 0.0f; oR = 0.0f; return; }
+   float flen = (float)loop_len;
+   while (pos >= flen) pos -= flen;
+   while (pos < 0.0f) pos += flen;
+   int32_t i0 = (int32_t)pos;
+   int32_t i1 = i0 + 1;
+   if (i1 >= loop_len) i1 = 0;
+   float frac = pos - (float)i0;
+   oL = i16_to_f(bufL[i0]) * (1.0f - frac) + i16_to_f(bufL[i1]) * frac;
+   oR = i16_to_f(bufR[i0]) * (1.0f - frac) + i16_to_f(bufR[i1]) * frac;
+}
+
+inline void trigger_jump(float old_abs_pos) {
+   xf_old_pos = old_abs_pos;
+   xf_rem = JUMP_XFADE;
+}
+
+void finish_initial_recording() {
+   if (write_pos < 512) {
+      state = ST_EMPTY;
+      loop_len = 0;
+      return;
+   }
+   loop_len = write_pos;
+   if (loop_len > MAX_SAMPLES) loop_len = MAX_SAMPLES;
+
+   int32_t xf = XFADE_LEN;
+   if (xf > loop_len / 4) xf = loop_len / 4;
+   for (int32_t i = 0; i < xf; i++) {
+      float t = (float)i / (float)xf;
+      bufL[i] = f_to_i16(i16_to_f(bufL[i]) * t);
+      bufR[i] = f_to_i16(i16_to_f(bufR[i]) * t);
+      undoL[i] = bufL[i];
+      undoR[i] = bufR[i];
+
+      int32_t e = loop_len - 1 - i;
+      bufL[e] = f_to_i16(i16_to_f(bufL[e]) * t);
+      bufR[e] = f_to_i16(i16_to_f(bufR[e]) * t);
+      undoL[e] = bufL[e];
+      undoR[e] = bufR[e];
+   }
+
+   read_pos = 0.0f;
+   read_pos_r = 0.0f;
+   write_pos = 0;
+   pp_dir_l = 1.0f;
+   pp_dir_r = 1.0f;
+   state = ST_PLAY;
+   pending_stop_rec = 0;
+   undo_needs_sync = 0;
+   undo_available = 0;
+   out_loop_pulse = 1;
+}
+
+void start_recording_now(int32_t bars, int32_t sync_mode) {
+   state = ST_REC;
+   write_pos = 0;
+   read_pos = 0.0f;
+   read_pos_r = 0.0f;
+   rec_beats_elapsed = 0;
+   pending_stop_rec = 0;
+   undo_available = 0;
+   undo_needs_sync = 0;
+   glitch_active = 0;
+   slice_rev = 0;
+
+   if (sync_mode > 0) {
+      int32_t total_beats = bars * BEATS_BAR;
+      int32_t tlen = (int32_t)(samples_per_beat * (float)total_beats + 0.5f);
+      if (tlen < 512) tlen = 512;
+      if (tlen > MAX_SAMPLES) tlen = MAX_SAMPLES;
+      target_loop_len = tlen;
+   } else {
+      target_loop_len = MAX_SAMPLES;
+   }
+}
+
+void on_beat_tick(int32_t bars, int32_t sync_mode) {
+   out_beat_pulse = 1;
+   uint8_t is_bar_downbeat = (cur_beat == 0) ? 1 : 0;
+   if (is_bar_downbeat) out_bar_pulse = 1;
+
+   if (state == ST_ARMED) {
+      if (is_bar_downbeat) {
+         start_recording_now(bars, sync_mode);
+      }
+   } else if (state == ST_REC && sync_mode > 0) {
+      rec_beats_elapsed++;
+      int32_t total_beats = bars * BEATS_BAR;
+      if (sync_mode == 2) {
+         if (rec_beats_elapsed >= total_beats || (pending_stop_rec && is_bar_downbeat)) {
+            finish_initial_recording();
+         }
+      } else if (pending_stop_rec && is_bar_downbeat) {
+         finish_initial_recording();
+      }
+   } else if (pending_odub_toggle && is_bar_downbeat) {
+      pending_odub_toggle = 0;
+      if (state == ST_PLAY) {
+         state = ST_OVERDUB;
+         undo_available = 1;
+         undo_needs_sync = 0;
+      } else if (state == ST_OVERDUB) {
+         state = ST_PLAY;
+         undo_needs_sync = 1;
+         undo_sync_pos = 0;
+      }
+   }
+
+   cur_beat++;
+   if (cur_beat >= BEATS_BAR) {
+      cur_beat = 0;
+      cur_bar++;
+      if (cur_bar >= bars) cur_bar = 0;
+   }
+}
+      ]]></code.declaration>
+      <code.init><![CDATA[
+static int16_t _bufL[attr_poly][MAX_SAMPLES]  __attribute__ ((section (".sdram")));
+static int16_t _bufR[attr_poly][MAX_SAMPLES]  __attribute__ ((section (".sdram")));
+static int16_t _undoL[attr_poly][MAX_SAMPLES] __attribute__ ((section (".sdram")));
+static int16_t _undoR[attr_poly][MAX_SAMPLES] __attribute__ ((section (".sdram")));
+
+bufL  = &_bufL[parent->polyIndex][0];
+bufR  = &_bufR[parent->polyIndex][0];
+undoL = &_undoL[parent->polyIndex][0];
+undoR = &_undoR[parent->polyIndex][0];
+
+state = ST_EMPTY;
+loop_len = 0;
+target_loop_len = MAX_SAMPLES;
+write_pos = 0;
+read_pos = 0.0f;
+read_pos_r = 0.0f;
+cur_speed = 1.0f;
+pp_dir_l = 1.0f;
+pp_dir_r = 1.0f;
+
+xf_old_pos = 0.0f;
+xf_rem = 0;
+
+undo_sync_pos = 0;
+undo_needs_sync = 0;
+undo_available = 0;
+
+pending_stop_rec = 0;
+pending_odub_toggle = 0;
+rec_beats_elapsed = 0;
+
+active_bpm = 120.0f;
+last_param_bpm = -1;
+samples_per_beat = ((float)SAMPLERATE * 60.0f) / 120.0f;
+beat_sample_acc = 0.0f;
+cur_beat = 0;
+cur_bar = 0;
+
+ext_clk_pulse_cnt = 0;
+ext_clk_samples_since = 0;
+ext_clk_avg_interval = (float)SAMPLERATE / 48.0f;
+ext_clk_locked = 0;
+
+tap_samples_since = SAMPLERATE * 5;
+tap_count = 0;
+tap_idx = 0;
+for (int i = 0; i < 4; i++) tap_intervals[i] = 0.0f;
+
+prev_rec = 0; prev_odub = 0; prev_play = 0; prev_clear = 0;
+prev_undo = 0; prev_tap = 0; prev_ext_clk = 0; prev_ext_rst = 0;
+
+out_beat_pulse = 0; out_bar_pulse = 0; out_loop_pulse = 0;
+
+rng_state = 0x13579BDFu;
+freeze_active = 0;
+freeze_start_pos = 0.0f;
+freeze_len = 2400.0f;
+freeze_phase = 0.0f;
+
+subdiv_acc = 0.0f;
+slice_rev = 0;
+glitch_active = 0;
+glitch_start = 0.0f;
+glitch_len = 1200.0f;
+glitch_phase = 0.0f;
+crush_acc = 0.0f;
+crush_holdL = 0.0f;
+crush_holdR = 0.0f;
+
+wow_phase = 0.0f;
+dropout_env = 1.0f;
+
+svf_lpL = 0.0f; svf_bpL = 0.0f;
+svf_lpR = 0.0f; svf_bpR = 0.0f;
+out_gain_smooth = 0.0f;
+      ]]></code.init>
+      <code.krate><![CDATA[
+int32_t sync_mode = param_sync;
+int32_t bars      = param_bars < 1 ? 1 : param_bars;
+int32_t quantize  = param_quantize;
+int32_t mode      = param_mode;
+
+// --- 1. BPM ---
+if (param_bpm != last_param_bpm) {
+   last_param_bpm = param_bpm;
+   if (sync_mode != 2) {
+      active_bpm = (float)param_bpm;
+      if (active_bpm < 30.0f) active_bpm = 30.0f;
+      if (active_bpm > 260.0f) active_bpm = 260.0f;
+      samples_per_beat = ((float)SAMPLERATE * 60.0f) / active_bpm;
+   }
+}
+
+// --- 2. Tap Tempo ---
+uint8_t tap_in = (inlet_tap > 0) ? 1 : 0;
+uint8_t tap_rise = (tap_in && !prev_tap) ? 1 : 0;
+prev_tap = tap_in;
+if (tap_samples_since < SAMPLERATE * 5) tap_samples_since += BUFSIZE;
+if (tap_rise) {
+   if (tap_samples_since >= (int32_t)(SAMPLERATE * 0.22f) &&
+       tap_samples_since <= (int32_t)(SAMPLERATE * 2.2f)) {
+      tap_intervals[tap_idx] = (float)tap_samples_since;
+      tap_idx = (tap_idx + 1) & 3;
+      if (tap_count < 4) tap_count++;
+      float sum = 0.0f;
+      for (int i = 0; i < tap_count; i++) sum += tap_intervals[i];
+      samples_per_beat = sum / (float)tap_count;
+      active_bpm = ((float)SAMPLERATE * 60.0f) / samples_per_beat;
+      if (active_bpm < 30.0f) active_bpm = 30.0f;
+      if (active_bpm > 260.0f) active_bpm = 260.0f;
+   } else {
+      tap_count = 0; tap_idx = 0;
+   }
+   tap_samples_since = 0;
+   if (sync_mode == 1) beat_sample_acc = 0.0f;
+}
+
+// --- 3. External Reset & Clock ---
+uint8_t rst_in = (inlet_ext_rst > 0) ? 1 : 0;
+if (rst_in && !prev_ext_rst) {
+   ext_clk_pulse_cnt = 0;
+   cur_beat = 0; cur_bar = 0;
+   beat_sample_acc = 0.0f;
+   if (sync_mode == 2 && (state == ST_PLAY || state == ST_OVERDUB) && loop_len > 0) {
+      read_pos = 0.0f; read_pos_r = 0.0f;
+      out_loop_pulse = 1;
+   }
+}
+prev_ext_rst = rst_in;
+
+uint8_t clk_in = (inlet_ext_clk > 0) ? 1 : 0;
+uint8_t clk_rise = (clk_in && !prev_ext_clk) ? 1 : 0;
+prev_ext_clk = clk_in;
+if (ext_clk_samples_since < SAMPLERATE * 4) ext_clk_samples_since += BUFSIZE;
+if (sync_mode == 2 && clk_rise) {
+   if (ext_clk_samples_since > 0 && ext_clk_samples_since < SAMPLERATE * 3) {
+      if (!ext_clk_locked) {
+         ext_clk_avg_interval = (float)ext_clk_samples_since;
+         ext_clk_locked = 1;
+      } else {
+         ext_clk_avg_interval = ext_clk_avg_interval * 0.85f + (float)ext_clk_samples_since * 0.15f;
+      }
+      samples_per_beat = ext_clk_avg_interval * (float)CLK_PPQN;
+      if (samples_per_beat > 1000.0f) {
+         active_bpm = ((float)SAMPLERATE * 60.0f) / samples_per_beat;
+      }
+   }
+   ext_clk_samples_since = 0;
+   if (ext_clk_pulse_cnt == 0) on_beat_tick(bars, sync_mode);
+   ext_clk_pulse_cnt++;
+   if (ext_clk_pulse_cnt >= CLK_PPQN) ext_clk_pulse_cnt = 0;
+}
+
+// --- 4. Transport Triggers (UI buttons OR inlets) ---
+uint8_t rec_in   = (param_rec > 0 || inlet_rec > 0) ? 1 : 0;
+uint8_t odub_in  = (inlet_overdub > 0) ? 1 : 0;
+uint8_t play_in  = (param_play > 0 || inlet_play_stop > 0) ? 1 : 0;
+uint8_t clear_in = (param_clear > 0 || inlet_clear > 0) ? 1 : 0;
+uint8_t undo_in  = (param_undo > 0 || inlet_undo > 0) ? 1 : 0;
+
+uint8_t rec_rise   = (rec_in && !prev_rec) ? 1 : 0;
+uint8_t odub_rise  = (odub_in && !prev_odub) ? 1 : 0;
+uint8_t play_rise  = (play_in && !prev_play) ? 1 : 0;
+uint8_t clear_rise = (clear_in && !prev_clear) ? 1 : 0;
+uint8_t undo_rise  = (undo_in && !prev_undo) ? 1 : 0;
+
+prev_rec = rec_in; prev_odub = odub_in; prev_play = play_in;
+prev_clear = clear_in; prev_undo = undo_in;
+
+if (clear_rise) {
+   state = ST_EMPTY;
+   loop_len = 0; write_pos = 0;
+   read_pos = 0.0f; read_pos_r = 0.0f;
+   undo_available = 0; undo_needs_sync = 0;
+   pending_stop_rec = 0; pending_odub_toggle = 0;
+   freeze_active = 0; glitch_active = 0;
+}
+
+if (undo_rise && undo_available && loop_len > 0) {
+   int16_t *tmpL = bufL; bufL = undoL; undoL = tmpL;
+   int16_t *tmpR = bufR; bufR = undoR; undoR = tmpR;
+   undo_needs_sync = 0;
+}
+
+if (play_rise && loop_len > 0) {
+   if (state == ST_PLAY || state == ST_OVERDUB) {
+      state = ST_STOPPED;
+      pending_odub_toggle = 0;
+   } else if (state == ST_STOPPED) {
+      read_pos = 0.0f; read_pos_r = 0.0f;
+      state = ST_PLAY;
+   }
+}
+
+if (rec_rise) {
+   if (state == ST_EMPTY) {
+      if (sync_mode > 0 && quantize) {
+         state = ST_ARMED;
+      } else {
+         start_recording_now(bars, sync_mode);
+      }
+   } else if (state == ST_ARMED) {
+      state = ST_EMPTY;
+   } else if (state == ST_REC) {
+      if (sync_mode > 0 && quantize) pending_stop_rec = 1;
+      else finish_initial_recording();
+   } else if (state == ST_PLAY) {
+      if (sync_mode > 0 && quantize) pending_odub_toggle = 1;
+      else { state = ST_OVERDUB; undo_available = 1; undo_needs_sync = 0; }
+   } else if (state == ST_OVERDUB) {
+      if (sync_mode > 0 && quantize) pending_odub_toggle = 1;
+      else { state = ST_PLAY; undo_needs_sync = 1; undo_sync_pos = 0; }
+   } else if (state == ST_STOPPED) {
+      read_pos = 0.0f; read_pos_r = 0.0f;
+      state = ST_PLAY;
+   }
+}
+
+if (odub_rise && loop_len > 0) {
+   if (state == ST_PLAY) {
+      if (sync_mode > 0 && quantize) pending_odub_toggle = 1;
+      else { state = ST_OVERDUB; undo_available = 1; undo_needs_sync = 0; }
+   } else if (state == ST_OVERDUB) {
+      if (sync_mode > 0 && quantize) pending_odub_toggle = 1;
+      else { state = ST_PLAY; undo_needs_sync = 1; undo_sync_pos = 0; }
+   }
+}
+
+// --- 5. Lazy Undo Sync ---
+if (state == ST_PLAY && undo_needs_sync && loop_len > 0) {
+   int32_t end = undo_sync_pos + 512;
+   if (end > loop_len) end = loop_len;
+   for (int32_t i = undo_sync_pos; i < end; i++) {
+      undoL[i] = bufL[i];
+      undoR[i] = bufR[i];
+   }
+   undo_sync_pos = end;
+   if (undo_sync_pos >= loop_len) undo_needs_sync = 0;
+}
+
+// --- 6. Creative Parameters ---
+float chaos = (float)(param_chaos + inlet_chaos_cv) * (1.0f / (float)(1 << 27));
+if (chaos < 0.0f) chaos = 0.0f;
+if (chaos > 1.0f) chaos = 1.0f;
+
+float speed_norm = (float)(param_speed + inlet_speed_cv) * (1.0f / (float)(1 << 27));
+if (speed_norm > 1.0f) speed_norm = 1.0f;
+if (speed_norm < -1.0f) speed_norm = -1.0f;
+
+// Continuous -1..+1 oct (0.5x .. 2.0x) with subtle center detent around 1.0x
+float target_speed = (fabsf(speed_norm) < 0.03f) ? 1.0f : powf(2.0f, speed_norm);
+uint8_t is_rev = ((param_reverse > 0) ^ (inlet_reverse > 0)) ? 1 : 0;
+if (is_rev) target_speed = -target_speed;
+
+float start_frac = (float)(param_start + inlet_start_cv) * (1.0f / (float)(1 << 27));
+if (start_frac < 0.0f) start_frac = 0.0f;
+if (start_frac > 0.98f) start_frac = 0.98f;
+
+float win_frac = (float)(param_window - inlet_win_cv) * (1.0f / (float)(1 << 27));
+if (win_frac < 0.005f) win_frac = 0.005f;
+if (win_frac > 1.0f) win_frac = 1.0f;
+
+float win_start = start_frac * (float)loop_len;
+float win_len   = win_frac * (float)loop_len;
+if (win_len < 480.0f) win_len = 480.0f;
+if (loop_len > 0 && win_len > (float)loop_len) win_len = (float)loop_len;
+
+// Freeze / Stutter
+uint8_t want_freeze = ((param_freeze > 0 || inlet_freeze > 0) &&
+                       (state == ST_PLAY || state == ST_OVERDUB) && loop_len > 0) ? 1 : 0;
+if (want_freeze && !freeze_active) {
+   freeze_active = 1;
+   freeze_start_pos = win_start + read_pos;
+   freeze_phase = 0.0f;
+   // Chaos controls stutter subdivision: 1/4 -> 1/8 -> 1/16 -> 1/32
+   float div = (chaos < 0.25f) ? 0.5f : (chaos < 0.55f ? 0.25f : (chaos < 0.8f ? 0.125f : 0.0625f));
+   freeze_len = samples_per_beat * div;
+   if (freeze_len < 240.0f) freeze_len = 240.0f;
+   if (freeze_len > (float)loop_len) freeze_len = (float)loop_len;
+} else if (!want_freeze && freeze_active) {
+   freeze_active = 0;
+}
+
+// Bipolar DJ SVF Filter (-1 = warm LP, 0 = bypass, +1 = airy HP)
+float filt_norm = (float)param_filter * (1.0f / (float)(1 << 27));
+if (filt_norm > 1.0f) filt_norm = 1.0f;
+if (filt_norm < -1.0f) filt_norm = -1.0f;
+int32_t filt_mode = 0; // 0: bypass, -1: LP, +1: HP
+float svf_f = 0.5f;
+float svf_q = 0.72f;
+if (filt_norm < -0.03f) {
+   filt_mode = -1;
+   float t = 1.0f + filt_norm; // 0.97 -> 0.0
+   float fc = 140.0f * powf(95.0f, t); // 140 Hz .. 13.3 kHz
+   svf_f = 2.0f * 3.14159265f * fc * (1.0f / (float)SAMPLERATE);
+   if (svf_f > 0.85f) svf_f = 0.85f;
+   svf_q = 0.72f - (-filt_norm) * 0.22f; // gentle musical resonance
+} else if (filt_norm > 0.03f) {
+   filt_mode = 1;
+   float fc = 65.0f * powf(85.0f, filt_norm); // 65 Hz .. 5.5 kHz
+   svf_f = 2.0f * 3.14159265f * fc * (1.0f / (float)SAMPLERATE);
+   if (svf_f > 0.85f) svf_f = 0.85f;
+   svf_q = 0.72f - filt_norm * 0.22f;
+}
+
+float fb_gain = (float)param_feedback * (1.0f / (float)(1 << 27));
+float wet_mix = (float)param_mix * (1.0f / (float)(1 << 27));
+float dry_mix = 1.0f - wet_mix;
+
+// Subdivision length for Slice / Glitch (1/8th or 1/16th depending on chaos)
+float subdiv_len = samples_per_beat * (chaos > 0.6f ? 0.25f : 0.5f);
+if (subdiv_len < 600.0f) subdiv_len = 600.0f;
+
+// --- 7. Audio Block Processing (BUFSIZE = 16) ---
+for (int i = 0; i < BUFSIZE; i++) {
+   if (sync_mode == 1) {
+      beat_sample_acc += 1.0f;
+      if (beat_sample_acc >= samples_per_beat) {
+         beat_sample_acc -= samples_per_beat;
+         on_beat_tick(bars, sync_mode);
+      }
+   }
+
+   float inL_f = (float)inlet_inL[i] * (1.0f / (float)(1 << 27));
+   float inR_f = (float)inlet_inR[i] * (1.0f / (float)(1 << 27));
+   float loopL_f = 0.0f;
+   float loopR_f = 0.0f;
+
+   if (state == ST_REC) {
+      if (write_pos < MAX_SAMPLES) {
+         int16_t sL = f_to_i16(inL_f);
+         int16_t sR = f_to_i16(inR_f);
+         bufL[write_pos]  = sL;
+         bufR[write_pos]  = sR;
+         undoL[write_pos] = sL;
+         undoR[write_pos] = sR;
+         write_pos++;
+      }
+      if ((sync_mode == 1 && write_pos >= target_loop_len) || write_pos >= MAX_SAMPLES) {
+         finish_initial_recording();
+      }
+      out_gain_smooth += (0.0f - out_gain_smooth) * 0.02f;
+   }
+   else if ((state == ST_PLAY || state == ST_OVERDUB) && loop_len > 0) {
+      // Smooth tape inertia slew on speed & reverse brake
+      cur_speed += (target_speed - cur_speed) * 0.0045f;
+      float eff_speed = cur_speed;
+
+      // Mode-specific tape wow/flutter
+      if (mode == MD_TAPE && chaos > 0.01f) {
+         wow_phase += 0.000035f + chaos * 0.00004f;
+         if (wow_phase >= 1.0f) wow_phase -= 1.0f;
+         eff_speed *= (1.0f + fast_tri_sin(wow_phase) * chaos * 0.022f);
+      }
+
+      // Rhythmic subdivision clock for Slice & Glitch
+      if ((mode == MD_SLICE || mode == MD_GLITCH) && !freeze_active && chaos > 0.04f) {
+         subdiv_acc += 1.0f;
+         if (subdiv_acc >= subdiv_len) {
+            subdiv_acc -= subdiv_len;
+            float r = rng_unit();
+            if (mode == MD_SLICE) {
+               if (r < chaos * 0.85f) {
+                  float old_abs = win_start + read_pos;
+                  trigger_jump(old_abs);
+                  int32_t n_slices = (chaos > 0.55f) ? 16 : 8;
+                  int32_t pick = (int32_t)(xorshift32() % (uint32_t)n_slices);
+                  read_pos = ((float)pick / (float)n_slices) * win_len;
+                  slice_rev = (rng_unit() < chaos * 0.45f) ? 1 : 0;
+               } else {
+                  slice_rev = 0;
+               }
+            } else { // MD_GLITCH
+               if (r < chaos * 0.72f) {
+                  float old_abs = win_start + read_pos;
+                  trigger_jump(old_abs);
+                  glitch_active = 1;
+                  glitch_start = old_abs;
+                  glitch_phase = 0.0f;
+                  float gdiv = (rng_unit() < 0.5f) ? 0.125f : 0.0625f;
+                  glitch_len = samples_per_beat * gdiv;
+                  if (glitch_len < 180.0f) glitch_len = 180.0f;
+                  if (glitch_len > win_len) glitch_len = win_len;
+                  slice_rev = (rng_unit() < chaos * 0.5f) ? 1 : 0;
+               } else {
+                  glitch_active = 0;
+                  slice_rev = 0;
+               }
+            }
+         }
+      } else {
+         glitch_active = 0;
+         slice_rev = 0;
+      }
+
+      float rL = 0.0f, rR = 0.0f;
+      float env_xf = 1.0f;
+      float write_abs_pos = win_start + read_pos;
+
+      if (freeze_active) {
+         float pos = freeze_start_pos + freeze_phase;
+         read_interp(pos, rL, rR);
+         if (freeze_phase < 48.0f) env_xf = freeze_phase * (1.0f / 48.0f);
+         else if (freeze_phase > freeze_len - 48.0f) env_xf = (freeze_len - freeze_phase) * (1.0f / 48.0f);
+         if (env_xf < 0.0f) env_xf = 0.0f;
+         freeze_phase += fabsf(eff_speed);
+         if (freeze_phase >= freeze_len) freeze_phase -= freeze_len;
+      }
+      else if (glitch_active) {
+         float gdir = slice_rev ? -1.0f : 1.0f;
+         float pos = glitch_start + (slice_rev ? (glitch_len - glitch_phase) : glitch_phase);
+         read_interp(pos, rL, rR);
+         if (glitch_phase < 32.0f) env_xf = glitch_phase * (1.0f / 32.0f);
+         else if (glitch_phase > glitch_len - 32.0f) env_xf = (glitch_len - glitch_phase) * (1.0f / 32.0f);
+         if (env_xf < 0.0f) env_xf = 0.0f;
+         glitch_phase += fabsf(eff_speed);
+         if (glitch_phase >= glitch_len) glitch_phase -= glitch_len;
+         // Keep main playhead advancing underneath so groove stays locked
+         read_pos += eff_speed;
+         if (read_pos >= win_len) read_pos -= win_len;
+         else if (read_pos < 0.0f) read_pos += win_len;
+         // Optional sample-rate crush when chaos > 0.45
+         if (chaos > 0.45f) {
+            float sr_div = 1.0f + (chaos - 0.45f) * 14.0f;
+            crush_acc += 1.0f;
+            if (crush_acc >= sr_div) {
+               crush_acc -= sr_div;
+               crush_holdL = rL;
+               crush_holdR = rR;
+            }
+            rL = crush_holdL;
+            rR = crush_holdR;
+         }
+         (void)gdir;
+      }
+      else if (mode == MD_PINGPONG) {
+         // Bidirectional pendulum L & R with subtle polyrhythmic stereo drift from chaos
+         float posL = win_start + read_pos;
+         float posR = win_start + read_pos_r;
+         float aL, tmpR, tmpL, aR;
+         read_interp(posL, aL, tmpR);
+         read_interp(posR, tmpL, aR);
+         rL = aL;
+         rR = aR;
+         write_abs_pos = posL;
+
+         float stepL = fabsf(eff_speed) * pp_dir_l;
+         float stepR = fabsf(eff_speed) * (1.0f + chaos * 0.035f) * pp_dir_r;
+         read_pos += stepL;
+         if (read_pos >= win_len - 1.0f) { read_pos = win_len - 1.0f; pp_dir_l = -1.0f; out_loop_pulse = 1; }
+         else if (read_pos <= 0.0f) { read_pos = 0.0f; pp_dir_l = 1.0f; out_loop_pulse = 1; }
+
+         read_pos_r += stepR;
+         if (read_pos_r >= win_len - 1.0f) { read_pos_r = win_len - 1.0f; pp_dir_r = -1.0f; }
+         else if (read_pos_r <= 0.0f) { read_pos_r = 0.0f; pp_dir_r = 1.0f; }
+      }
+      else {
+         // Standard / Tape / Shimmer / Slice playback
+         if (win_len < (float)loop_len) {
+            if (read_pos < 96.0f) env_xf = read_pos * (1.0f / 96.0f);
+            else if (read_pos > win_len - 96.0f) env_xf = (win_len - read_pos) * (1.0f / 96.0f);
+            if (env_xf < 0.0f) env_xf = 0.0f;
+         }
+         float abs_pos = win_start + read_pos;
+         write_abs_pos = abs_pos;
+         read_interp(abs_pos, rL, rR);
+
+         // Shimmer Mode: Add 2nd harmonic stereo playhead (+1 octave, or +5th at high chaos)
+         if (mode == MD_SHIMMER && chaos > 0.01f) {
+            float shim_ratio = (chaos > 0.72f) ? 1.4983f : 2.0f; // +5th or +1 oct
+            float sL, sR;
+            read_interp(win_start + read_pos_r, sL, sR);
+            // Cross-stereo shimmer blend
+            float sh = chaos * 0.75f;
+            rL = rL * (1.0f - sh * 0.35f) + sR * sh;
+            rR = rR * (1.0f - sh * 0.35f) + sL * sh;
+
+            read_pos_r += eff_speed * shim_ratio;
+            while (read_pos_r >= win_len) read_pos_r -= win_len;
+            while (read_pos_r < 0.0f) read_pos_r += win_len;
+         }
+
+         float step = (mode == MD_SLICE && slice_rev) ? -eff_speed : eff_speed;
+         read_pos += step;
+         if (read_pos >= win_len) {
+            read_pos -= win_len;
+            out_loop_pulse = 1;
+         } else if (read_pos < 0.0f) {
+            read_pos += win_len;
+            out_loop_pulse = 1;
+         }
+      }
+
+      // Clickless crossfade on slice/glitch jumps
+      if (xf_rem > 0) {
+         float oL, oR;
+         read_interp(xf_old_pos, oL, oR);
+         xf_old_pos += cur_speed;
+         float t = (float)xf_rem * (1.0f / (float)JUMP_XFADE);
+         rL = rL * (1.0f - t) + oL * t;
+         rR = rR * (1.0f - t) + oR * t;
+         xf_rem--;
+      }
+
+      // Tape Mode: warm saturation & subtle random micro-dropouts
+      if (mode == MD_TAPE && chaos > 0.02f) {
+         rL = soft_sat(rL, chaos * 0.8f);
+         rR = soft_sat(rR, chaos * 0.8f);
+         if (chaos > 0.35f && (xorshift32() & 0x3FFF) == 0) {
+            dropout_env = 1.0f - chaos * 0.75f;
+         }
+         dropout_env += (1.0f - dropout_env) * 0.002f;
+         rL *= dropout_env;
+         rR *= dropout_env;
+      }
+
+      // Bipolar DJ SVF Filter
+      if (filt_mode != 0) {
+         svf_lpL += svf_f * svf_bpL;
+         float hpL = rL - svf_lpL - svf_q * svf_bpL;
+         svf_bpL += svf_f * hpL;
+         rL = (filt_mode < 0) ? svf_lpL : hpL;
+
+         svf_lpR += svf_f * svf_bpR;
+         float hpR = rR - svf_lpR - svf_q * svf_bpR;
+         svf_bpR += svf_f * hpR;
+         rR = (filt_mode < 0) ? svf_lpR : hpR;
+      }
+
+      // Overdub write-back with Frippertronics feedback decay
+      if (state == ST_OVERDUB && !freeze_active && !glitch_active) {
+         float flen = (float)loop_len;
+         while (write_abs_pos >= flen) write_abs_pos -= flen;
+         while (write_abs_pos < 0.0f) write_abs_pos += flen;
+         int32_t widx = (int32_t)write_abs_pos;
+         if (widx >= 0 && widx < loop_len) {
+            float newL = soft_sat(rL * fb_gain + inL_f, 0.15f);
+            float newR = soft_sat(rR * fb_gain + inR_f, 0.15f);
+            bufL[widx] = f_to_i16(newL);
+            bufR[widx] = f_to_i16(newR);
+         }
+      }
+
+      out_gain_smooth += (1.0f - out_gain_smooth) * 0.02f;
+      loopL_f = rL * env_xf * out_gain_smooth;
+      loopR_f = rR * env_xf * out_gain_smooth;
+   }
+   else {
+      out_gain_smooth += (0.0f - out_gain_smooth) * 0.02f;
+   }
+
+   float mixL = inL_f * dry_mix + loopL_f * wet_mix;
+   float mixR = inR_f * dry_mix + loopR_f * wet_mix;
+
+   outlet_loopL[i] = __SSAT((int32_t)(loopL_f * (float)(1 << 27)), 28);
+   outlet_loopR[i] = __SSAT((int32_t)(loopR_f * (float)(1 << 27)), 28);
+   outlet_outL[i]  = __SSAT((int32_t)(mixL * (float)(1 << 27)), 28);
+   outlet_outR[i]  = __SSAT((int32_t)(mixR * (float)(1 << 27)), 28);
+}
+
+// --- 8. K-rate Outlets & Displays ---
+if (loop_len > 0 && win_len > 0.0f) {
+   outlet_phase = (int32_t)((read_pos / win_len) * (float)(1 << 27));
+} else if (state == ST_REC && target_loop_len > 0) {
+   outlet_phase = (int32_t)(((float)write_pos / (float)target_loop_len) * (float)(1 << 27));
+} else {
+   outlet_phase = 0;
+}
+
+outlet_beat_trig = out_beat_pulse; out_beat_pulse = 0;
+outlet_bar_trig  = out_bar_pulse;  out_bar_pulse  = 0;
+outlet_loop_trig = out_loop_pulse; out_loop_pulse = 0;
+
+int32_t bpm_int = (int32_t)(active_bpm + 0.5f);
+outlet_bpm_out  = bpm_int;
+outlet_state    = state;
+outlet_cur_beat = cur_beat + 1;
+outlet_cur_bar  = cur_bar + 1;
+
+disp_d_bpm  = bpm_int;
+disp_d_bar  = cur_bar + 1;
+disp_d_beat = cur_beat + 1;
+disp_d_rec  = (state == ST_REC || state == ST_ARMED) ? 1 : 0;
+disp_d_play = (state == ST_PLAY || state == ST_OVERDUB) ? 1 : 0;
+disp_d_odub = (state == ST_OVERDUB) ? 1 : 0;
+      ]]></code.krate>
+   </obj.normal>
+</objdefs>

@@ -6,7 +6,7 @@ import axoloti.live.host.HostPatchContext;
 import axoloti.patch.object.IAxoObjectInstance;
 
 /**
- * Audio-rate and control-rate filter nodes (filter/*, kfilter/*, aksofix/filter/*).
+ * Audio-rate and control-rate filter nodes (filter/*, kfilter/*, REBORN/filter/*).
  */
 public final class FilterNodes {
 
@@ -129,7 +129,7 @@ public final class FilterNodes {
     }
 
     /**
-     * Exact Java port of objects/aksofix/filter/vcf_character.axo:
+     * Exact Java port of objects/REBORN/filter/vcf_character.axo:
      * 4 analog-modeled characters (0:Moog 24dB Ladder, 1:Korg MS-20, 2:SEM SVF, 3:Acid 303)
      * with 2x oversampling, keytrack, bipolar env_amt modulation, drive, and LP/BP/HP/Notch.
      */
@@ -315,6 +315,7 @@ public final class FilterNodes {
     private static final class FdbkCombNode extends HostNode {
         private final float[] buf = new float[4096];
         private int idx = 0;
+        private float dcIn = 0f, dcOut = 0f;
 
         FdbkCombNode(IAxoObjectInstance inst) {
             super(inst);
@@ -323,15 +324,19 @@ public final class FilterNodes {
         @Override
         public void process(HostPatchContext ctx) {
             int delay = HostDspMath.clampInt(attrInt("delay", 256), 1, buf.length - 1);
-            float a = HostDspMath.clamp(paramNorm("a", paramNorm(0, 0.5f)), -0.98f, 0.98f);
+            float a = HostDspMath.clamp(paramNorm("a", paramNorm(0, 0.5f)), -0.94f, 0.94f);
             float b = HostDspMath.clamp(paramNorm("b", paramNorm(1, 0.5f)), -0.98f, 0.98f);
             float[] in = inAudio(0);
             float[] out = outAudio(0);
             for (int i = 0; i < B; i++) {
                 int rIdx = (idx - delay) & (buf.length - 1);
                 float d = buf[rIdx];
-                float y = in[i] + a * d;
-                buf[idx] = HostDspMath.softClip(y);
+                float fb = in[i] * 0.5f + a * d;
+                float dc = fb - dcIn + 0.995f * dcOut;
+                dcIn = fb;
+                dcOut = dc;
+                float y = HostDspMath.softClip(dc);
+                buf[idx] = y;
                 out[i] = y * b;
                 idx = (idx + 1) & (buf.length - 1);
             }

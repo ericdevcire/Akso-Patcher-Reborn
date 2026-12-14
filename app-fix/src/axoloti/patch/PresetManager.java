@@ -16,7 +16,7 @@ import java.util.logging.Logger;
  * A preset is a snapshot of every parameter of the patch (top level, which
  * includes the parameters a subpatch shows on its parent). Preset k is stored
  * as entry k of each parameter's preset list, the storage the firmware preset
- * table is generated from, so MIDI (aksofix/pgm preset) recalls the same
+ * table is generated from, so MIDI (REBORN/pgm preset) recalls the same
  * presets as the editor. Names and favourites live in the patch's PresetBank.
  * Every change goes through the undo manager.
  */

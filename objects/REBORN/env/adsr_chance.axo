@@ -1,0 +1,187 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="adsr_chance" uuid="9e1b7c34a8d24f50b6c39d12e4f8a705c2b9d404">
+      <sDescription>Probabilistic transient envelope generator with pre-delay, plateau hold, attack/decay slant, curve ease, trigger probability (chance), finite repeats or infinite loop mode, and a gated trigger pass-through output.</sDescription>
+      <author>Eric Avondo</author>
+      <license>GPL</license>
+      <inlets>
+         <bool32.rising name="trig" description="trigger input"/>
+         <frac32 name="delay_cv" description="pre-delay time CV"/>
+         <frac32 name="time_cv" description="total rise + fall time CV"/>
+         <frac32 name="hold_cv" description="peak hold time CV"/>
+         <frac32 name="slant_cv" description="rise / fall balance CV"/>
+         <frac32 name="chance_cv" description="trigger probability CV"/>
+      </inlets>
+      <outlets>
+         <frac32.positive name="env" description="unipolar envelope output"/>
+         <bool32.pulse name="trig_out" description="pulse emitted whenever an envelope fires"/>
+      </outlets>
+      <displays/>
+      <params>
+         <frac32.u.map name="delay" description="pre-rise delay time (0 - 1.5s)"/>
+         <frac32.u.map name="time" description="rise + fall duration (10ms - 5s)"/>
+         <frac32.u.map name="hold" description="peak hold duration (0 - 2s)"/>
+         <frac32.s.map name="slant" description="rise vs fall ratio (-64 percussive, +64 swell)"/>
+         <frac32.s.map name="ease" description="curve shape (-64 exp, 0 lin, +64 log)"/>
+         <frac32.u.map name="chance" description="probability that a trigger fires (0 - 100%)"/>
+         <int32 name="repeat" description="number of automatic re-triggers">
+            <MinValue i="0"/>
+            <MaxValue i="16"/>
+         </int32>
+         <bool32.tgl name="loop" description="continuous self-retriggering mode"/>
+         <bool32.mom name="fire" description="manual trigger button"/>
+      </params>
+      <attribs/>
+      <code.declaration><![CDATA[enum Stage { IDLE = 0, DELAY = 1, RISE = 2, HOLD = 3, FALL = 4 };
+int stage;
+float stagePhase;
+float envVal;
+int repeatsLeft;
+int prevTrig;
+int prevFire;
+uint32_t rng;
+
+inline float randUni() {
+  uint32_t x = rng;
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  rng = x;
+  return (float)(x & 0x00FFFFFFU) * (1.0f / 16777216.0f);
+}
+
+inline float applyEase(float t, float ease) {
+  if (t <= 0.0f) return 0.0f;
+  if (t >= 1.0f) return 1.0f;
+  float p = powf(2.5f, -ease);
+  return powf(t, p);
+}
+]]></code.declaration>
+      <code.init><![CDATA[stage = IDLE;
+stagePhase = 0.0f;
+envVal = 0.0f;
+repeatsLeft = 0;
+prevTrig = 0;
+prevFire = 0;
+rng = 0x51A3C7E9U ^ (uint32_t)(parent->polyIndex * 2654435761U + 29U);
+]]></code.init>
+      <code.krate><![CDATA[float delayNorm = (float)(param_delay + inlet_delay__cv) * (1.0f / 134217728.0f);
+if (delayNorm < 0.0f) delayNorm = 0.0f;
+if (delayNorm > 1.0f) delayNorm = 1.0f;
+
+float timeNorm = (float)(param_time + inlet_time__cv) * (1.0f / 134217728.0f);
+if (timeNorm < 0.0f) timeNorm = 0.0f;
+if (timeNorm > 1.0f) timeNorm = 1.0f;
+
+float holdNorm = (float)(param_hold + inlet_hold__cv) * (1.0f / 134217728.0f);
+if (holdNorm < 0.0f) holdNorm = 0.0f;
+if (holdNorm > 1.0f) holdNorm = 1.0f;
+
+float slant = (float)(param_slant + inlet_slant__cv) * (1.0f / 134217728.0f);
+if (slant < -1.0f) slant = -1.0f;
+if (slant > 1.0f) slant = 1.0f;
+
+float ease = (float)param_ease * (1.0f / 134217728.0f);
+if (ease < -1.0f) ease = -1.0f;
+if (ease > 1.0f) ease = 1.0f;
+
+float chance = (float)(param_chance + inlet_chance__cv) * (1.0f / 134217728.0f);
+if (chance < 0.0f) chance = 0.0f;
+if (chance > 1.0f) chance = 1.0f;
+
+bool loopOn = (param_loop != 0);
+bool trigRise = (inlet_trig > 0 && prevTrig <= 0) || (param_fire > 0 && prevFire <= 0);
+prevTrig = inlet_trig;
+prevFire = param_fire;
+
+float delaySec = delayNorm * delayNorm * 1.5f;
+float totalSec = 0.01f + timeNorm * timeNorm * 5.0f;
+float holdSec = holdNorm * holdNorm * 2.0f;
+float riseFrac = 0.5f + slant * 0.48f;
+float riseSec = totalSec * riseFrac;
+float fallSec = totalSec * (1.0f - riseFrac);
+if (riseSec < 0.002f) riseSec = 0.002f;
+if (fallSec < 0.002f) fallSec = 0.002f;
+
+int firedPulse = 0;
+
+if (trigRise) {
+  if (randUni() <= chance) {
+    stage = (delaySec > 0.001f) ? DELAY : RISE;
+    stagePhase = 0.0f;
+    repeatsLeft = param_repeat;
+    firedPulse = 1;
+  }
+} else if (stage == IDLE && loopOn) {
+  if (randUni() <= chance) {
+    stage = (delaySec > 0.001f) ? DELAY : RISE;
+    stagePhase = 0.0f;
+    firedPulse = 1;
+  } else {
+    // Wait one cycle duration in delay/silent rest before trying again
+    stage = DELAY;
+    stagePhase = 0.0f;
+    delaySec = (delaySec > 0.05f) ? delaySec : (totalSec * 0.5f);
+  }
+}
+
+const float kDt = 1.0f / 3000.0f;
+switch (stage) {
+  case DELAY:
+    envVal = 0.0f;
+    stagePhase += kDt / ((delaySec > 0.001f) ? delaySec : 0.001f);
+    if (stagePhase >= 1.0f) {
+      stage = RISE;
+      stagePhase = 0.0f;
+    }
+    break;
+  case RISE:
+    stagePhase += kDt / riseSec;
+    if (stagePhase >= 1.0f) {
+      envVal = 1.0f;
+      stagePhase = 0.0f;
+      stage = (holdSec > 0.001f) ? HOLD : FALL;
+    } else {
+      envVal = applyEase(stagePhase, ease);
+    }
+    break;
+  case HOLD:
+    envVal = 1.0f;
+    stagePhase += kDt / ((holdSec > 0.001f) ? holdSec : 0.001f);
+    if (stagePhase >= 1.0f) {
+      stage = FALL;
+      stagePhase = 0.0f;
+    }
+    break;
+  case FALL:
+    stagePhase += kDt / fallSec;
+    if (stagePhase >= 1.0f) {
+      envVal = 0.0f;
+      stagePhase = 0.0f;
+      if (repeatsLeft > 0) {
+        repeatsLeft--;
+        stage = (delaySec > 0.001f) ? DELAY : RISE;
+        firedPulse = 1;
+      } else if (loopOn) {
+        if (randUni() <= chance) {
+          stage = (delaySec > 0.001f) ? DELAY : RISE;
+          firedPulse = 1;
+        } else {
+          stage = IDLE;
+        }
+      } else {
+        stage = IDLE;
+      }
+    } else {
+      envVal = 1.0f - applyEase(stagePhase, -ease);
+    }
+    break;
+  default:
+    envVal = 0.0f;
+    break;
+}
+
+outlet_env = (int32_t)(envVal * 134217727.0f);
+outlet_trig__out = firedPulse;
+]]></code.krate>
+   </obj.normal>
+</objdefs>

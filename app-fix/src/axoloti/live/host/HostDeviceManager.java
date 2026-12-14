@@ -30,7 +30,7 @@ public final class HostDeviceManager {
 
     public static final int SAMPLE_RATE = 48000;
     public static final int BUFSIZE = 16; // Akso k-rate block size (48000 / 16 = 3000 Hz)
-    public static final int[] SUPPORTED_BUFFER_SIZES = {128, 256, 512, 1024};
+    public static final int[] SUPPORTED_BUFFER_SIZES = {32, 64, 128, 256, 512, 1024};
 
     private HostDeviceManager() {
     }
@@ -186,27 +186,55 @@ public final class HostDeviceManager {
             return null;
         }
         AudioFormat[] candidates = {stereoFormat(), monoFormat()};
+        boolean isDefault = (deviceName == null || deviceName.isEmpty() || SYSTEM_DEFAULT.equals(deviceName));
+        if (!isDefault) {
+            TargetDataLine line = tryOpenInputOnMixer(deviceName, candidates, byteBufferSize);
+            if (line != null) {
+                return line;
+            }
+            LOG.log(Level.WARNING, "[HostAudio] Input device not found or unsupported: {0}, falling back to System Default",
+                    deviceName);
+        }
+        // On macOS, prefer the CoreAudio "Default Audio Device" mixer (trying stereo then mono)
+        // before scanning all mixers; otherwise AudioSystem.getLine(stereo) skips a mono default mic
+        // and picks an unrelated virtual stereo device (e.g. Teams Audio).
+        TargetDataLine defLine = tryOpenInputOnMixer("Default Audio Device", candidates, byteBufferSize);
+        if (defLine != null) {
+            return defLine;
+        }
         for (AudioFormat fmt : candidates) {
             DataLine.Info info = new DataLine.Info(TargetDataLine.class, fmt);
             try {
-                if (deviceName != null && !deviceName.isEmpty() && !SYSTEM_DEFAULT.equals(deviceName)) {
-                    for (Mixer.Info mi : AudioSystem.getMixerInfo()) {
-                        if (deviceName.equals(mi.getName())) {
-                            Mixer m = AudioSystem.getMixer(mi);
-                            if (m.isLineSupported(info)) {
-                                TargetDataLine line = (TargetDataLine) m.getLine(info);
-                                line.open(fmt, byteBufferSize);
-                                return line;
-                            }
-                        }
-                    }
-                } else if (AudioSystem.isLineSupported(info)) {
+                if (AudioSystem.isLineSupported(info)) {
                     TargetDataLine line = (TargetDataLine) AudioSystem.getLine(info);
                     line.open(fmt, byteBufferSize);
                     return line;
                 }
             } catch (Throwable ex) {
-                LOG.log(Level.FINE, "[HostAudio] Could not open input format " + fmt + ": " + ex.getMessage());
+                LOG.log(Level.FINE, "[HostAudio] Could not open default input format " + fmt + ": " + ex.getMessage());
+            }
+        }
+        LOG.log(Level.WARNING, "[HostAudio] Could not open any audio input device (requested: {0})", deviceName);
+        return null;
+    }
+
+    private static TargetDataLine tryOpenInputOnMixer(String mixerName, AudioFormat[] candidates, int byteBufferSize) {
+        for (Mixer.Info mi : AudioSystem.getMixerInfo()) {
+            if (!mixerName.equals(mi.getName())) {
+                continue;
+            }
+            Mixer m = AudioSystem.getMixer(mi);
+            for (AudioFormat fmt : candidates) {
+                DataLine.Info info = new DataLine.Info(TargetDataLine.class, fmt);
+                try {
+                    if (m.isLineSupported(info)) {
+                        TargetDataLine line = (TargetDataLine) m.getLine(info);
+                        line.open(fmt, byteBufferSize);
+                        return line;
+                    }
+                } catch (Throwable ex) {
+                    LOG.log(Level.FINE, "[HostAudio] Could not open input on " + mixerName + " with " + fmt + ": " + ex.getMessage());
+                }
             }
         }
         return null;

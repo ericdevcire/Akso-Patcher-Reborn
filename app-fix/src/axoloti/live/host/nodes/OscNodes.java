@@ -7,7 +7,7 @@ import axoloti.patch.object.IAxoObjectInstance;
 import java.util.Random;
 
 /**
- * Oscillator and Noise synthesis nodes (osc/*, aksofix/osc/*, noise/*).
+ * Oscillator and Noise synthesis nodes (osc/*, REBORN/osc/*, noise/*).
  */
 public final class OscNodes {
 
@@ -17,6 +17,12 @@ public final class OscNodes {
     public static HostNode create(IAxoObjectInstance inst, String t) {
         if (t.contains("osc_morph")) {
             return new OscMorphNode(inst);
+        }
+        if (t.contains("osc_hybrid")) {
+            return new OscHybridNode(inst);
+        }
+        if (t.contains("osc_reson")) {
+            return new OscResonNode(inst);
         }
         if (t.startsWith("osc/brds/")) {
             return new BraidsMacroOscNode(inst, t);
@@ -218,7 +224,7 @@ public final class OscNodes {
     }
 
     /**
-     * Exact Java port of objects/aksofix/osc/osc_morph.axo:
+     * Exact Java port of objects/REBORN/osc/osc_morph.axo:
      * Continuous morph 0:Sin -> 16:Tri -> 32:Saw -> 48:Sqr -> 64:Noise,
      * with Thru-Zero PM / Exp FM, Bipolar Ring / Unipolar AM, and Hard Sync.
      */
@@ -437,6 +443,240 @@ public final class OscNodes {
                 out[i] = s * 0.8f;
             }
             syncOutAudioToAkso(0);
+        }
+    }
+
+    private static final class OscHybridNode extends HostNode {
+        private static final int MAX_VOICES = 8;
+        private final double[] phase = new double[MAX_VOICES];
+        private final float[] noiseLp = new float[MAX_VOICES];
+        private final float[] noiseBp = new float[MAX_VOICES];
+        private final Random rng = new Random(0x13579BDFL);
+        private float envFol = 0f;
+
+        OscHybridNode(IAxoObjectInstance inst) {
+            super(inst);
+            for (int v = 0; v < MAX_VOICES; v++) {
+                phase[v] = (double) v / MAX_VOICES;
+            }
+        }
+
+        @Override
+        public void process(HostPatchContext ctx) {
+            int nVoices = Math.max(4, Math.min(MAX_VOICES, attrInt("voices", 6)));
+            float pitch = paramAkso("pitch", 0f) + (hasInlet("pitch") ? inAkso("pitch") : 0f);
+            double baseDt = HostDspMath.pitchToFreq(pitch) * HostDspMath.INV_SR;
+
+            float detune = HostDspMath.clamp(paramNorm("detune", 0f) + (hasInlet("detune_cv") ? inNorm("detune_cv") : 0f), 0f, 1f);
+            float spread = HostDspMath.clamp(paramNorm("spread", 0f) + (hasInlet("spread_cv") ? inNorm("spread_cv") : 0f), 0f, 1f);
+            float sinLvl = HostDspMath.clamp(paramNorm("sin_lvl", 0f), 0f, 1f);
+            float triLvl = HostDspMath.clamp(paramNorm("tri_lvl", 0f), 0f, 1f);
+            float rectLvl = HostDspMath.clamp(paramNorm("rect_lvl", 0f), 0f, 1f);
+            float noiseLvl = HostDspMath.clamp(paramNorm("noise_lvl", 0f), 0f, 1f);
+            float timbre = HostDspMath.clamp(paramNorm("timbre", 0f) + (hasInlet("timbre_cv") ? inNorm("timbre_cv") : 0f), 0f, 1f);
+            float follow = HostDspMath.clamp(paramNorm("follow", 0f) + (hasInlet("follow_cv") ? inNorm("follow_cv") : 0f), -1f, 1f);
+            float inMix = HostDspMath.clamp(paramNorm("in_mix", 0f), 0f, 1f);
+
+            float triSlope = 0.05f + 0.45f * (1.0f - timbre);
+            float rectPw = 0.5f - 0.46f * timbre;
+            float pmDepth = timbre * 0.35f;
+            float svfF = 0.04f + timbre * 0.45f;
+            float svfQ = 0.95f - timbre * 0.65f;
+            float voiceNorm = (float) (1.0 / Math.sqrt(nVoices));
+
+            double[] voiceDt = new double[nVoices];
+            float[] panL = new float[nVoices];
+            float[] panR = new float[nVoices];
+            for (int v = 0; v < nVoices; v++) {
+                float frac = (nVoices > 1) ? ((float) v / (nVoices - 1) * 2.0f - 1.0f) : 0.0f;
+                double dt = baseDt * Math.pow(2.0, frac * detune);
+                voiceDt[v] = Math.min(0.45, dt);
+                float pan = 0.5f + 0.5f * frac * spread;
+                panL[v] = (float) Math.cos(pan * Math.PI * 0.5);
+                panR[v] = (float) Math.sin(pan * Math.PI * 0.5);
+            }
+
+            float[] inL = hasInlet("inl") ? inAudio("inl") : null;
+            float[] inR = hasInlet("inr") ? inAudio("inr") : null;
+            float[] outL = outAudio(0);
+            float[] outR = outletCount() > 1 ? outAudio(1) : outL;
+
+            for (int i = 0; i < B; i++) {
+                float dryL = (inL != null) ? inL[i] : 0f;
+                float dryR = (inR != null) ? inR[i] : dryL;
+                float inAbs = 0.5f * (Math.abs(dryL) + Math.abs(dryR));
+                float coeff = (inAbs > envFol) ? 0.025f : 0.0018f;
+                envFol += coeff * (inAbs - envFol);
+
+                float dynGain = 1.0f;
+                if (follow > 0.001f) {
+                    float envScaled = Math.min(1.0f, envFol * 4.0f);
+                    dynGain = (1.0f - follow) + follow * envScaled;
+                } else if (follow < -0.001f) {
+                    float envScaled = Math.min(1.0f, envFol * 4.5f);
+                    dynGain = Math.max(0.0f, 1.0f - (-follow) * envScaled);
+                }
+
+                float sumL = 0f;
+                float sumR = 0f;
+                for (int v = 0; v < nVoices; v++) {
+                    double p = phase[v];
+                    float sig = 0f;
+                    if (sinLvl > 0.001f) {
+                        double pm = p + pmDepth * Math.sin(HostDspMath.TWO_PI * p);
+                        sig += sinLvl * (float) Math.sin(HostDspMath.TWO_PI * pm);
+                    }
+                    if (triLvl > 0.001f) {
+                        float pf = (float) p;
+                        float wTri = (pf < triSlope)
+                                ? (-1.0f + 2.0f * (pf / triSlope))
+                                : (1.0f - 2.0f * ((pf - triSlope) / (1.0f - triSlope)));
+                        sig += triLvl * wTri;
+                    }
+                    if (rectLvl > 0.001f) {
+                        sig += rectLvl * ((p < rectPw) ? 1.0f : -1.0f);
+                    }
+                    if (noiseLvl > 0.001f) {
+                        float n = rng.nextFloat() * 2.0f - 1.0f;
+                        float fVoice = Math.min(0.7f, svfF * (0.7f + 0.6f * ((float) v / nVoices)));
+                        float hp = n - noiseLp[v] - svfQ * noiseBp[v];
+                        noiseBp[v] += fVoice * hp;
+                        noiseLp[v] += fVoice * noiseBp[v];
+                        sig += noiseLvl * (noiseLp[v] * (1.0f - timbre) + noiseBp[v] * timbre);
+                    }
+                    p += voiceDt[v];
+                    if (p >= 1.0) p -= 1.0;
+                    phase[v] = p;
+                    sumL += sig * panL[v];
+                    sumR += sig * panR[v];
+                }
+
+                float sL = HostDspMath.softClip(sumL * voiceNorm * dynGain * 0.75f + dryL * inMix);
+                float sR = HostDspMath.softClip(sumR * voiceNorm * dynGain * 0.75f + dryR * inMix);
+                outL[i] = sL;
+                if (outR != outL) {
+                    outR[i] = sR;
+                }
+            }
+            syncOutAudioToAkso(0);
+            if (outletCount() > 1) {
+                syncOutAudioToAkso(1);
+            }
+        }
+    }
+
+    private static final class OscResonNode extends HostNode {
+        private static final int MAX_RES = 6;
+        private static final int MAX_DELAY = 2048;
+        private static final int DELAY_MASK = MAX_DELAY - 1;
+        private static final float[][] CHORD_RATIOS = {
+            { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f },
+            { 1.0f, 1.5f, 2.0f, 3.0f, 4.5f, 6.0f },
+            { 1.0f, 1.1892f, 1.4983f, 1.7818f, 2.2449f, 2.9966f },
+            { 1.0f, 1.4142f, 1.7321f, 2.317f, 2.871f, 3.618f }
+        };
+
+        private final float[][] delayBuf = new float[MAX_RES][MAX_DELAY];
+        private final int[] writePos = new int[MAX_RES];
+        private final float[] lpState = new float[MAX_RES];
+        private final float[] dcIn = new float[MAX_RES];
+        private final float[] dcOut = new float[MAX_RES];
+        private final Random rng = new Random(0x7319BDF5L);
+        private float exciteLp = 0f;
+        private float strikeEnv = 0f;
+        private boolean prevTrig = false;
+
+        OscResonNode(IAxoObjectInstance inst) {
+            super(inst);
+        }
+
+        @Override
+        public void process(HostPatchContext ctx) {
+            int nRes = Math.max(4, Math.min(MAX_RES, attrInt("voices", 6)));
+            float pitch = paramAkso("pitch", 0f) + (hasInlet("pitch") ? inAkso("pitch") : 0f);
+            float baseHz = HostDspMath.clamp(HostDspMath.pitchToFreq(pitch), 28.0f, 4000.0f);
+
+            float spread = HostDspMath.clamp(paramNorm("spread", 0f) + (hasInlet("spread_cv") ? inNorm("spread_cv") : 0f), 0f, 1f);
+            float decay = HostDspMath.clamp(paramNorm("decay", 0.5f) + (hasInlet("decay_cv") ? inNorm("decay_cv") : 0f), 0f, 1f);
+            float damp = HostDspMath.clamp(paramNorm("damp", 0.3f) + (hasInlet("damp_cv") ? inNorm("damp_cv") : 0f), 0f, 1f);
+            float excite = HostDspMath.clamp(paramNorm("excite", 0f) + (hasInlet("excite_cv") ? inNorm("excite_cv") : 0f), 0f, 1f);
+            float inLvl = HostDspMath.clamp(paramNorm("in_lvl", 0f), 0f, 1f);
+            float stereo = HostDspMath.clamp(paramNorm("stereo", 0.5f), 0f, 1f);
+            int chordMode = Math.max(0, Math.min(3, paramInt("chord", 0)));
+
+            boolean trig = hasInlet("trig") && inBool("trig");
+            if (trig && !prevTrig) {
+                strikeEnv = 1.0f;
+            }
+            prevTrig = trig;
+
+            float fbGain = 0.72f + decay * 0.275f;
+            float lpCoeff = 0.92f - damp * 0.82f;
+            float[] delaySamples = new float[nRes];
+            float[] panL = new float[nRes];
+            float[] panR = new float[nRes];
+            for (int r = 0; r < nRes; r++) {
+                float targetRatio = CHORD_RATIOS[chordMode][r];
+                float ratio = 1.0f + (targetRatio - 1.0f) * spread;
+                float d = (float) HostDspMath.SR / (baseHz * ratio);
+                delaySamples[r] = HostDspMath.clamp(d, 8.0f, MAX_DELAY - 4.0f);
+                float frac = (nRes > 1) ? ((float) r / (nRes - 1) * 2.0f - 1.0f) : 0.0f;
+                float pan = 0.5f + 0.5f * frac * stereo;
+                panL[r] = (float) Math.cos(pan * Math.PI * 0.5);
+                panR[r] = (float) Math.sin(pan * Math.PI * 0.5);
+            }
+            float norm = (float) (0.65 / Math.sqrt(nRes));
+
+            float[] inL = hasInlet("inl") ? inAudio("inl") : null;
+            float[] inR = hasInlet("inr") ? inAudio("inr") : null;
+            float[] outL = outAudio(0);
+            float[] outR = outletCount() > 1 ? outAudio(1) : outL;
+
+            for (int i = 0; i < B; i++) {
+                float extL = (inL != null) ? inL[i] : 0f;
+                float extR = (inR != null) ? inR[i] : extL;
+                float extMono = 0.5f * (extL + extR) * inLvl;
+
+                float rawNoise = rng.nextFloat() * 2.0f - 1.0f;
+                exciteLp += 0.22f * (rawNoise - exciteLp);
+                float internalEx = exciteLp * (excite * 0.14f + strikeEnv * 0.65f);
+                strikeEnv *= 0.992f;
+                if (strikeEnv < 0.0001f) strikeEnv = 0f;
+
+                float exc = extMono + internalEx;
+                float sumL = 0f;
+                float sumR = 0f;
+
+                for (int r = 0; r < nRes; r++) {
+                    float[] buf = delayBuf[r];
+                    int wp = writePos[r];
+                    float rp = wp - delaySamples[r];
+                    while (rp < 0f) rp += MAX_DELAY;
+                    int i0 = ((int) rp) & DELAY_MASK;
+                    int i1 = (i0 + 1) & DELAY_MASK;
+                    float frac = rp - (float) Math.floor(rp);
+                    float delayed = buf[i0] + frac * (buf[i1] - buf[i0]);
+
+                    lpState[r] += lpCoeff * (delayed - lpState[r]);
+                    float dc = lpState[r] - dcIn[r] + 0.995f * dcOut[r];
+                    dcIn[r] = lpState[r];
+                    dcOut[r] = dc;
+                    buf[wp] = HostDspMath.softClip(exc + dc * fbGain);
+                    writePos[r] = (wp + 1) & DELAY_MASK;
+
+                    sumL += dc * panL[r];
+                    sumR += dc * panR[r];
+                }
+
+                outL[i] = HostDspMath.softClip(sumL * norm);
+                if (outR != outL) {
+                    outR[i] = HostDspMath.softClip(sumR * norm);
+                }
+            }
+            syncOutAudioToAkso(0);
+            if (outletCount() > 1) {
+                syncOutAudioToAkso(1);
+            }
         }
     }
 }

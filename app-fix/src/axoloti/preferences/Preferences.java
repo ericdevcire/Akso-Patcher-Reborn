@@ -241,14 +241,14 @@ public class Preferences {
     }
 
     public int getAudioBufferSize() {
-        if (AudioBufferSize == null || AudioBufferSize < 64 || AudioBufferSize > 4096) {
+        if (AudioBufferSize == null || AudioBufferSize < 32 || AudioBufferSize > 4096) {
             return 512;
         }
         return AudioBufferSize;
     }
 
     public void setAudioBufferSize(int size) {
-        int clamped = Math.max(64, Math.min(4096, size));
+        int clamped = Math.max(32, Math.min(4096, size));
         if (AudioBufferSize != null && AudioBufferSize == clamped) {
             return;
         }

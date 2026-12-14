@@ -248,6 +248,12 @@ public final class HostPatchGraph {
         }
     }
 
+    public void resetDisplays() {
+        for (int i = 0; i < orderedNodes.size(); i++) {
+            orderedNodes.get(i).resetDisplays();
+        }
+    }
+
     public void dispose() {
         for (int i = 0; i < orderedNodes.size(); i++) {
             try {
@@ -272,6 +278,8 @@ public final class HostPatchGraph {
         private final float[] tmpInR = new float[B];
         private final float[] tmpOutL = new float[B];
         private final float[] tmpOutR = new float[B];
+        private final List<axoloti.patch.object.parameter.ParameterInstance> parentParams = new ArrayList<>();
+        private final List<axoloti.patch.object.parameter.ParameterInstance> innerParams = new ArrayList<>();
 
         SubpatchHostNode(IAxoObjectInstance inst, PatchModel subModel) {
             super(inst);
@@ -280,6 +288,46 @@ public final class HostPatchGraph {
 
         @Override
         public void init(HostPatchContext parentCtx) {
+            // Map parent onParent parameters (e.g. "on", "decay", "amt", or "obj:param")
+            // to their matching inner ParameterInstance in subModel so live UI edits propagate!
+            parentParams.clear();
+            innerParams.clear();
+            if (instance instanceof AxoObjectInstance && subModel != null) {
+                List<axoloti.patch.object.parameter.ParameterInstance> pList =
+                        ((AxoObjectInstance) instance).getParameterInstances();
+                List<IAxoObjectInstance> subObjs = subModel.getObjectInstances();
+                if (pList != null && subObjs != null) {
+                    for (axoloti.patch.object.parameter.ParameterInstance pp : pList) {
+                        String pName = pp.getName();
+                        if (pName == null) continue;
+                        String pLower = pName.toLowerCase();
+                        axoloti.patch.object.parameter.ParameterInstance match = null;
+                        for (IAxoObjectInstance so : subObjs) {
+                            if (!(so instanceof AxoObjectInstance)) continue;
+                            String soName = so.getInstanceName() != null ? so.getInstanceName().toLowerCase() : "";
+                            List<axoloti.patch.object.parameter.ParameterInstance> ipList =
+                                    ((AxoObjectInstance) so).getParameterInstances();
+                            if (ipList == null) continue;
+                            for (axoloti.patch.object.parameter.ParameterInstance ip : ipList) {
+                                String ipName = ip.getName() != null ? ip.getName().toLowerCase() : "";
+                                String full = soName + ":" + ipName;
+                                if (pLower.equals(full)
+                                        || (pLower.equals(soName) && ipList.size() == 1)
+                                        || (pLower.equals(soName) && Boolean.TRUE.equals(ip.getOnParent()))) {
+                                    match = ip;
+                                    break;
+                                }
+                            }
+                            if (match != null) break;
+                        }
+                        if (match != null) {
+                            parentParams.add(pp);
+                            innerParams.add(match);
+                        }
+                    }
+                }
+            }
+
             int nVoices = Math.max(1, attrInt("poly", 1));
             polyphonic = nVoices > 1;
             voices = new HostPatchGraph[nVoices];
@@ -357,13 +405,26 @@ public final class HostPatchGraph {
             List<InletInstance> inList = aoi.getInletInstances();
             List<OutletInstance> outList = aoi.getOutletInstances();
 
+            // Sync onParent parameter values from parent UI instance into subpatch model
+            for (int p = 0; p < parentParams.size(); p++) {
+                try {
+                    Object val = parentParams.get(p).getValue();
+                    if (val != null) {
+                        innerParams.get(p).setValue(val);
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+
             // Zero parent outlets before summing voices
             for (int o = 0; o < outList.size(); o++) {
                 float[] oa = outAudio(o);
                 for (int i = 0; i < B; i++) {
                     oa[i] = 0f;
                 }
-                setOutAkso(o, 0f);
+                if (!isAudioOutlet(o)) {
+                    setOutAkso(o, 0f);
+                }
             }
 
             float voiceScale = polyphonic ? (float) (1.0 / Math.sqrt(voices.length)) : 1.0f;
@@ -391,7 +452,7 @@ public final class HostPatchGraph {
                     parentCtx.outR[i] += tmpOutR[i] * voiceScale;
                 }
 
-                // Sum subpatch outlets back to parent outlets
+                // Sum subpatch outlets back to parent outlets (NEVER call setOutBool/setOutAkso on audio outlets!)
                 for (int o = 0; o < outList.size(); o++) {
                     String name = outList.get(o).getName();
                     if (name == null) {
@@ -399,11 +460,13 @@ public final class HostPatchGraph {
                     }
                     Signal src = vCtx.subpatchOutlets.get(name.toLowerCase());
                     if (src != null) {
-                        float[] dstA = outAudio(o);
-                        for (int i = 0; i < B; i++) {
-                            dstA[i] += src.audio[i] * voiceScale;
-                        }
-                        if (v == 0) {
+                        if (isAudioOutlet(o)) {
+                            float[] dstA = outAudio(o);
+                            for (int i = 0; i < B; i++) {
+                                dstA[i] += src.audio[i] * voiceScale;
+                            }
+                            syncOutAudioToAkso(o);
+                        } else if (v == 0) {
                             setOutAkso(o, src.akso);
                             setOutInt(o, src.intVal);
                             setOutBool(o, src.boolVal);
@@ -417,6 +480,13 @@ public final class HostPatchGraph {
         public void updateDisplays() {
             if (voices.length > 0) {
                 voices[0].updateDisplays();
+            }
+        }
+
+        @Override
+        public void resetDisplays() {
+            if (voices.length > 0) {
+                voices[0].resetDisplays();
             }
         }
 

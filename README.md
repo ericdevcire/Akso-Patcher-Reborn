@@ -4,6 +4,27 @@ Fixes and additions for **Akso** by Zrna Research, a fork of Axoloti for an STM3
 
 > **This project is vibe coded**: it was built with an AI coding assistant, not by a professional developer. Every fix was tested as described in this README, but there is probably a lot to optimise, and rough edges are to be expected. **Feel free to participate** to make it better or add new cool features: see [Contributing](#contributing).
 
+## Contents
+
+- [Credits and background](#credits-and-background)
+- [Overview](#overview)
+- [Mutable Instruments and Axoloti patches on Akso](#mutable-instruments-and-axoloti-patches-on-akso)
+- [Quick install](#quick-install)
+- [Repository layout](#repository-layout)
+- [What's new](#whats-new)
+  - [Standalone Live mode (without Akso Core)](#standalone-live-mode-without-akso-core)
+  - [Redesigned UI and interactive micro-graphs](#redesigned-ui-and-interactive-micro-graphs)
+  - [Parameter automation looper: `REBORN/ctrl/automation`](#parameter-automation-looper-rebornctrlautomation)
+  - [New synthesis and effect objects (`REBORN`) & factory CV inlets](#new-synthesis-and-effect-objects-reborn--factory-cv-inlets)
+  - [Whole-patch presets: Preset menu](#whole-patch-presets-preset-menu)
+  - [Changing preset or patch by MIDI](#changing-preset-or-patch-by-midi)
+  - [Neural Amp Modeler: `nam/amp` and `nam/cab`](#neural-amp-modeler-namamp-and-namcab)
+- [Fixes](#fixes)
+- [Tests](#tests)
+- [Known limitations](#known-limitations)
+- [Contributing](#contributing)
+- [Licence](#licence)
+
 ## Credits and background
 
 - **Axoloti** ([axoloti.com](http://www.axoloti.com)) was created by **Johannes Taelman**. It is an open-source environment for "sketching digital audio algorithms with the musical playability of standalone hardware". It has two parts:
@@ -22,11 +43,11 @@ These fixes are offered with gratitude to all of them. They are unofficial: neit
 - **Mutable Instruments and Axoloti patches**: the Mutable Instruments algorithms and the factory and community patches of the original Axoloti are adapted to run on Akso (see the next section).
 - **Standalone Live mode (without Akso Core)**: run patches live directly on your computer using host Audio (48 kHz stereo, 16-sample k-rate blocks) and host MIDI, with **unlocked live editing** (add, delete and rewire objects and cables on the fly via atomic graph hot-swap), device and buffer selection in *Preferences*, and automatic switch-over when an Akso Core is connected.
 - **Redesigned UI & interactive micro-graphs**: *Atelier Light* and *Atelier Dark* themes, anti-aliased vector controls and patch cables, and collapsible host-side interactive micro-graphs (0 % Core DSP) — including a playable 2-octave MIDI keyboard inside `midi/in/keyb*` objects.
-- **New `aksofix` objects & factory CV inlets**: host-side multi-target parameter automation looper (`aksofix/ctrl/automation`), morphing oscillator and LFO (`osc_morph`, `lfo_morph`), 4-character multimode VCF (`vcf_character`), stereo SDRAM granular processor (`granular`), plus CV modulation inlets (`*_cv`) added to ~60 factory objects.
+- **New `REBORN` objects & factory CV inlets**: host-side multi-target parameter automation looper (`REBORN/ctrl/automation`), morphing oscillator and LFO (`osc_morph`, `lfo_morph`), 4-character multimode VCF (`vcf_character`), stereo SDRAM granular processor (`granular`), plus CV modulation inlets (`*_cv`) added to ~60 factory objects.
 - **Presets & MIDI**: whole-patch presets with a *Preset* menu (list, favourites, rename, duplicate, delete…), and MIDI objects to change preset or patch with Program Change or CC.
 - **Neural Amp Modeler**: two objects with the options of the NAM plugin: `nam/amp`, a guitar amp that runs NAM A2-Lite models, and `nam/cab`, a cab IR loader.
 
-> **macOS only, for now.** The install script, the fixed app, the tools (`tools/`) and the firmware build all target the macOS version of Akso. Windows and Linux are not supported yet: the library fixes and the `aksofix` objects should work there if copied by hand, but nothing was tested.
+> **macOS only, for now.** The install script, the fixed app, the tools (`tools/`) and the firmware build all target the macOS version of Akso. Windows and Linux are not supported yet: the library fixes and the `REBORN` objects should work there if copied by hand, but nothing was tested.
 
 Tested on macOS 26 (Apple Silicon, Akso running under Rosetta) with an Akso board on firmware 3.0.1.0.
 
@@ -71,27 +92,6 @@ Result, compiling every help and demo patch:
 
 The remaining failures and their causes are listed in [Known limitations](#known-limitations).
 
-## Contents
-
-- [Credits and background](#credits-and-background)
-- [Overview](#overview)
-- [Mutable Instruments and Axoloti patches on Akso](#mutable-instruments-and-axoloti-patches-on-akso)
-- [Quick install](#quick-install)
-- [Repository layout](#repository-layout)
-- [What's new](#whats-new)
-  - [Standalone Live mode (without Akso Core)](#standalone-live-mode-without-akso-core)
-  - [Redesigned UI and interactive micro-graphs](#redesigned-ui-and-interactive-micro-graphs)
-  - [Parameter automation looper: `aksofix/ctrl/automation`](#parameter-automation-looper-aksofixctrlautomation)
-  - [New synthesis and effect objects (`aksofix`) & factory CV inlets](#new-synthesis-and-effect-objects-aksofix--factory-cv-inlets)
-  - [Whole-patch presets: Preset menu](#whole-patch-presets-preset-menu)
-  - [Changing preset or patch by MIDI](#changing-preset-or-patch-by-midi)
-  - [Neural Amp Modeler: `nam/amp` and `nam/cab`](#neural-amp-modeler-namamp-and-namcab)
-- [Fixes](#fixes)
-- [Tests](#tests)
-- [Known limitations](#known-limitations)
-- [Contributing](#contributing)
-- [Licence](#licence)
-
 ## Quick install
 
 macOS only (see [Overview](#overview)).
@@ -106,17 +106,17 @@ Quit Akso before running the script. It does four things:
 1. If `/Applications/Akso.app` is missing, it downloads the original Akso 3.0.1 app from this project's [Release](#akso-app-and-source-kept-in-this-projects-release) (about 340 MB, checksum verified) and installs it.
 2. It removes the quarantine attribute from `/Applications/Akso.app`. The app is not signed, and macOS refuses to open it otherwise.
 3. It copies `akso-fix.jar` into the app and puts it first on the classpath in `Contents/Resources/config.json`. The original file is saved as `config.json.orig`. If ST's STM32CubeProgrammer is installed, it is linked into the app for DFU firmware upload.
-4. It clones the `akso-factory` and `akso-community` libraries (branch `3.0.1`) into `~/Library/Akso` if they are not there, applies the library fixes and installs the new `aksofix` objects. If a library cannot be cloned (no network, or the upstream repository is gone), it is installed from its full copy in `libraries/`, which already contains the fixes.
+4. It clones the `akso-factory` and `akso-community` libraries (branch `3.0.1`) into `~/Library/Akso` if they are not there, applies the library fixes and installs the new `REBORN` objects. If a library cannot be cloned (no network, or the upstream repository is gone), it is installed from its full copy in `libraries/`, which already contains the fixes.
 
 | Option | Effect |
 |---|---|
 | `./install.sh --app` | Installs only the application fix (`akso-fix.jar`). |
-| `./install.sh --libs` | Installs only the library fixes and the `aksofix` objects. |
+| `./install.sh --libs` | Installs only the library fixes and the `REBORN` objects. |
 | `./install.sh --jre` | Replaces the bundled Java 11 with Temurin 21 (see fix 12). |
 | `./install.sh --jre-restore` | Puts the original Java 11 back. |
 | `./install.sh --firmware` | Puts the firmware with the SD card fixes in the app (see fix 16); Akso then offers to flash it. Not part of the default install. |
 | `./install.sh --firmware-restore` | Puts the original firmware back in the app; flash it again from Akso. |
-| `./install.sh --uninstall` | Removes everything: restores `config.json` and the original Java, deletes the jar, reverts the library patches and removes the `aksofix` objects. |
+| `./install.sh --uninstall` | Removes everything: restores `config.json` and the original Java, deletes the jar, reverts the library patches and removes the `REBORN` objects. |
 
 The script can be run again safely: it detects fixes already applied. Default paths can be changed with the `AKSO_APP` and `AKSO_LIB` environment variables.
 
@@ -170,13 +170,14 @@ libraries/
   akso-community-AUTHORS.md  contributors of the community library, by folder
   akso-factory/…           the whole factory library (797 files), fixes and CV inlets included
   akso-community/…         the whole community library (4,044 files), fixes included
-objects/aksofix/           MIDI objects (`pgm patch`, `pgm preset`, help patch)
-objects/aksofix/ctrl/      host-side parameter automation looper (`automation.axo`)
-objects/aksofix/osc/       morphing oscillator (`osc_morph.axo`)
-objects/aksofix/lfo/       morphing LFO (`lfo_morph.axo`)
-objects/aksofix/filter/    4-character multimode VCF (`vcf_character.axo`)
-objects/aksofix/fx/        stereo SDRAM granular processor (`granular.axo`)
-objects/aksofix/nam/       NAM objects: amp (nam_amp.h, tone-3000 engine in t3k/), cab IR loader (nam_cab.h)
+objects/REBORN/           MIDI objects (`pgm patch`, `pgm preset`, help patch)
+objects/REBORN/ctrl/      host-side parameter automation looper (`automation.axo`)
+objects/REBORN/env/       probabilistic looping envelope (`adsr_chance.axo`)
+objects/REBORN/osc/       morphing, hybrid & resonator oscillators (`osc_morph.axo`, `osc_hybrid.axo`, `osc_reson.axo`)
+objects/REBORN/lfo/       morphing & quad drift LFOs (`lfo_morph.axo`, `drift_quad.axo`)
+objects/REBORN/filter/    4-character multimode VCF (`vcf_character.axo`)
+objects/REBORN/fx/        stereo SDRAM FX (`granular.axo`, `tape_heads.axo`, `creative_looper.axo`)
+objects/REBORN/nam/       NAM objects: amp (nam_amp.h, tone-3000 engine in t3k/), cab IR loader (nam_cab.h)
 objects/nam/               example NAM model, converted (installed in ~/Library/Akso/nam)
 patches/                   test patches (see Tests)
 patches/bank_test/         SD bank and preset test patches
@@ -199,7 +200,7 @@ The library patches apply to these revisions of the `3.0.1` branch:
 
 ## What's new
 
-Everything added to the Akso interface (menus, dialogs, log messages, `aksofix` objects) is in English, like the rest of Akso.
+Everything added to the Akso interface (menus, dialogs, log messages, `REBORN` objects) is in English, like the rest of Akso.
 
 ### Standalone Live mode (without Akso Core)
 
@@ -210,18 +211,18 @@ You can now run patches live directly on your computer, with **no Akso Core boar
   - **Audio** (`HostAudioIO`, `javax.sound.sampled`): runs at Akso's native **48 kHz stereo**, slicing host buffers into **16-sample k-rate blocks (3,000 Hz)**, with a NaN guard and soft limiter on the output and a real-time DSP load meter.
   - **MIDI** (`HostMidiIO`, `javax.sound.midi`): receives hardware/virtual MIDI inputs and on-screen keyboard events through a lock-free queue, and sends `midi/out/*` messages to the selected MIDI output.
 - **Graph execution & unlocked live editing (hot-swap)**: `HostPatchGraph` compiles the patch into a topologically sorted node graph (handling feedback cycles with a 1-block delay, like Akso), with typed signal buses, embedded subpatches and `.axs` objects, polyphonic voice allocation, and shared named delay buffers and tables (`HostPatchContext`). Unlike hardware *Live* mode, the patch stays **unlocked** in `Live (Host)` mode: adding, deleting or rewiring objects and cables atomically hot-swaps the DSP graph on the fly while preserving the state of existing nodes.
-- **Host DSP node library** (`HostNodeRegistry`, `axoloti.live.host.nodes.*`): covers the core factory library and `aksofix` objects across 7 modules:
+- **Host DSP node library** (`HostNodeRegistry`, `axoloti.live.host.nodes.*`): covers the core factory library and `REBORN` objects across 7 modules:
   - **Audio & MIDI**: `audio/in*`, `audio/out*`, `midi/in/*` (`keyb`, `cc`, `bend`, `clock`, `pgm`…), `midi/out/*`;
-  - **Oscillators**: `osc/*` (sine, saw, tri, square, phasor, pwm, supersaw, Braids, noise…) and `aksofix/osc/osc_morph`;
-  - **Filters**: `filter/*`, `kfilter/*` and `aksofix/filter/vcf_character`;
-  - **Envelopes & LFOs**: `env/*`, `pulse/*`, `lfo/*` and `aksofix/lfo/lfo_morph`;
+  - **Oscillators**: `osc/*` (sine, saw, tri, square, phasor, pwm, supersaw, Braids, noise…) and `REBORN/osc/osc_morph`;
+  - **Filters**: `filter/*`, `kfilter/*` and `REBORN/filter/vcf_character`;
+  - **Envelopes & LFOs**: `env/*`, `pulse/*`, `lfo/*` and `REBORN/lfo/lfo_morph`;
   - **Mix, Dynamics & Distortion**: `mix/*`, `gain/*`, `dyn/*`, `dist/*`, `spat/*`;
-  - **Effects**: `delay/*`, `reverb/*` (`fdn4`…), `fx/*` (chorus, flanger, Rings, Clouds, `aksofix/fx/granular`), `nam/*`;
+  - **Effects**: `delay/*`, `reverb/*` (`fdn4`…), `fx/*` (chorus, flanger, Rings, Clouds, `REBORN/fx/granular`), `nam/*`;
   - **Utilities, Tables & Displays**: subpatch I/O, displays (VU, scope, bar, int, frac, bool), `ctrl/*`, `const/*`, `math/*`, `logic/*`, `conv/*`, `mux/*`, `demux/*`, `sel/*`, `rand/*`, `timer/*`, `table/*`, `wave/*` (local WAV playback from the patch folder), `string/*`, `util/*`.
   Unmapped community objects fall back cleanly to a non-crashing passthrough node (logged once).
 - **Preferences**: *File > Preferences* includes a new **Host Audio & MIDI (Live without Core)** section (`PreferencesFrame`) to configure:
   - **Audio Output** (with a **Test Audio** button that plays a short 440 Hz tone);
-  - **Audio Input** and **Buffer size** (`128`, `256`, `512` or `1024` frames);
+  - **Audio Input** and **Buffer size** (`32`, `64`, `128`, `256`, `512` or `1024` frames);
   - **MIDI Input** (*All MIDI Inputs*, a specific port, or *None*) and **MIDI Output**;
   - **Refresh** to re-scan connected audio and MIDI devices.
   Saving Preferences reloads the audio/MIDI devices live without restarting Akso.
@@ -237,7 +238,7 @@ You can now run patches live directly on your computer, with **no Akso Core boar
 - **Embedded playable MIDI keyboard**: `midi/in/keyb*` objects include a retractable 2-octave playable piano keyboard (`KeyboardMicroGraph`) with click/drag glissando, vertical velocity response, and ◀ / ▶ octave shift. It sends MIDI live to the connected Akso Core or, when no Core is connected, to the standalone Host Live engine.
 - **Live-synced *Open Recent* menu**: *File > Open Recent* (`RecentFileMenu`) now stays in sync with `Preferences` immediately without restarting Akso.
 
-### Parameter automation looper: `aksofix/ctrl/automation`
+### Parameter automation looper: `REBORN/ctrl/automation`
 
 A host-side multi-target parameter automation recorder and looper (**0 % STM32H7 Core DSP/RAM overhead**, `AutomationMicroGraph`):
 
@@ -247,16 +248,16 @@ A host-side multi-target parameter automation recorder and looper (**0 % STM32H7
 - You keep live delta control on the target knob during playback (in Host Live mode, `AutomationModulator` feeds the modulated value lock-free to the DSP engine while keeping the UI knob stationary under user control), plus per-target **Amp** and **Offset** mini-knobs and global `run` (play/pause) and `speed` controls.
 - **Saved with the patch**: recorded automation tracks are stored inside the `.axp` file via a hidden `data` attribute and restored when the patch is reopened.
 
-### New synthesis and effect objects (`aksofix`) & factory CV inlets
+### New synthesis and effect objects (`REBORN`) & factory CV inlets
 
-Four new DSP objects in `objects/aksofix/` (installed by `./install.sh --libs`), each paired with an auto-expanded interactive micro-graph:
+Four new DSP objects in `objects/REBORN/` (installed by `./install.sh --libs`), each paired with an auto-expanded interactive micro-graph:
 
 | Object | Description |
 |---|---|
-| `aksofix/osc/osc_morph` | PolyBLEP anti-aliased morphing oscillator (continuous Sine → Triangle → Saw → Square → Noise), with Thru-Zero PM / Exp FM, Ring / AM, and hard sync. |
-| `aksofix/lfo/lfo_morph` | Morphing LFO (Sine → Triangle → Saw → Square → Random/Noise), with k-rate Phase / Rate FM, Ring / AM, reset trigger, and bipolar + unipolar outputs. |
-| `aksofix/filter/vcf_character` | Multimode character VCF (LP / BP / HP / Notch) with 4 analog-modeled characters: Moog (24 dB Ladder), Korg MS-20 (12 dB Sallen-Key), Oberheim SEM (12 dB SVF), Acid 303 (18 dB Diode Ladder), plus 2× oversampling, input drive, keytrack, and bipolar modulation attenuverter. |
-| `aksofix/fx/granular` | Stereo real-time granular processor with SDRAM buffer (1.36 s to 10.9 s), 8 overlapping Hann-windowed grains, ±24 st pitch shift, position spray, stereo spread, feedback cloud, freeze, and reverse. |
+| `REBORN/osc/osc_morph` | PolyBLEP anti-aliased morphing oscillator (continuous Sine → Triangle → Saw → Square → Noise), with Thru-Zero PM / Exp FM, Ring / AM, and hard sync. |
+| `REBORN/lfo/lfo_morph` | Morphing LFO (Sine → Triangle → Saw → Square → Random/Noise), with k-rate Phase / Rate FM, Ring / AM, reset trigger, and bipolar + unipolar outputs. |
+| `REBORN/filter/vcf_character` | Multimode character VCF (LP / BP / HP / Notch) with 4 analog-modeled characters: Moog (24 dB Ladder), Korg MS-20 (12 dB Sallen-Key), Oberheim SEM (12 dB SVF), Acid 303 (18 dB Diode Ladder), plus 2× oversampling, input drive, keytrack, and bipolar modulation attenuverter. |
+| `REBORN/fx/granular` | Stereo real-time granular processor with SDRAM buffer (1.36 s to 10.9 s), 8 overlapping Hann-windowed grains, ±24 st pitch shift, position spray, stereo spread, feedback cloud, freeze, and reverse. |
 
 **Factory CV modulation inlets**: `*_cv` modulation inlets have also been added across ~60 factory objects (`env/*`, `pulse/*`, `filter/*`, `kfilter/*`, `mix/mix 1..8*`, `dyn/comp`, `spat/pan`, `reverb/fdn4`, and Mutable Instruments `fx/clds/pitchshifter`, `fx/rngs/*`, `fx/strms`, `fx/wrps`) so their parameters can be modulated directly by CV, LFOs, or envelopes.
 
@@ -274,7 +275,7 @@ The original preset system (*Recall / Edit* bar, controls included in a preset o
 **Preset menu** (between *Board* and *Window*)
 
 - **Favourites** at the top (★), for quick recall;
-- **All presets**, numbered. This number is the one recalled by Program Change or CC with `aksofix/pgm preset`;
+- **All presets**, numbered. This number is the one recalled by Program Change or CC with `REBORN/pgm preset`;
 - *New Preset (Current State)…*, *Save Current State to “…”*, *Rename…*, *Duplicate*, *Delete…* (asks for confirmation), *Favourite*;
 - *Move Up* / *Move Down*: changes the number of the preset, and so its Program Change.
 
@@ -298,9 +299,9 @@ A patch made with the old system opens with its presets named "Preset 1", "Prese
 
 ### Changing preset or patch by MIDI
 
-Two new objects in the `aksofix` folder of `akso-community` (installed by `./install.sh --libs`). The help patch `aksofix/pgm.axh` shows both. Put them at the top level of the patch.
+Two new objects in the `REBORN` folder of `akso-factory` (Factory library) (installed by `./install.sh --libs`). The help patch `REBORN/pgm.axh` shows both. Put them at the top level of the patch.
 
-#### Change preset: `aksofix/pgm preset`
+#### Change preset: `REBORN/pgm preset`
 
 Recalls a preset of the running patch by MIDI, instantly and without reloading the patch. It works without an SD card.
 
@@ -327,7 +328,7 @@ Checked on the board with `patches/11_pgm_presets.axp` (Program Change) and `pat
 - CC 20 = 1 applies preset 2;
 - a number beyond the number of presets is ignored.
 
-#### Change patch: `aksofix/pgm patch`
+#### Change patch: `REBORN/pgm patch`
 
 A **Program Change** loads the patch with that number from the **patch bank on the SD card**. The Akso firmware can only load another patch from the SD card, so a micro-SD card is needed in the board.
 
@@ -680,7 +681,7 @@ DSP load measured on the board, with the fixes:
 
 The last two compile but **exceed the board's processing power**, and the board resets. They are only for testing compilation. To listen, use the per-family patches: the SLOT and BANK selectors switch between objects.
 
-`patches/bank_test/` holds the SD bank test (`pcA.axp`, `pcB.axp`, `test_pc.axb`), the preset test patch `presets_test.axp` and `factory_min.axp`, a minimal patch without `aksofix` objects for SD startup tests.
+`patches/bank_test/` holds the SD bank test (`pcA.axp`, `pcB.axp`, `test_pc.axb`), the preset test patch `presets_test.axp` and `factory_min.axp`, a minimal patch without `REBORN` objects for SD startup tests.
 
 `tools/gen_giant.py` regenerates the large patches:
 
@@ -732,7 +733,7 @@ Contributions are under GPL v3, like the rest of the project (see [Licence](#lic
 
 This project is under the **[GNU GPL v3](COPYING)**, like Axoloti and Akso: free to use, share and modify, for any purpose, provided that what you distribute stays under the GPL v3 with its source code. See [LICENSE.md](LICENSE.md).
 
-- **Everything except the community library** is under GPL v3: the Java fix, the factory library, the `aksofix` objects, the test patches, the tools and the documentation.
+- **Everything except the community library** is under GPL v3: the Java fix, the factory library, the `REBORN` objects, the test patches, the tools and the documentation.
 - **`akso-community` library** (`libraries/akso-community/`, `akso-community.patch`). These objects and patches were shared by Axoloti users in the *axoloti-contrib* library, then taken over by Zrna Research as `akso-community`. The library has no licence file: **each object and patch belongs to its author**, named in its `<author>` field and its contributor folder, and listed in [`libraries/akso-community-AUTHORS.md`](libraries/akso-community-AUTHORS.md). They are redistributed here, non-commercially and with their authors' names intact, to keep this shared work available and usable on Akso; the only changes are the fixes described in this README. This project's licence does not apply to them, and no other licence is claimed. **If you are the author of an object or patch and want it credited differently or removed, please open an issue: it will be done.**
 
 Axoloti, Akso and Ksoloti are the work and names of their respective authors (see [Credits and background](#credits-and-background)).

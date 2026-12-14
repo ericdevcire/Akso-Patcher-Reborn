@@ -16,6 +16,7 @@ import axoloti.patch.object.IAxoObjectInstance;
 import axoloti.patch.object.atom.AtomInstance;
 import axoloti.patch.object.attribute.AttributeInstance;
 import axoloti.patch.object.display.DisplayInstance;
+import axoloti.patch.object.display.DisplayInstanceFrac32VU;
 import axoloti.patch.object.inlet.InletInstance;
 import axoloti.patch.object.outlet.OutletInstance;
 import axoloti.patch.object.parameter.ParameterInstance;
@@ -27,6 +28,7 @@ import axoloti.swingui.objecteditor.ObjectEditorFactory;
 import axoloti.swingui.patch.PatchViewSwing;
 import axoloti.swingui.patch.object.attribute.AttributeInstanceView;
 import axoloti.swingui.patch.object.attribute.AttributeInstanceViewFactory;
+import axoloti.swingui.patch.object.display.DisplayInstanceView;
 import axoloti.swingui.patch.object.display.DisplayInstanceViewFactory;
 import axoloti.swingui.patch.object.graph.MicroGraphFactory;
 import axoloti.swingui.patch.object.graph.MicroGraphPanel;
@@ -481,10 +483,58 @@ public class AxoObjectInstanceView extends AxoObjectInstanceViewAbstract {
         @Override
         protected void updateUI(List<IDisplayInstanceView> views) {
             p_displayViews.removeAll();
-            for (IDisplayInstanceView c : views) {
-                p_displayViews.add((Component) c);
+            for (int i = 0; i < views.size(); i++) {
+                IDisplayInstanceView c = views.get(i);
+                if (i + 1 < views.size() && isStereoVuPair(c, views.get(i + 1))) {
+                    IDisplayInstanceView leftView = c;
+                    IDisplayInstanceView rightView = views.get(++i);
+                    if (leftView instanceof DisplayInstanceView) {
+                        ((DisplayInstanceView) leftView).setLabelOverride("L");
+                    }
+                    if (rightView instanceof DisplayInstanceView) {
+                        ((DisplayInstanceView) rightView).setLabelOverride("R");
+                    }
+                    JPanel stereoRow = new JPanel() {
+                        @Override
+                        public Dimension getMaximumSize() {
+                            Dimension p = getPreferredSize();
+                            return new Dimension(Integer.MAX_VALUE, p.height);
+                        }
+                    };
+                    stereoRow.setOpaque(false);
+                    stereoRow.setLayout(new BoxLayout(stereoRow, BoxLayout.LINE_AXIS));
+                    stereoRow.setAlignmentX(LEFT_ALIGNMENT);
+                    stereoRow.setBorder(javax.swing.BorderFactory.createEmptyBorder(2, 4, 2, 4));
+                    stereoRow.add(Box.createHorizontalGlue());
+                    stereoRow.add((Component) leftView);
+                    stereoRow.add(Box.createHorizontalStrut(8));
+                    stereoRow.add((Component) rightView);
+                    stereoRow.add(Box.createHorizontalGlue());
+                    p_displayViews.add(stereoRow);
+                } else {
+                    if (c instanceof DisplayInstanceView) {
+                        ((DisplayInstanceView) c).setLabelOverride(null);
+                    }
+                    p_displayViews.add((Component) c);
+                }
             }
             resizeToGrid();
+        }
+
+        private boolean isStereoVuPair(IDisplayInstanceView a, IDisplayInstanceView b) {
+            if (a == null || b == null) {
+                return false;
+            }
+            DisplayInstance da = a.getDModel();
+            DisplayInstance db = b.getDModel();
+            if (!(da instanceof DisplayInstanceFrac32VU) || !(db instanceof DisplayInstanceFrac32VU)) {
+                return false;
+            }
+            String na = (da.getDModel() != null && da.getDModel().getName() != null)
+                    ? da.getDModel().getName().toLowerCase() : "";
+            String nb = (db.getDModel() != null && db.getDModel().getName() != null)
+                    ? db.getDModel().getName().toLowerCase() : "";
+            return na.contains("left") && nb.contains("right");
         }
 
         @Override

@@ -34,7 +34,10 @@ public final class MicroGraphFactory {
         }
         String t = obj.getTypeName().toLowerCase();
         return t.contains("granular") || t.contains("osc_morph") || t.contains("lfo_morph")
-                || t.contains("vcf_character") || t.contains("automation");
+                || t.contains("vcf_character") || t.contains("automation")
+                || t.contains("osc_hybrid") || t.contains("tape_heads")
+                || t.contains("drift_quad") || t.contains("adsr_chance")
+                || t.contains("osc_reson");
     }
 
     public static boolean supports(IAxoObjectInstance obj) {
@@ -109,6 +112,24 @@ public final class MicroGraphFactory {
         }
         if (t.contains("granular") || t.startsWith("fx/clds/")) {
             return new GranularMicroGraph(obj);
+        }
+        if (t.contains("osc_hybrid")) {
+            return new OscHybridMicroGraph(obj);
+        }
+        if (t.contains("tape_heads")) {
+            return new TapeHeadsMicroGraph(obj);
+        }
+        if (t.contains("creative_looper")) {
+            return new CreativeLooperMicroGraph(obj);
+        }
+        if (t.contains("drift_quad")) {
+            return new DriftQuadMicroGraph(obj);
+        }
+        if (t.contains("adsr_chance")) {
+            return new AdsrChanceMicroGraph(obj);
+        }
+        if (t.contains("osc_reson")) {
+            return new OscResonMicroGraph(obj);
         }
         if (t.contains("osc_morph")) {
             return new MorphWaveMicroGraph(obj, false);

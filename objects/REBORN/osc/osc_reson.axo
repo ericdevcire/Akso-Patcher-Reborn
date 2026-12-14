@@ -1,0 +1,190 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="osc_reson" uuid="2d7a6f49c1e84b35a0f42d81b6e3c917f5a8d105">
+      <sDescription>Tuned comb resonator bank (4 or 6 resonators) with built-in continuous noise exciter, impulse strike trigger, and external audio input. Supports harmonic, fifths, minor-9th, and inharmonic chord dispersions with feedback damping and stereo spread.</sDescription>
+      <author>Eric Avondo</author>
+      <license>GPL</license>
+      <inlets>
+         <frac32buffer name="inL" description="optional left external exciter audio"/>
+         <frac32buffer name="inR" description="optional right external exciter audio"/>
+         <frac32.bipolar name="pitch" description="fundamental pitch CV"/>
+         <frac32 name="spread_cv" description="interval dispersion CV"/>
+         <frac32 name="decay_cv" description="resonance decay / feedback CV"/>
+         <frac32 name="damp_cv" description="high-frequency damping CV"/>
+         <frac32 name="excite_cv" description="internal noise exciter level CV"/>
+         <bool32.rising name="trig" description="impulse strike / pluck trigger"/>
+      </inlets>
+      <outlets>
+         <frac32buffer.bipolar name="outL" description="left stereo output"/>
+         <frac32buffer.bipolar name="outR" description="right stereo output"/>
+      </outlets>
+      <displays/>
+      <params>
+         <frac32.s.map.pitch name="pitch" description="fundamental pitch"/>
+         <frac32.u.map name="spread" description="interval dispersion across resonators"/>
+         <int32.hradio name="chord" description="0:Harmonic  1:Fifths  2:Min9  3:Inharmonic">
+            <MaxValue i="4"/>
+         </int32.hradio>
+         <frac32.u.map name="decay" description="comb feedback / decay time"/>
+         <frac32.u.map name="damp" description="loop low-pass damping"/>
+         <frac32.u.map name="excite" description="internal continuous noise exciter"/>
+         <frac32.u.map name="in_lvl" description="external audio input level"/>
+         <frac32.u.map name="stereo" description="stereo spread across resonators"/>
+      </params>
+      <attribs>
+         <combo name="voices">
+            <MenuEntries>
+               <string>4 resonators</string>
+               <string>6 resonators</string>
+            </MenuEntries>
+            <CEntries>
+               <string>4</string>
+               <string>6</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <code.declaration><![CDATA[static const int N_RES = attr_voices;
+static const int MAX_DELAY = 2048;
+static const int DELAY_MASK = MAX_DELAY - 1;
+
+float *delayBuf;
+int writePos[N_RES];
+float lpState[N_RES];
+float exciteLp;
+float strikeEnv;
+int prevTrig;
+uint32_t rng;
+
+inline float randBi() {
+  uint32_t x = rng;
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  rng = x;
+  return (float)((int32_t)x) * (1.0f / 2147483648.0f);
+}
+
+inline float softSat(float x) {
+  if (x > 1.5f) return 1.0f;
+  if (x < -1.5f) return -1.0f;
+  return x - (x * x * x) * (4.0f / 27.0f);
+}
+]]></code.declaration>
+      <code.init><![CDATA[static float _rbuf[attr_poly][attr_voices * 2048] __attribute__ ((section (".sdram")));
+delayBuf = &_rbuf[parent->polyIndex][0];
+for (int i = 0; i < N_RES * MAX_DELAY; i++) {
+  delayBuf[i] = 0.0f;
+}
+for (int r = 0; r < N_RES; r++) {
+  writePos[r] = 0;
+  lpState[r] = 0.0f;
+}
+exciteLp = 0.0f;
+strikeEnv = 0.0f;
+prevTrig = 0;
+rng = 0x7319BDF5U ^ (uint32_t)(parent->polyIndex * 2654435761U + 53U);
+]]></code.init>
+      <code.krate><![CDATA[int32_t freqFixed;
+MTOFEXTENDED(param_pitch + inlet_pitch, freqFixed);
+float baseHz = (float)freqFixed * (48000.0f / 4294967296.0f);
+if (baseHz < 28.0f) baseHz = 28.0f;
+if (baseHz > 4000.0f) baseHz = 4000.0f;
+
+float spread = (float)(param_spread + inlet_spread__cv) * (1.0f / 134217728.0f);
+if (spread < 0.0f) spread = 0.0f;
+if (spread > 1.0f) spread = 1.0f;
+
+float decay = (float)(param_decay + inlet_decay__cv) * (1.0f / 134217728.0f);
+if (decay < 0.0f) decay = 0.0f;
+if (decay > 1.0f) decay = 1.0f;
+
+float damp = (float)(param_damp + inlet_damp__cv) * (1.0f / 134217728.0f);
+if (damp < 0.0f) damp = 0.0f;
+if (damp > 1.0f) damp = 1.0f;
+
+float excite = (float)(param_excite + inlet_excite__cv) * (1.0f / 134217728.0f);
+if (excite < 0.0f) excite = 0.0f;
+if (excite > 1.0f) excite = 1.0f;
+
+float inLvl = (float)param_in__lvl * (1.0f / 134217728.0f);
+if (inLvl < 0.0f) inLvl = 0.0f;
+if (inLvl > 1.0f) inLvl = 1.0f;
+
+float stereo = (float)param_stereo * (1.0f / 134217728.0f);
+if (stereo < 0.0f) stereo = 0.0f;
+if (stereo > 1.0f) stereo = 1.0f;
+
+int chordMode = param_chord;
+if (inlet_trig > 0 && prevTrig <= 0) {
+  strikeEnv = 1.0f;
+}
+prevTrig = inlet_trig;
+
+static const float CHORD_RATIOS[4][6] = {
+  { 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f },             // Harmonic
+  { 1.0f, 1.5f, 2.0f, 3.0f, 4.5f, 6.0f },             // Fifths
+  { 1.0f, 1.1892f, 1.4983f, 1.7818f, 2.2449f, 2.9966f }, // Minor 9
+  { 1.0f, 1.4142f, 1.7321f, 2.317f, 2.871f, 3.618f }  // Inharmonic
+};
+if (chordMode < 0) chordMode = 0;
+if (chordMode > 3) chordMode = 3;
+
+float fbGain = 0.72f + decay * 0.275f;
+float lpCoeff = 0.92f - damp * 0.82f;
+float delaySamples[N_RES];
+float panL[N_RES];
+float panR[N_RES];
+for (int r = 0; r < N_RES; r++) {
+  float targetRatio = CHORD_RATIOS[chordMode][r];
+  float ratio = 1.0f + (targetRatio - 1.0f) * spread;
+  float hz = baseHz * ratio;
+  float d = 48000.0f / hz;
+  if (d < 8.0f) d = 8.0f;
+  if (d > (float)(MAX_DELAY - 4)) d = (float)(MAX_DELAY - 4);
+  delaySamples[r] = d;
+  float frac = (N_RES > 1) ? ((float)r / (float)(N_RES - 1) * 2.0f - 1.0f) : 0.0f;
+  float pan = 0.5f + 0.5f * frac * stereo;
+  panL[r] = cosf(pan * 1.5707963f);
+  panR[r] = sinf(pan * 1.5707963f);
+}
+float norm = 0.65f / sqrtf((float)N_RES);
+
+for (int s = 0; s < BUFSIZE; s++) {
+  float extL = (float)inlet_inL[s] * (1.0f / 134217728.0f);
+  float extR = (float)inlet_inR[s] * (1.0f / 134217728.0f);
+  float extMono = 0.5f * (extL + extR) * inLvl;
+
+  float rawNoise = randBi();
+  exciteLp += 0.22f * (rawNoise - exciteLp);
+  float internalEx = exciteLp * (excite * 0.14f + strikeEnv * 0.65f);
+  strikeEnv *= 0.992f;
+  if (strikeEnv < 0.0001f) strikeEnv = 0.0f;
+
+  float exc = extMono + internalEx;
+  float sumL = 0.0f;
+  float sumR = 0.0f;
+
+  for (int r = 0; r < N_RES; r++) {
+    float *buf = delayBuf + r * MAX_DELAY;
+    int wp = writePos[r];
+    float rp = (float)wp - delaySamples[r];
+    while (rp < 0.0f) rp += (float)MAX_DELAY;
+    int i0 = ((int)rp) & DELAY_MASK;
+    int i1 = (i0 + 1) & DELAY_MASK;
+    float frac = rp - floorf(rp);
+    float delayed = buf[i0] + frac * (buf[i1] - buf[i0]);
+
+    lpState[r] += lpCoeff * (delayed - lpState[r]);
+    float nextVal = softSat(exc + lpState[r] * fbGain);
+    buf[wp] = nextVal;
+    writePos[r] = (wp + 1) & DELAY_MASK;
+
+    sumL += lpState[r] * panL[r];
+    sumR += lpState[r] * panR[r];
+  }
+
+  outlet_outL[s] = (int32_t)(softSat(sumL * norm) * 134217727.0f);
+  outlet_outR[s] = (int32_t)(softSat(sumR * norm) * 134217727.0f);
+}
+]]></code.krate>
+   </obj.normal>
+</objdefs>

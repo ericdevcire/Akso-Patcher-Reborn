@@ -1,0 +1,192 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="osc_hybrid" uuid="8a4d91c2e6f34b17a5d08e29f3c71b40d9e2a611">
+      <sDescription>Multi-voice stereo hybrid generator bank (4 to 8 voices). Each voice blends four warpable sources — phase-modulated Sine, variable-slope Triangle, variable-width Rectangle, and resonant LP-to-BP Filtered Noise — with stereo spread, pitch dispersion, and a bipolar Duck/Follow input envelope follower.</sDescription>
+      <author>Eric Avondo</author>
+      <license>GPL</license>
+      <inlets>
+         <frac32buffer name="inL" description="optional left external audio (for Duck/Follow and blend)"/>
+         <frac32buffer name="inR" description="optional right external audio (for Duck/Follow and blend)"/>
+         <frac32.bipolar name="pitch" description="pitch CV"/>
+         <frac32 name="detune_cv" description="voice pitch dispersion CV"/>
+         <frac32 name="spread_cv" description="stereo spread CV"/>
+         <frac32 name="timbre_cv" description="waveform warp / timbre CV"/>
+         <frac32 name="follow_cv" description="duck / follow depth CV"/>
+      </inlets>
+      <outlets>
+         <frac32buffer.bipolar name="outL" description="left stereo output"/>
+         <frac32buffer.bipolar name="outR" description="right stereo output"/>
+      </outlets>
+      <displays/>
+      <params>
+         <frac32.s.map.pitch name="pitch" description="base pitch"/>
+         <frac32.u.map name="detune" description="pitch dispersion across voices"/>
+         <frac32.u.map name="spread" description="stereo spread across voices"/>
+         <frac32.u.map name="sin_lvl" description="sine layer level"/>
+         <frac32.u.map name="tri_lvl" description="triangle / saw layer level"/>
+         <frac32.u.map name="rect_lvl" description="rectangle / pulse layer level"/>
+         <frac32.u.map name="noise_lvl" description="filtered noise layer level"/>
+         <frac32.u.map name="timbre" description="shared warp: Sine PM, Tri slope, Rect PW, Noise LP->BP"/>
+         <frac32.s.map name="follow" description="input envelope reaction: -64 Duck, 0 Free, +64 Follow"/>
+         <frac32.u.map name="in_mix" description="dry external audio blend into output"/>
+      </params>
+      <attribs>
+         <combo name="voices">
+            <MenuEntries>
+               <string>4 voices</string>
+               <string>6 voices</string>
+               <string>8 voices</string>
+            </MenuEntries>
+            <CEntries>
+               <string>4</string>
+               <string>6</string>
+               <string>8</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <code.declaration><![CDATA[static const int N_VOICES = attr_voices;
+float phase[N_VOICES];
+float noiseLp[N_VOICES];
+float noiseBp[N_VOICES];
+uint32_t rng[N_VOICES];
+float envFol;
+
+inline float randBi(int v) {
+  uint32_t x = rng[v];
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  rng[v] = x;
+  return (float)((int32_t)x) * (1.0f / 2147483648.0f);
+}
+
+inline float softSat(float x) {
+  if (x > 1.5f) return 1.0f;
+  if (x < -1.5f) return -1.0f;
+  return x - (x * x * x) * (4.0f / 27.0f);
+}
+]]></code.declaration>
+      <code.init><![CDATA[for (int v = 0; v < N_VOICES; v++) {
+  phase[v] = (float)v / (float)N_VOICES;
+  noiseLp[v] = 0.0f;
+  noiseBp[v] = 0.0f;
+  rng[v] = 0x13579BDFU ^ (uint32_t)((parent->polyIndex * 17 + v + 1) * 2654435761U);
+}
+envFol = 0.0f;
+]]></code.init>
+      <code.krate><![CDATA[int32_t freqFixed;
+MTOFEXTENDED(param_pitch + inlet_pitch, freqFixed);
+float baseDt = (float)freqFixed * (1.0f / 4294967296.0f);
+
+float detune = (float)(param_detune + inlet_detune__cv) * (1.0f / 134217728.0f);
+if (detune < 0.0f) detune = 0.0f;
+if (detune > 1.0f) detune = 1.0f;
+
+float spread = (float)(param_spread + inlet_spread__cv) * (1.0f / 134217728.0f);
+if (spread < 0.0f) spread = 0.0f;
+if (spread > 1.0f) spread = 1.0f;
+
+float sinLvl = (float)param_sin__lvl * (1.0f / 134217728.0f);
+float triLvl = (float)param_tri__lvl * (1.0f / 134217728.0f);
+float rectLvl = (float)param_rect__lvl * (1.0f / 134217728.0f);
+float noiseLvl = (float)param_noise__lvl * (1.0f / 134217728.0f);
+
+float timbre = (float)(param_timbre + inlet_timbre__cv) * (1.0f / 134217728.0f);
+if (timbre < 0.0f) timbre = 0.0f;
+if (timbre > 1.0f) timbre = 1.0f;
+
+float follow = (float)(param_follow + inlet_follow__cv) * (1.0f / 134217728.0f);
+if (follow < -1.0f) follow = -1.0f;
+if (follow > 1.0f) follow = 1.0f;
+
+float inMix = (float)param_in__mix * (1.0f / 134217728.0f);
+if (inMix < 0.0f) inMix = 0.0f;
+if (inMix > 1.0f) inMix = 1.0f;
+
+float triSlope = 0.05f + 0.45f * (1.0f - timbre);
+float rectPw = 0.5f - 0.46f * timbre;
+float pmDepth = timbre * 0.35f;
+float svfF = 0.04f + timbre * 0.45f;
+float svfQ = 0.95f - timbre * 0.65f;
+float voiceNorm = 1.0f / sqrtf((float)N_VOICES);
+
+float voiceDt[N_VOICES];
+float panL[N_VOICES];
+float panR[N_VOICES];
+for (int v = 0; v < N_VOICES; v++) {
+  float frac = (N_VOICES > 1) ? ((float)v / (float)(N_VOICES - 1) * 2.0f - 1.0f) : 0.0f;
+  float semiOffset = frac * detune * 12.0f;
+  float dt = baseDt * powf(2.0f, semiOffset * (1.0f / 12.0f));
+  if (dt > 0.45f) dt = 0.45f;
+  voiceDt[v] = dt;
+  float pan = 0.5f + 0.5f * frac * spread;
+  panL[v] = cosf(pan * 1.5707963f);
+  panR[v] = sinf(pan * 1.5707963f);
+}
+
+for (int s = 0; s < BUFSIZE; s++) {
+  float dryL = (float)inlet_inL[s] * (1.0f / 134217728.0f);
+  float dryR = (float)inlet_inR[s] * (1.0f / 134217728.0f);
+  float inAbs = 0.5f * (fabsf(dryL) + fabsf(dryR));
+  float coeff = (inAbs > envFol) ? 0.025f : 0.0018f;
+  envFol += coeff * (inAbs - envFol);
+
+  float dynGain = 1.0f;
+  if (follow > 0.001f) {
+    float envScaled = envFol * 4.0f;
+    if (envScaled > 1.0f) envScaled = 1.0f;
+    dynGain = (1.0f - follow) + follow * envScaled;
+  } else if (follow < -0.001f) {
+    float duckAmt = -follow;
+    float envScaled = envFol * 4.5f;
+    if (envScaled > 1.0f) envScaled = 1.0f;
+    dynGain = 1.0f - duckAmt * envScaled;
+    if (dynGain < 0.0f) dynGain = 0.0f;
+  }
+
+  float sumL = 0.0f;
+  float sumR = 0.0f;
+  for (int v = 0; v < N_VOICES; v++) {
+    float p = phase[v];
+    float sig = 0.0f;
+
+    if (sinLvl > 0.001f) {
+      float pm = p + pmDepth * sinf(6.2831853f * p);
+      sig += sinLvl * sinf(6.2831853f * pm);
+    }
+    if (triLvl > 0.001f) {
+      float wTri = (p < triSlope)
+          ? (-1.0f + 2.0f * (p / triSlope))
+          : (1.0f - 2.0f * ((p - triSlope) / (1.0f - triSlope)));
+      sig += triLvl * wTri;
+    }
+    if (rectLvl > 0.001f) {
+      float wRect = (p < rectPw) ? 1.0f : -1.0f;
+      sig += rectLvl * wRect;
+    }
+    if (noiseLvl > 0.001f) {
+      float n = randBi(v);
+      float fVoice = svfF * (0.7f + 0.6f * ((float)v / (float)N_VOICES));
+      if (fVoice > 0.7f) fVoice = 0.7f;
+      float hp = n - noiseLp[v] - svfQ * noiseBp[v];
+      noiseBp[v] += fVoice * hp;
+      noiseLp[v] += fVoice * noiseBp[v];
+      float wNoise = noiseLp[v] * (1.0f - timbre) + noiseBp[v] * timbre;
+      sig += noiseLvl * wNoise;
+    }
+
+    p += voiceDt[v];
+    if (p >= 1.0f) p -= 1.0f;
+    phase[v] = p;
+
+    sumL += sig * panL[v];
+    sumR += sig * panR[v];
+  }
+
+  float outL = sumL * voiceNorm * dynGain * 0.75f + dryL * inMix;
+  float outR = sumR * voiceNorm * dynGain * 0.75f + dryR * inMix;
+  outlet_outL[s] = (int32_t)(softSat(outL) * 134217727.0f);
+  outlet_outR[s] = (int32_t)(softSat(outR) * 134217727.0f);
+}
+]]></code.krate>
+   </obj.normal>
+</objdefs>

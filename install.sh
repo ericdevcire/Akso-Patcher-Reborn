@@ -6,7 +6,7 @@
 #                             (if Akso.app is missing, downloads the original app
 #                             from this project's GitHub Release first)
 #   ./install.sh --app        application only (akso-fix.jar, quarantine)
-#   ./install.sh --libs       libraries only (fixes + aksofix objects)
+#   ./install.sh --libs       libraries only (fixes + REBORN objects in Factory)
 #   ./install.sh --jre        replaces the bundled Java 11 with Temurin 21 (x86_64, Metal rendering)
 #   ./install.sh --jre-restore puts the original Java 11 back
 #   ./install.sh --firmware   installs the firmware with the SD card fixes in the app
@@ -71,6 +71,13 @@ install_app() {
   say "Application: $APP"
   # Akso is not signed: without this, macOS refuses to open it.
   xattr -dr com.apple.quarantine "$APP" 2>/dev/null || true
+  # macOS 10.14+ silently feeds zeros from all audio inputs (mic & external interfaces)
+  # unless NSMicrophoneUsageDescription is declared in Contents/Info.plist.
+  local plist="$APP/Contents/Info.plist"
+  if [ -f "$plist" ] && ! /usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription" "$plist" >/dev/null 2>&1; then
+    /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'Akso needs audio input access for Live (Host) mode.'" "$plist"
+    echo "  NSMicrophoneUsageDescription added to Info.plist (for Host Audio Input)"
+  fi
   cp "$HERE/app-fix/akso-fix.jar" "$RES/akso-fix.jar"
   rm -rf "$RES/akso-fix-src" "$RES/akso-fix-src.java"
   cp -R "$HERE/app-fix/src" "$RES/akso-fix-src"
@@ -85,6 +92,12 @@ install_app() {
     grep -q '"akso-fix.jar"' "$RES/config.json" || die "could not modify config.json"
     echo "  akso-fix.jar added to the classpath (backup: config.json.orig)"
   fi
+  # Ad-hoc sign the outer bundle (without --deep, preserving the bundled JRE's own signature)
+  # so macOS TCC can identify org.zrna.akso and prompt for Microphone / Audio Input access
+  # instead of rejecting kTCCServiceMicrophone with errSecCSUnsigned (-67062).
+  codesign --force --sign - "$APP" 2>/dev/null \
+    && echo "  Akso.app ad-hoc signed (required by macOS TCC for Host Audio Input)" \
+    || echo "  warning: codesign failed; macOS may block Host Audio Input"
 }
 
 ensure_repo() {
@@ -122,10 +135,12 @@ install_libs() {
       die "$r: the patch does not apply (modified repository or other version). See README."
     fi
   done
-  # Added objects (patch/preset change by MIDI): aksofix folder of akso-community.
+  # Added objects: REBORN folder inside akso-factory (Factory library).
+  # Also remove legacy aksofix folder from akso-community if present.
   rm -rf "$LIB/akso-community/objects/aksofix"
-  cp -R "$HERE/objects/aksofix" "$LIB/akso-community/objects/aksofix"
-  echo "  aksofix objects installed"
+  rm -rf "$LIB/akso-factory/objects/REBORN"
+  cp -R "$HERE/objects/REBORN" "$LIB/akso-factory/objects/REBORN"
+  echo "  REBORN objects installed in Factory"
   # NAM models and IRs converted by tools/nam2akso.py live in $LIB/nam (kept on uninstall).
   mkdir -p "$LIB/nam"
   cp "$HERE/objects/nam/"*.h "$LIB/nam/"
@@ -206,8 +221,8 @@ uninstall() {
       git -C "$LIB/$r" apply -R "$p"; echo "  $r: fixes removed"
     fi
   done
-  rm -rf "$LIB/akso-community/objects/aksofix"
-  echo "  aksofix objects removed"
+  rm -rf "$LIB/akso-factory/objects/REBORN" "$LIB/akso-community/objects/aksofix"
+  echo "  REBORN objects removed"
   for f in "$HERE/objects/nam/"*.h; do rm -f "$LIB/nam/$(basename "$f")"; done
   rmdir "$LIB/nam" 2>/dev/null || echo "  your converted NAM models are kept in $LIB/nam"
 }

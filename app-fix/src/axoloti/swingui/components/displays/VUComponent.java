@@ -35,9 +35,10 @@ public class VUComponent extends ADispComponent implements UiAnimator.Animated {
 
     @Override
     public void setValue(double value) {
-        double norm = Math.abs(value) / 256.0;
+        // Akso frac32.vu: DisplayInstanceViewFrac32 divides Q27 by 2^21, so 0 dBFS = 64.0
+        double norm = Math.abs(value) / 64.0;
         double dB = 20.0 * Math.log10(norm + 1e-6); // ~ -120 .. 0 dB
-        double pos = Math.max(0.0, Math.min(1.0, (dB + 48.0) / 48.0));
+        double pos = Math.max(0.0, Math.min(1.0, (dB + 54.0) / 54.0));
         this.targetPos = pos;
         if (pos > displayPos) {
             displayPos = pos;

@@ -1,0 +1,263 @@
+<patch appVersion="3.0.1">
+   <obj type="REBORN/lfo/drift_quad" uuid="5c2e8a71d4b94f63a8c12e70f9d4b316a5e8c203" name="DRIFT" x="14" y="14">
+      <params>
+         <frac32.s.map name="freq" onParent="false" value="-18.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="amp" onParent="false" value="28.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.s.map name="ease" onParent="false" value="0.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.s.map name="slant" onParent="false" value="8.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="jitter" onParent="false" value="22.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="cyclic" onParent="false" value="16.0">
+            <presets/>
+         </frac32.u.map>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="REBORN/osc/osc_hybrid" uuid="8a4d91c2e6f34b17a5d08e29f3c71b40d9e2a611" name="HYBRID" x="238" y="14">
+      <params>
+         <frac32.s.map name="pitch" onParent="false" value="-12.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="detune" onParent="false" value="28.444444444444443">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="spread" onParent="false" value="47.61904761904762">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="sin_lvl" onParent="false" value="46.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="tri_lvl" onParent="false" value="24.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="rect_lvl" onParent="false" value="10.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="noise_lvl" onParent="false" value="14.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="timbre" onParent="false" value="22.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.s.map name="follow" onParent="false" value="0.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="in_mix" onParent="false" value="0.0">
+            <presets/>
+         </frac32.u.map>
+      </params>
+      <attribs>
+         <combo attributeName="voices" selection="6 voices"/>
+      </attribs>
+   </obj>
+   <obj type="REBORN/osc/osc_reson" uuid="2d7a6f49c1e84b35a0f42d81b6e3c917f5a8d105" name="RESON" x="490" y="14">
+      <params>
+         <frac32.s.map name="pitch" onParent="false" value="-12.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="spread" onParent="false" value="57.5">
+            <presets/>
+         </frac32.u.map>
+         <int32.hradio name="chord" onParent="false" value="2">
+            <presets/>
+         </int32.hradio>
+         <frac32.u.map name="decay" onParent="false" value="44.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="damp" onParent="false" value="22.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="excite" onParent="false" value="12.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="in_lvl" onParent="false" value="24.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="stereo" onParent="false" value="48.0">
+            <presets/>
+         </frac32.u.map>
+      </params>
+      <attribs>
+         <combo attributeName="voices" selection="6 resonators"/>
+      </attribs>
+   </obj>
+   <obj type="REBORN/fx/tape_heads" uuid="3f9c4e18b2a54d739e10c84a6d7b2f51e4c9a302" name="TAPE" x="728" y="14">
+      <params>
+         <frac32.u.map name="start" onParent="false" value="1.5238095238095237">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="length" onParent="false" value="58.074074074074076">
+            <presets/>
+         </frac32.u.map>
+         <frac32.s.map name="speed" onParent="false" value="-7.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="spread" onParent="false" value="64.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="fade" onParent="false" value="30.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.s.map name="slant" onParent="false" value="-21.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="feedback" onParent="false" value="42.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="mix" onParent="false" value="27.5">
+            <presets/>
+         </frac32.u.map>
+         <bool32.tgl name="rec" onParent="false" value="1">
+            <presets/>
+         </bool32.tgl>
+         <bool32.tgl name="loop" onParent="false" value="1">
+            <presets/>
+         </bool32.tgl>
+         <bool32.tgl name="reverse" onParent="false" value="0">
+            <presets/>
+         </bool32.tgl>
+      </params>
+      <attribs>
+         <combo attributeName="bufsize" selection="131072 (2.73s)"/>
+      </attribs>
+   </obj>
+   <obj type="ctrl/dial p" uuid="cc5d2846c3d50e425f450c4b9851371b54f4d674" name="dial_1" x="1092" y="42">
+      <params>
+         <frac32.u.map name="value" onParent="false" value="36.0">
+            <presets/>
+         </frac32.u.map>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="gain/vca" uuid="a9f2dcd18043e2f47364e45cb8814f63c2a37c0d" name="vca_1" x="1176" y="98">
+      <params/>
+      <attribs/>
+   </obj>
+   <obj type="audio/out stereo" uuid="a1ca7a567f535acc21055669829101d3ee7f0189" name="OUT" x="1372" y="126">
+      <params/>
+      <attribs/>
+   </obj>
+   <obj type="gain/vca" uuid="a9f2dcd18043e2f47364e45cb8814f63c2a37c0d" name="vca_2" x="1176" y="168">
+      <params/>
+      <attribs/>
+   </obj>
+   <obj type="REBORN/env/adsr_chance" uuid="9e1b7c34a8d24f50b6c39d12e4f8a705c2b9d404" name="ENV" x="14" y="448">
+      <params>
+         <frac32.u.map name="delay" onParent="false" value="6.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="time" onParent="false" value="24.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="hold" onParent="false" value="8.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.s.map name="slant" onParent="false" value="-24.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.s.map name="ease" onParent="false" value="-12.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="chance" onParent="false" value="46.0">
+            <presets/>
+         </frac32.u.map>
+         <int32 name="repeat" onParent="false" value="2">
+            <presets/>
+         </int32>
+         <bool32.tgl name="loop" onParent="false" value="1">
+            <presets/>
+         </bool32.tgl>
+         <bool32.mom name="fire" onParent="false" value="0">
+            <presets/>
+         </bool32.mom>
+      </params>
+      <attribs/>
+   </obj>
+   <nets>
+      <net>
+         <source obj="DRIFT" outlet="out1"/>
+         <dest obj="HYBRID" inlet="timbre_cv"/>
+      </net>
+      <net>
+         <source obj="DRIFT" outlet="out2"/>
+         <dest obj="HYBRID" inlet="detune_cv"/>
+      </net>
+      <net>
+         <source obj="DRIFT" outlet="out3"/>
+         <dest obj="RESON" inlet="spread_cv"/>
+      </net>
+      <net>
+         <source obj="DRIFT" outlet="out4"/>
+         <dest obj="TAPE" inlet="start_cv"/>
+      </net>
+      <net>
+         <source obj="ENV" outlet="env"/>
+         <dest obj="RESON" inlet="excite_cv"/>
+      </net>
+      <net>
+         <source obj="ENV" outlet="trig_out"/>
+         <dest obj="RESON" inlet="trig"/>
+      </net>
+      <net>
+         <source obj="HYBRID" outlet="outL"/>
+         <dest obj="RESON" inlet="inL"/>
+      </net>
+      <net>
+         <source obj="HYBRID" outlet="outR"/>
+         <dest obj="RESON" inlet="inR"/>
+      </net>
+      <net>
+         <source obj="RESON" outlet="outL"/>
+         <dest obj="TAPE" inlet="inL"/>
+      </net>
+      <net>
+         <source obj="RESON" outlet="outR"/>
+         <dest obj="TAPE" inlet="inR"/>
+      </net>
+      <net>
+         <source obj="dial_1" outlet="out"/>
+         <dest obj="vca_1" inlet="v"/>
+         <dest obj="vca_2" inlet="v"/>
+      </net>
+      <net>
+         <source obj="vca_1" outlet="o"/>
+         <dest obj="OUT" inlet="left"/>
+      </net>
+      <net>
+         <source obj="vca_2" outlet="o"/>
+         <dest obj="OUT" inlet="right"/>
+      </net>
+      <net>
+         <source obj="TAPE" outlet="outR"/>
+         <dest obj="vca_2" inlet="a"/>
+      </net>
+      <net>
+         <source obj="TAPE" outlet="outL"/>
+         <dest obj="vca_1" inlet="a"/>
+      </net>
+   </nets>
+   <settings>
+      <subpatchmode>no</subpatchmode>
+   </settings>
+   <notes><![CDATA[Self-playing generative drone and multi-head tape patch showcasing the 5 new REBORN synthesis and modulation nodes:
+- REBORN/osc/osc_hybrid: 6-voice stereo hybrid generator bank (Sine/Tri/Rect/Noise + Duck/Follow)
+- REBORN/osc/osc_reson: 6-voice tuned comb resonator bank with internal exciter & strike
+- REBORN/fx/tape_heads: 4-playhead stereo SDRAM tape instrument with live capture
+- REBORN/lfo/drift_quad: 4 decorrelated organic smooth-random modulation streams
+- REBORN/env/adsr_chance: probabilistic looping transient envelope]]></notes>
+   <windowPos>
+      <x>172</x>
+      <y>39</y>
+      <width>1784</width>
+      <height>1059</height>
+   </windowPos>
+</patch>

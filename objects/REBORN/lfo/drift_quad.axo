@@ -1,0 +1,151 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="drift_quad" uuid="5c2e8a71d4b94f63a8c12e70f9d4b316a5e8c203">
+      <sDescription>Quad organic drift modulator with 4 decorrelated smooth-random outputs. Features step rate down to stall, ease curve shaping (late hold, smooth cosine, or stairstep), rise/fall slant, timing jitter, and cyclic loop lock.</sDescription>
+      <author>Eric Avondo</author>
+      <license>GPL</license>
+      <inlets>
+         <frac32.bipolar name="freq_cv" description="rate CV"/>
+         <frac32 name="amp_cv" description="amplitude CV"/>
+         <frac32 name="ease_cv" description="transition curve CV"/>
+         <frac32 name="slant_cv" description="rise / fall asymmetry CV"/>
+         <frac32 name="jitter_cv" description="timing jitter CV"/>
+         <frac32 name="cyclic_cv" description="cyclic loop blend CV"/>
+         <bool32.rising name="reset" description="reset all 4 streams"/>
+      </inlets>
+      <outlets>
+         <frac32.bipolar name="out1" description="decorrelated drift output 1"/>
+         <frac32.bipolar name="out2" description="decorrelated drift output 2"/>
+         <frac32.bipolar name="out3" description="decorrelated drift output 3"/>
+         <frac32.bipolar name="out4" description="decorrelated drift output 4"/>
+      </outlets>
+      <displays/>
+      <params>
+         <frac32.s.map.lfopitch name="freq" description="step frequency (down to stall)"/>
+         <frac32.u.map name="amp" description="output modulation depth"/>
+         <frac32.s.map name="ease" description="curve: -64 late hold, 0 smooth cosine, +64 stairstep"/>
+         <frac32.s.map name="slant" description="upward vs downward timing bias"/>
+         <frac32.u.map name="jitter" description="random step timing variation"/>
+         <frac32.u.map name="cyclic" description="blend from free random toward an 8-step repeating cycle"/>
+      </params>
+      <attribs/>
+      <code.declaration><![CDATA[static const int N_CH = 4;
+static const int CYCLE_LEN = 8;
+
+struct Stream {
+  float phase;
+  float startVal;
+  float targetVal;
+  float stepMul;
+  int stepIdx;
+  float loopVals[CYCLE_LEN];
+  uint32_t rng;
+};
+Stream ch[N_CH];
+int prevReset;
+
+inline float randBi(Stream &st) {
+  uint32_t x = st.rng;
+  x ^= x << 13;
+  x ^= x >> 17;
+  x ^= x << 5;
+  st.rng = x;
+  return (float)((int32_t)x) * (1.0f / 2147483648.0f);
+}
+
+inline float shapeEase(float t, float ease) {
+  if (t <= 0.0f) return 0.0f;
+  if (t >= 1.0f) return 1.0f;
+  if (ease >= 0.0f) {
+    float smooth = 0.5f * (1.0f - cosf(3.14159265f * t));
+    float stepped = (t < 0.02f) ? 0.0f : 1.0f;
+    return smooth + (stepped - smooth) * ease;
+  } else {
+    float amt = -ease;
+    float power = 1.0f + amt * 7.0f;
+    float smooth = 0.5f * (1.0f - cosf(3.14159265f * t));
+    float late = powf(t, power);
+    return smooth + (late - smooth) * amt;
+  }
+}
+]]></code.declaration>
+      <code.init><![CDATA[for (int c = 0; c < N_CH; c++) {
+  ch[c].rng = 0x2468ACE1U ^ (uint32_t)((parent->polyIndex * 31 + c + 1) * 2654435761U);
+  ch[c].phase = (float)c * 0.25f;
+  ch[c].stepIdx = 0;
+  ch[c].stepMul = 1.0f;
+  for (int k = 0; k < CYCLE_LEN; k++) {
+    ch[c].loopVals[k] = randBi(ch[c]);
+  }
+  ch[c].startVal = ch[c].loopVals[0];
+  ch[c].targetVal = ch[c].loopVals[1];
+}
+prevReset = 0;
+]]></code.init>
+      <code.krate><![CDATA[int32_t freqFixed;
+MTOFEXTENDED(param_freq + inlet_freq__cv, freqFixed);
+float baseHz = (float)freqFixed * (3000.0f / 4294967296.0f);
+if (param_freq + inlet_freq__cv < -(62 << 21)) {
+  baseHz = 0.0f;
+}
+
+float amp = (float)(param_amp + inlet_amp__cv) * (1.0f / 134217728.0f);
+if (amp < 0.0f) amp = 0.0f;
+if (amp > 1.0f) amp = 1.0f;
+
+float ease = (float)(param_ease + inlet_ease__cv) * (1.0f / 134217728.0f);
+if (ease < -1.0f) ease = -1.0f;
+if (ease > 1.0f) ease = 1.0f;
+
+float slant = (float)(param_slant + inlet_slant__cv) * (1.0f / 134217728.0f);
+if (slant < -1.0f) slant = -1.0f;
+if (slant > 1.0f) slant = 1.0f;
+
+float jitter = (float)(param_jitter + inlet_jitter__cv) * (1.0f / 134217728.0f);
+if (jitter < 0.0f) jitter = 0.0f;
+if (jitter > 1.0f) jitter = 1.0f;
+
+float cyclic = (float)(param_cyclic + inlet_cyclic__cv) * (1.0f / 134217728.0f);
+if (cyclic < 0.0f) cyclic = 0.0f;
+if (cyclic > 1.0f) cyclic = 1.0f;
+
+if (inlet_reset > 0 && prevReset <= 0) {
+  for (int c = 0; c < N_CH; c++) {
+    ch[c].phase = 0.0f;
+    ch[c].stepIdx = 0;
+    ch[c].startVal = ch[c].loopVals[0];
+    ch[c].targetVal = ch[c].loopVals[1];
+  }
+}
+prevReset = inlet_reset;
+
+float vals[N_CH];
+for (int c = 0; c < N_CH; c++) {
+  Stream &st = ch[c];
+  bool rising = (st.targetVal >= st.startVal);
+  float slantMul = rising ? powf(2.0f, slant * 1.5f) : powf(2.0f, -slant * 1.5f);
+  float inc = (baseHz / 3000.0f) * st.stepMul * slantMul;
+  st.phase += inc;
+
+  if (st.phase >= 1.0f) {
+    st.phase -= floorf(st.phase);
+    st.startVal = st.targetVal;
+    st.stepIdx = (st.stepIdx + 1) & (CYCLE_LEN - 1);
+    float fresh = randBi(st);
+    float nextTarget = fresh * (1.0f - cyclic) + st.loopVals[st.stepIdx] * cyclic;
+    st.loopVals[st.stepIdx] = st.loopVals[st.stepIdx] * cyclic + fresh * (1.0f - cyclic);
+    st.targetVal = nextTarget;
+    float j = randBi(st) * jitter * 0.75f;
+    st.stepMul = powf(2.0f, j);
+  }
+
+  float u = shapeEase(st.phase, ease);
+  vals[c] = (st.startVal + (st.targetVal - st.startVal) * u) * amp;
+}
+
+outlet_out1 = (int32_t)(vals[0] * 134217727.0f);
+outlet_out2 = (int32_t)(vals[1] * 134217727.0f);
+outlet_out3 = (int32_t)(vals[2] * 134217727.0f);
+outlet_out4 = (int32_t)(vals[3] * 134217727.0f);
+]]></code.krate>
+   </obj.normal>
+</objdefs>

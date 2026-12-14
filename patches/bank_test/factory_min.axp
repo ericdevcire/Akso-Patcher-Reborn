@@ -29,5 +29,5 @@
    <settings>
       <subpatchmode>no</subpatchmode>
    </settings>
-   <notes><![CDATA[Minimal patch without aksofix objects, to test starting from the SD card.]]></notes>
+   <notes><![CDATA[Minimal patch without REBORN objects, to test starting from the SD card.]]></notes>
 </patch-1.0>

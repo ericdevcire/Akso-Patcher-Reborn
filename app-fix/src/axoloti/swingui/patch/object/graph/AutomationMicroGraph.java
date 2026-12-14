@@ -47,7 +47,7 @@ import javax.swing.SwingUtilities;
 
 /**
  * Host-side multi-target parameter automation recorder & looper for
- * aksofix/ctrl/automation (0% extra STM32H7 Core RAM/CPU).
+ * REBORN/ctrl/automation (0% extra STM32H7 Core RAM/CPU).
  *
  * - Drag the "+ Target" pill onto any knob in the patch to add a track row.
  * - Click the red dot on a row to Arm; moving the target control starts Recording;

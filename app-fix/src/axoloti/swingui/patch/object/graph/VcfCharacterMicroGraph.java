@@ -17,7 +17,7 @@ import java.awt.geom.Path2D;
 import java.util.List;
 
 /**
- * Interactive logarithmic frequency-response curve for aksofix/filter/vcf_character.
+ * Interactive logarithmic frequency-response curve for REBORN/filter/vcf_character.
  * Adapts slope, color and resonance shape to Character (Moog 24dB, Korg MS-20,
  * Oberheim SEM, Acid 18dB) and Mode (LP, BP, HP, Notch), with draggable Cutoff x Reso.
  */

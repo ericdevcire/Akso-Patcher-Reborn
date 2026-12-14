@@ -6,6 +6,7 @@ import axoloti.live.host.HostPatchContext;
 import axoloti.patch.object.IAxoObjectInstance;
 import java.io.File;
 import java.util.Random;
+import java.util.concurrent.atomic.AtomicInteger;
 import javax.sound.sampled.AudioFormat;
 import javax.sound.sampled.AudioInputStream;
 import javax.sound.sampled.AudioSystem;
@@ -244,7 +245,7 @@ public final class UtilityDisplayNodes {
     }
 
     private static final class VuDisplayNode extends HostNode {
-        private float peak = 0f;
+        private final AtomicInteger peakBits = new AtomicInteger(0);
 
         VuDisplayNode(IAxoObjectInstance inst) {
             super(inst);
@@ -253,19 +254,17 @@ public final class UtilityDisplayNodes {
         @Override
         public void process(HostPatchContext ctx) {
             float[] in = inAudio(0);
-            float blkPeak = 0f;
-            for (int i = 0; i < B; i++) {
-                float a = Math.abs(in[i]);
-                if (a > blkPeak) {
-                    blkPeak = a;
-                }
-            }
-            peak = Math.max(blkPeak, peak * 0.96f);
-            dispFrac = peak * 64.0f;
+            latchPeak(peakBits, in);
             if (outletCount() > 0) {
                 System.arraycopy(in, 0, outAudio(0), 0, B);
                 syncOutAudioToAkso(0);
             }
+        }
+
+        @Override
+        public void updateDisplays() {
+            dispFrac = consumePeak(peakBits) * 64.0f;
+            super.updateDisplays();
         }
     }
 
@@ -396,7 +395,7 @@ public final class UtilityDisplayNodes {
 
         @Override
         public void process(HostPatchContext ctx) {
-            boolean audioMode = op.endsWith("~") || op.contains("tilde") || op.startsWith("*~") || op.startsWith("+~");
+            boolean audioMode = isAudioOutlet(0) || op.endsWith("~") || op.contains("tilde") || op.startsWith("*~") || op.startsWith("+~");
             if (op.startsWith("+") || op.startsWith("add")) {
                 if (audioMode) {
                     float[] a = inAudio(0), b = inAudio(1), o = outAudio(0);
@@ -415,11 +414,12 @@ public final class UtilityDisplayNodes {
                 }
             } else if (op.startsWith("*c")) {
                 float c = paramNorm(0, 0.5f);
-                float[] a = inAudio(0), o = outAudio(0);
-                for (int i = 0; i < B; i++) o[i] = a[i] * c;
-                setOutAkso(0, inAkso(0) * c);
                 if (audioMode) {
+                    float[] a = inAudio(0), o = outAudio(0);
                     for (int i = 0; i < B; i++) o[i] = a[i] * c;
+                    syncOutAudioToAkso(0);
+                } else {
+                    setOutAkso(0, inAkso(0) * c);
                 }
             } else if (op.startsWith("*") || op.startsWith("mul")) {
                 if (audioMode) {
@@ -431,19 +431,45 @@ public final class UtilityDisplayNodes {
                 }
             } else if (op.startsWith("gain")) {
                 float g = paramNorm(0, 0.5f) * 2.0f;
-                float[] a = inAudio(0), o = outAudio(0);
-                for (int i = 0; i < B; i++) o[i] = a[i] * g;
-                syncOutAudioToAkso(0);
+                if (audioMode) {
+                    float[] a = inAudio(0), o = outAudio(0);
+                    for (int i = 0; i < B; i++) o[i] = a[i] * g;
+                    syncOutAudioToAkso(0);
+                } else {
+                    setOutAkso(0, inAkso(0) * g);
+                }
             } else if (op.startsWith("inv")) {
-                float[] a = inAudio(0), o = outAudio(0);
-                for (int i = 0; i < B; i++) o[i] = -a[i];
-                setOutAkso(0, -inAkso(0));
+                if (audioMode) {
+                    float[] a = inAudio(0), o = outAudio(0);
+                    for (int i = 0; i < B; i++) o[i] = -a[i];
+                    syncOutAudioToAkso(0);
+                } else {
+                    setOutAkso(0, -inAkso(0));
+                }
             } else if (op.startsWith("abs")) {
-                setOutAkso(0, Math.abs(inAkso(0)));
+                if (audioMode) {
+                    float[] a = inAudio(0), o = outAudio(0);
+                    for (int i = 0; i < B; i++) o[i] = Math.abs(a[i]);
+                    syncOutAudioToAkso(0);
+                } else {
+                    setOutAkso(0, Math.abs(inAkso(0)));
+                }
             } else if (op.startsWith("min")) {
-                setOutAkso(0, Math.min(inAkso(0), inAkso(1)));
+                if (audioMode) {
+                    float[] a = inAudio(0), b = inAudio(1), o = outAudio(0);
+                    for (int i = 0; i < B; i++) o[i] = Math.min(a[i], b[i]);
+                    syncOutAudioToAkso(0);
+                } else {
+                    setOutAkso(0, Math.min(inAkso(0), inAkso(1)));
+                }
             } else if (op.startsWith("max")) {
-                setOutAkso(0, Math.max(inAkso(0), inAkso(1)));
+                if (audioMode) {
+                    float[] a = inAudio(0), b = inAudio(1), o = outAudio(0);
+                    for (int i = 0; i < B; i++) o[i] = Math.max(a[i], b[i]);
+                    syncOutAudioToAkso(0);
+                } else {
+                    setOutAkso(0, Math.max(inAkso(0), inAkso(1)));
+                }
             } else if (op.startsWith("sin")) {
                 setOutNorm(0, (float) Math.sin(inNorm(0) * HostDspMath.TWO_PI));
             } else if (op.startsWith("cos")) {
@@ -458,8 +484,27 @@ public final class UtilityDisplayNodes {
                 float step = 64.0f / (1 << bits);
                 setOutAkso(0, Math.round(inAkso(0) / step) * step);
             } else if (op.startsWith("div")) {
-                float d = inAkso(1);
-                setOutAkso(0, Math.abs(d) > 1e-5f ? (inAkso(0) / d) : 0f);
+                float invDiv = 0f;
+                String rest = op.substring(3).trim();
+                if (!rest.isEmpty()) {
+                    try {
+                        float n = Float.parseFloat(rest);
+                        if (n > 0f) invDiv = 1.0f / n;
+                    } catch (NumberFormatException ignored) {
+                    }
+                }
+                if (invDiv > 0f) {
+                    if (audioMode) {
+                        float[] a = inAudio(0), o = outAudio(0);
+                        for (int i = 0; i < B; i++) o[i] = a[i] * invDiv;
+                        syncOutAudioToAkso(0);
+                    } else {
+                        setOutAkso(0, inAkso(0) * invDiv);
+                    }
+                } else {
+                    float d = inAkso(1);
+                    setOutAkso(0, Math.abs(d) > 1e-5f ? (inAkso(0) / d) : 0f);
+                }
             } else if (op.startsWith(">")) {
                 setOutBool(0, inAkso(0) > inAkso(1));
             } else if (op.startsWith("<")) {
@@ -467,8 +512,12 @@ public final class UtilityDisplayNodes {
             } else if (op.startsWith("==")) {
                 setOutBool(0, Math.abs(inAkso(0) - inAkso(1)) < 0.01f);
             } else {
-                // Default passthrough
-                setOutAkso(0, inAkso(0));
+                if (audioMode) {
+                    System.arraycopy(inAudio(0), 0, outAudio(0), 0, B);
+                    syncOutAudioToAkso(0);
+                } else {
+                    setOutAkso(0, inAkso(0));
+                }
             }
         }
     }
@@ -534,6 +583,7 @@ public final class UtilityDisplayNodes {
 
     private static final class ConvNode extends HostNode {
         private final String op;
+        private float prevInterp = 0f;
 
         ConvNode(IAxoObjectInstance inst, String op) {
             super(inst);
@@ -547,11 +597,15 @@ public final class UtilityDisplayNodes {
             } else if (op.contains("bipolar2unipolar")) {
                 setOutAkso(0, inAkso(0) * 0.5f + 32.0f);
             } else if (op.contains("interp")) {
-                float v = inNorm(0);
+                float target = inNorm(0);
                 float[] o = outAudio(0);
+                float step = (target - prevInterp) / B;
+                float v = prevInterp;
                 for (int i = 0; i < B; i++) {
+                    v += step;
                     o[i] = v;
                 }
+                prevInterp = target;
                 syncOutAudioToAkso(0);
             } else if (op.contains("to i")) {
                 setOutInt(0, Math.round(inAkso(0)));
@@ -576,10 +630,14 @@ public final class UtilityDisplayNodes {
         public void process(HostPatchContext ctx) {
             int nInputs = Math.max(1, inletCount() - 1);
             int sel = HostDspMath.clampInt(inInt(inletCount() - 1), 0, nInputs - 1);
-            float[] src = inAudio(sel);
-            System.arraycopy(src, 0, outAudio(0), 0, B);
-            setOutAkso(0, inAkso(sel));
-            System.arraycopy(src, 0, outAudio(0), 0, B);
+            if (isAudioOutlet(0)) {
+                float[] src = inAudio(sel);
+                System.arraycopy(src, 0, outAudio(0), 0, B);
+                syncOutAudioToAkso(0);
+            } else {
+                setOutAkso(0, inAkso(sel));
+                setOutInt(0, inInt(sel));
+            }
         }
     }
 
@@ -593,14 +651,16 @@ public final class UtilityDisplayNodes {
             int sel = HostDspMath.clampInt(inInt(1), 0, Math.max(0, outletCount() - 1));
             float[] src = inAudio(0);
             for (int o = 0; o < outletCount(); o++) {
-                float[] dst = outAudio(o);
-                if (o == sel) {
-                    System.arraycopy(src, 0, dst, 0, B);
-                    setOutAkso(o, inAkso(0));
-                    System.arraycopy(src, 0, dst, 0, B);
+                if (isAudioOutlet(o)) {
+                    float[] dst = outAudio(o);
+                    if (o == sel) {
+                        System.arraycopy(src, 0, dst, 0, B);
+                    } else {
+                        for (int i = 0; i < B; i++) dst[i] = 0f;
+                    }
+                    syncOutAudioToAkso(o);
                 } else {
-                    for (int i = 0; i < B; i++) dst[i] = 0f;
-                    setOutAkso(o, 0f);
+                    setOutAkso(o, (o == sel) ? inAkso(0) : 0f);
                 }
             }
         }
@@ -714,8 +774,22 @@ public final class UtilityDisplayNodes {
                 tb = ctx.findTable(attrString("table", ""));
                 if (tb == null) return;
             }
-            int idx = HostDspMath.clampInt(Math.round(inNorm(0) * (tb.data.length - 1)), 0, tb.data.length - 1);
-            setOutNorm(0, tb.data[idx]);
+            int maxIdx = tb.data.length - 1;
+            if (isAudioOutlet(0)) {
+                float[] ph = inAudio(0);
+                float[] out = outAudio(0);
+                for (int i = 0; i < B; i++) {
+                    float pos = HostDspMath.clamp(ph[i], 0f, 1f) * maxIdx;
+                    int i0 = (int) pos;
+                    int i1 = Math.min(i0 + 1, maxIdx);
+                    float frac = pos - i0;
+                    out[i] = tb.data[i0] * (1f - frac) + tb.data[i1] * frac;
+                }
+                syncOutAudioToAkso(0);
+            } else {
+                int idx = HostDspMath.clampInt(Math.round(inNorm(0) * maxIdx), 0, maxIdx);
+                setOutNorm(0, tb.data[idx]);
+            }
         }
     }
 

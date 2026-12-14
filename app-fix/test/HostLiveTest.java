@@ -91,6 +91,9 @@ public class HostLiveTest {
         Preferences p = Preferences.getPreferences();
         p.setAudioOutputDevice("TestOut");
         p.setAudioInputDevice("TestIn");
+        p.setAudioBufferSize(32);
+        check("AudioBufferSize min 32", p.getAudioBufferSize() == 32);
+        check("SUPPORTED_BUFFER_SIZES starts at 32", HostDeviceManager.SUPPORTED_BUFFER_SIZES[0] == 32);
         p.setAudioBufferSize(512);
         p.setMidiInputDevice("TestMidiIn");
         p.setMidiOutputDevice("TestMidiOut");
@@ -176,15 +179,15 @@ public class HostLiveTest {
         check("Decays after Note Off (tail peak=" + lastPeak + ")", lastPeak < peakActive * 0.25f);
         graph.dispose();
 
-        System.out.println("=== 4. Custom aksofix/* nodes synthesis check ===");
+        System.out.println("=== 4. Custom REBORN/* nodes synthesis check ===");
         String[] customTypes = {
-            "aksofix/osc/osc_morph",
-            "aksofix/filter/vcf_character",
-            "aksofix/lfo/lfo_morph",
-            "aksofix/fx/granular",
-            "aksofix/ctrl/automation",
-            "aksofix/nam/amp",
-            "aksofix/nam/cab",
+            "REBORN/osc/osc_morph",
+            "REBORN/filter/vcf_character",
+            "REBORN/lfo/lfo_morph",
+            "REBORN/fx/granular",
+            "REBORN/ctrl/automation",
+            "REBORN/nam/amp",
+            "REBORN/nam/cab",
             "osc/brds/csaw",
             "osc/supersaw",
             "noise/pink"
@@ -200,7 +203,7 @@ public class HostLiveTest {
         }
 
         System.out.println("=== 5. Oscillator Signal Quality (440 Hz tuning, THD, block continuity, DC offset) ===");
-        String[] oscTypes = {"osc/sine", "osc/saw", "osc/square", "osc/tri", "aksofix/osc/osc_morph"};
+        String[] oscTypes = {"osc/sine", "osc/saw", "osc/square", "osc/tri", "REBORN/osc/osc_morph"};
         for (String ot : oscTypes) {
             PatchModel opm = new PatchModel();
             AxoObjectInstance oscNode = makeObj(opm, ot, "o1",
@@ -251,7 +254,7 @@ public class HostLiveTest {
                     ot, zc, peak, dc, maxJump);
             check(ot + " tuned to 440 Hz (" + zc + " Hz)", Math.abs(zc - 440) <= 1);
             check(ot + " low DC offset (" + String.format("%.5f", dc) + ")", Math.abs(dc) < 0.01);
-            if ("osc/sine".equals(ot) || "aksofix/osc/osc_morph".equals(ot)) {
+            if ("osc/sine".equals(ot) || "REBORN/osc/osc_morph".equals(ot)) {
                 check(ot + " smooth sine (maxStep=" + String.format("%.4f", maxJump) + " < 0.06)", maxJump < 0.06f);
             }
         }
@@ -289,6 +292,286 @@ public class HostLiveTest {
         for (int i = 0; i < 16; i++) p2 = Math.max(p2, Math.abs(outL[i]));
         check("Hot-swap returns to silence after deleting osc live (peak=" + p2 + ")", p2 < 1e-6f);
         hg3.dispose();
+
+        System.out.println("=== 7. Generative Suite Nodes & Micro-Graphs ===");
+        PatchModel gpm = new PatchModel();
+        AxoObjectInstance gDrift = makeObj(gpm, "REBORN/lfo/drift_quad", "drift",
+                new String[0], new String[]{"freq_cv", "amp_cv"}, new String[]{"reset"},
+                new String[0], new String[]{"out1", "out2", "out3", "out4"}, new String[0]);
+        AxoObjectInstance gEnv = makeObj(gpm, "REBORN/env/adsr_chance", "env",
+                new String[0], new String[]{"delay_cv", "time_cv"}, new String[]{"trig"},
+                new String[0], new String[]{"env"}, new String[]{"trig_out"});
+        AxoObjectInstance gHyb = makeObj(gpm, "REBORN/osc/osc_hybrid", "hyb",
+                new String[]{"inL", "inR"}, new String[]{"pitch", "detune_cv", "spread_cv", "timbre_cv", "follow_cv"}, new String[0],
+                new String[]{"outL", "outR"}, new String[0], new String[0]);
+        AxoObjectInstance gRes = makeObj(gpm, "REBORN/osc/osc_reson", "res",
+                new String[]{"inL", "inR"}, new String[]{"pitch", "spread_cv", "decay_cv", "damp_cv", "excite_cv"}, new String[]{"trig"},
+                new String[]{"outL", "outR"}, new String[0], new String[0]);
+        AxoObjectInstance gTape = makeObj(gpm, "REBORN/fx/tape_heads", "tape",
+                new String[]{"inL", "inR"}, new String[]{"start_cv", "length_cv", "speed_cv", "spread_cv", "fade_cv", "mix_cv"}, new String[]{"rec_in", "trig_in"},
+                new String[]{"outL", "outR"}, new String[0], new String[0]);
+        AxoObjectInstance gOut = makeObj(gpm, "audio/out stereo", "gout",
+                new String[]{"left", "right"}, new String[0], new String[0],
+                new String[0], new String[0], new String[0]);
+
+        // Wire: drift -> hyb/res, env -> res, hyb -> res -> tape -> out
+        gpm.getController().addConnection(findIn(gHyb, "timbre_cv"), findOut(gDrift, "out1"));
+        gpm.getController().addConnection(findIn(gRes, "excite_cv"), findOut(gEnv, "env"));
+        gpm.getController().addConnection(findIn(gRes, "inL"), findOut(gHyb, "outL"));
+        gpm.getController().addConnection(findIn(gRes, "inR"), findOut(gHyb, "outR"));
+        gpm.getController().addConnection(findIn(gTape, "inL"), findOut(gRes, "outL"));
+        gpm.getController().addConnection(findIn(gTape, "inR"), findOut(gRes, "outR"));
+        gpm.getController().addConnection(findIn(gOut, "left"), findOut(gTape, "outL"));
+        gpm.getController().addConnection(findIn(gOut, "right"), findOut(gTape, "outR"));
+
+        check("Registry maps osc_hybrid", !HostNodeRegistry.create(gHyb).getClass().getSimpleName().contains("Passthrough"));
+        check("Registry maps osc_reson", !HostNodeRegistry.create(gRes).getClass().getSimpleName().contains("Passthrough"));
+        check("Registry maps tape_heads", !HostNodeRegistry.create(gTape).getClass().getSimpleName().contains("Passthrough"));
+        check("Registry maps drift_quad", !HostNodeRegistry.create(gDrift).getClass().getSimpleName().contains("Passthrough"));
+        check("Registry maps adsr_chance", !HostNodeRegistry.create(gEnv).getClass().getSimpleName().contains("Passthrough"));
+
+        check("MicroGraph osc_hybrid", axoloti.swingui.patch.object.graph.MicroGraphFactory.create(gHyb) instanceof axoloti.swingui.patch.object.graph.OscHybridMicroGraph);
+        check("MicroGraph osc_reson", axoloti.swingui.patch.object.graph.MicroGraphFactory.create(gRes) instanceof axoloti.swingui.patch.object.graph.OscResonMicroGraph);
+        check("MicroGraph tape_heads", axoloti.swingui.patch.object.graph.MicroGraphFactory.create(gTape) instanceof axoloti.swingui.patch.object.graph.TapeHeadsMicroGraph);
+        check("MicroGraph drift_quad", axoloti.swingui.patch.object.graph.MicroGraphFactory.create(gDrift) instanceof axoloti.swingui.patch.object.graph.DriftQuadMicroGraph);
+        check("MicroGraph adsr_chance", axoloti.swingui.patch.object.graph.MicroGraphFactory.create(gEnv) instanceof axoloti.swingui.patch.object.graph.AdsrChanceMicroGraph);
+
+        HostPatchContext gctx = new HostPatchContext(null, null, 1, 0, 1);
+        HostPatchGraph gGraph = new HostPatchGraph(gpm, gctx);
+        float gPeak = 0f;
+        boolean gFinite = true;
+        for (int b = 0; b < 60; b++) {
+            gGraph.processBlock(inL, inR, outL, outR);
+            for (int i = 0; i < 16; i++) {
+                if (!Float.isFinite(outL[i]) || !Float.isFinite(outR[i])) {
+                    gFinite = false;
+                }
+                gPeak = Math.max(gPeak, Math.max(Math.abs(outL[i]), Math.abs(outR[i])));
+            }
+        }
+        check("Generative suite graph outputs finite audio", gFinite);
+        gGraph.dispose();
+
+        System.out.println("=== 8. AudioOutStereo independent vuLeft / vuRight meters ===");
+        PatchModel vpm = new PatchModel();
+        AxoObjectInstance vOsc = makeObj(vpm, "osc/sine", "vosc",
+                new String[0], new String[]{"pitch"}, new String[0],
+                new String[]{"wave"}, new String[0], new String[0]);
+        AxoObject vOutDef = new AxoObject("audio/out stereo", "audio/out stereo");
+        java.util.List<axoloti.object.inlet.Inlet> vIns = new java.util.ArrayList<>();
+        vIns.add(new InletFrac32Buffer("left", "Left channel"));
+        vIns.add(new InletFrac32Buffer("right", "Right channel"));
+        for (axoloti.object.inlet.Inlet ii : vIns) ii.setParent(vOutDef);
+        vOutDef.setInlets(vIns);
+        java.util.List<axoloti.object.display.Display> vDisps = new java.util.ArrayList<>();
+        vDisps.add(new axoloti.object.display.DisplayFrac32VU("vuLeft"));
+        vDisps.add(new axoloti.object.display.DisplayFrac32VU("vuRight"));
+        for (axoloti.object.display.Display dd : vDisps) dd.setParent(vOutDef);
+        vOutDef.setDisplays(vDisps);
+        AxoObjectInstance vOut = (AxoObjectInstance) vpm.getController().addObjectInstance(vOutDef, new Point(0, 0));
+        vOut.setInstanceName("OUT");
+        // Connect ONLY left channel first
+        vpm.getController().addConnection(findIn(vOut, "left"), findOut(vOsc, "wave"));
+        HostPatchContext vctx = new HostPatchContext(null, null, 1, 0, 1);
+        HostPatchGraph vGraph = new HostPatchGraph(vpm, vctx);
+        for (int b = 0; b < 20; b++) {
+            vGraph.processBlock(inL, inR, outL, outR);
+        }
+        vGraph.updateDisplays();
+        double vuL = ((Number) vOut.getDisplayInstances().get(0).getValue()).doubleValue();
+        double vuR = ((Number) vOut.getDisplayInstances().get(1).getValue()).doubleValue();
+        check("vuLeft active when left connected (" + String.format("%.2f", vuL) + ")", vuL > 30.0);
+        check("vuRight silent when right disconnected (" + String.format("%.2f", vuR) + ")", vuR < 1e-4);
+        vGraph.resetDisplays();
+        double vuLReset = ((Number) vOut.getDisplayInstances().get(0).getValue()).doubleValue();
+        check("vuLeft resets to 0 on stop (" + vuLReset + ")", vuLReset == 0.0);
+        vGraph.dispose();
+
+        // Also verify audio/in stereo vuLeft / vuRight independence
+        PatchModel vipm = new PatchModel();
+        AxoObject vInDef = new AxoObject("audio/in stereo", "audio/in stereo");
+        java.util.List<axoloti.object.outlet.Outlet> vOuts = new java.util.ArrayList<>();
+        vOuts.add(new OutletFrac32Buffer("left", "Left channel"));
+        vOuts.add(new OutletFrac32Buffer("right", "Right channel"));
+        for (axoloti.object.outlet.Outlet oo : vOuts) oo.setParent(vInDef);
+        vInDef.setOutlets(vOuts);
+        java.util.List<axoloti.object.display.Display> vInDisps = new java.util.ArrayList<>();
+        vInDisps.add(new axoloti.object.display.DisplayFrac32VU("vuLeft"));
+        vInDisps.add(new axoloti.object.display.DisplayFrac32VU("vuRight"));
+        for (axoloti.object.display.Display dd : vInDisps) dd.setParent(vInDef);
+        vInDef.setDisplays(vInDisps);
+        AxoObjectInstance vIn = (AxoObjectInstance) vipm.getController().addObjectInstance(vInDef, new Point(0, 0));
+        vIn.setInstanceName("IN");
+        HostPatchContext victx = new HostPatchContext(null, null, 1, 0, 1);
+        HostPatchGraph viGraph = new HostPatchGraph(vipm, victx);
+        float[] testInL = new float[16], testInR = new float[16];
+        for (int i = 0; i < 16; i++) {
+            testInL[i] = 0f;
+            testInR[i] = 0.75f;
+        }
+        viGraph.processBlock(testInL, testInR, outL, outR);
+        viGraph.updateDisplays();
+        double inVuL = ((Number) vIn.getDisplayInstances().get(0).getValue()).doubleValue();
+        double inVuR = ((Number) vIn.getDisplayInstances().get(1).getValue()).doubleValue();
+        check("audio/in stereo vuLeft silent (" + String.format("%.2f", inVuL) + ")", inVuL < 1e-4);
+        check("audio/in stereo vuRight active (" + String.format("%.2f", inVuR) + ")", inVuR > 40.0);
+        viGraph.dispose();
+
+        System.out.println("=== 8. Creative Looper (Record -> Play on loopL/loopR -> Clear) ===");
+        PatchModel lpm = new PatchModel();
+        AxoObjectInstance lIn = makeObj(lpm, "audio/in stereo", "in_1",
+                new String[0], new String[0], new String[0],
+                new String[]{"left", "right"}, new String[0], new String[0]);
+        AxoObjectInstance lBtn = makeObj(lpm, "ctrl/button", "rec_btn",
+                new String[0], new String[0], new String[0],
+                new String[0], new String[0], new String[]{"o"});
+        AxoObjectInstance looper = makeObj(lpm, "REBORN/fx/creative_looper", "looper_1",
+                new String[]{"inL", "inR"},
+                new String[]{"speed_cv", "start_cv", "win_cv"},
+                new String[]{"rec", "overdub", "play_stop", "clear", "undo", "tap", "ext_clk", "ext_rst", "reverse", "freeze"},
+                new String[]{"outL", "outR", "loopL", "loopR"},
+                new String[]{"phase", "bpm_out", "state", "cur_beat", "cur_bar"},
+                new String[]{"beat_trig", "bar_trig", "loop_trig"});
+        AxoObjectInstance lOut = makeObj(lpm, "audio/out stereo", "out_1",
+                new String[]{"left", "right"}, new String[0], new String[0],
+                new String[0], new String[0], new String[0]);
+        lpm.getController().addConnection(findIn(looper, "inL"), findOut(lIn, "left"));
+        lpm.getController().addConnection(findIn(looper, "inR"), findOut(lIn, "right"));
+        lpm.getController().addConnection(findIn(looper, "rec"), findOut(lBtn, "o"));
+        // Route wet-only loopL/loopR to audio/out stereo
+        lpm.getController().addConnection(findIn(lOut, "left"), findOut(looper, "loopL"));
+        lpm.getController().addConnection(findIn(lOut, "right"), findOut(looper, "loopR"));
+
+        // Add button param on ctrl/button so we can toggle rec rising edges
+        HostPatchContext lctx = new HostPatchContext(null, null, 1, 0, 1);
+        HostPatchGraph lGraph = new HostPatchGraph(lpm, lctx);
+        HostNode looperNode = HostNodeRegistry.create(looper);
+        check("CreativeLooperNode registered (not Passthrough)",
+                looperNode.getClass().getSimpleName().equals("CreativeLooperNode"));
+        check("MicroGraph creative_looper",
+                axoloti.swingui.patch.object.graph.MicroGraphFactory.create(looper)
+                        instanceof axoloti.swingui.patch.object.graph.CreativeLooperMicroGraph);
+
+        // Directly test recording via HostNode with audio inL/inR + rec rising edges
+        HostNode.Signal[] sigIn = new HostNode.Signal[15];
+        for (int s = 0; s < sigIn.length; s++) sigIn[s] = new HostNode.Signal();
+        HostNode.Signal[] sigOut = new HostNode.Signal[12];
+        for (int s = 0; s < sigOut.length; s++) sigOut[s] = new HostNode.Signal();
+        looperNode.bind(sigIn, sigOut);
+        looperNode.init(lctx);
+
+        // Pulse rec ON (start recording in Free mode)
+        sigIn[5].setBool(true); // rec is index 5 (inL=0, inR=1, speed_cv=2, start_cv=3, win_cv=4, rec=5)
+        for (int b = 0; b < 60; b++) { // 60 * 16 = 960 samples (> 512 min)
+            if (b == 1) sigIn[5].setBool(false);
+            for (int i = 0; i < 16; i++) {
+                float v = (float) Math.sin((b * 16 + i) * 0.1) * 0.6f;
+                sigIn[0].audio[i] = v;
+                sigIn[1].audio[i] = -v;
+            }
+            looperNode.process(lctx);
+        }
+        check("Looper enters ST_REC (2)", sigOut[6].intVal == 2);
+
+        // Pulse rec ON again (stop recording -> ST_PLAY) and silence input
+        sigIn[5].setBool(true);
+        for (int i = 0; i < 16; i++) {
+            sigIn[0].audio[i] = 0f;
+            sigIn[1].audio[i] = 0f;
+        }
+        looperNode.process(lctx);
+        sigIn[5].setBool(false);
+        float peakLoopL = 0f, peakLoopR = 0f;
+        for (int b = 0; b < 40; b++) {
+            looperNode.process(lctx);
+            for (int i = 0; i < 16; i++) {
+                peakLoopL = Math.max(peakLoopL, Math.abs(sigOut[2].audio[i]));
+                peakLoopR = Math.max(peakLoopR, Math.abs(sigOut[3].audio[i]));
+            }
+        }
+        check("Looper enters ST_PLAY (3)", sigOut[6].intVal == 3);
+        check("loopL outputs recorded audio (" + String.format("%.3f", peakLoopL) + ")", peakLoopL > 0.2f);
+        check("loopR outputs recorded audio (" + String.format("%.3f", peakLoopR) + ")", peakLoopR > 0.2f);
+        lGraph.dispose();
+
+        System.out.println("=== 9. Reverb Headroom & DC Stability (fx/rngs/reverb) ===");
+        PatchModel rpm = new PatchModel();
+        AxoObjectInstance revObj = makeObj(rpm, "fx/rngs/reverb", "rev_1",
+                new String[]{"l", "r"}, new String[0], new String[0],
+                new String[]{"l", "r"}, new String[0], new String[0]);
+        HostNode revNode = HostNodeRegistry.create(revObj);
+        HostNode.Signal[] rIn = { new HostNode.Signal(), new HostNode.Signal() };
+        HostNode.Signal[] rOut = { new HostNode.Signal(), new HostNode.Signal() };
+        revNode.bind(rIn, rOut);
+        revNode.init(lctx);
+        float revPeak = 0f;
+        double revDcSum = 0.0;
+        int revSamples = 0;
+        for (int b = 0; b < 500; b++) {
+            for (int i = 0; i < 16; i++) {
+                float s = (float) Math.sin((b * 16 + i) * 0.05) * 0.65f + 0.05f; // includes DC offset
+                rIn[0].audio[i] = s;
+                rIn[1].audio[i] = s;
+            }
+            revNode.process(lctx);
+            for (int i = 0; i < 16; i++) {
+                revPeak = Math.max(revPeak, Math.max(Math.abs(rOut[0].audio[i]), Math.abs(rOut[1].audio[i])));
+                revDcSum += rOut[0].audio[i];
+                revSamples++;
+            }
+        }
+        // Check tail after input stops
+        for (int i = 0; i < 16; i++) { rIn[0].audio[i] = 0f; rIn[1].audio[i] = 0f; }
+        float tailPeak = 0f;
+        for (int b = 0; b < 200; b++) {
+            revNode.process(lctx);
+            for (int i = 0; i < 16; i++) {
+                tailPeak = Math.max(tailPeak, Math.abs(rOut[0].audio[i]));
+            }
+        }
+        double revDc = Math.abs(revDcSum / revSamples);
+        check("Reverb does not saturate/clip (peak=" + String.format("%.3f", revPeak) + " < 0.92)", revPeak < 0.92f);
+        check("Reverb blocks DC buildup (DC=" + String.format("%.4f", revDc) + " < 0.05)", revDc < 0.05);
+        check("Reverb produces audible tail (tail=" + String.format("%.3f", tailPeak) + " > 0.02)", tailPeak > 0.02f);
+
+        AxoObjectInstance lmntsRev = makeObj(rpm, "fx/lmnts/reverb", "lrev_1",
+                new String[]{"l", "r"}, new String[0], new String[0],
+                new String[]{"l", "r"}, new String[0], new String[0]);
+        check("fx/lmnts/reverb maps to Fdn4ReverbNode",
+                HostNodeRegistry.create(lmntsRev).getClass().getSimpleName().equals("Fdn4ReverbNode"));
+
+        // Verify audio-rate polymorphic math/+ and math/div 2 do NOT downsample to 3kHz staircase
+        AxoObjectInstance addA = makeObj(rpm, "math/+", "add_a",
+                new String[]{"in1", "in2"}, new String[0], new String[0],
+                new String[]{"out"}, new String[0], new String[0]);
+        HostNode addNode = HostNodeRegistry.create(addA);
+        HostNode.Signal[] mIn = { new HostNode.Signal(), new HostNode.Signal() };
+        HostNode.Signal[] mOut = { new HostNode.Signal() };
+        addNode.bind(mIn, mOut);
+        for (int i = 0; i < 16; i++) {
+            mIn[0].audio[i] = (float) Math.sin(i * 0.3) * 0.4f;
+            mIn[1].audio[i] = (float) Math.cos(i * 0.3) * 0.2f;
+        }
+        addNode.process(lctx);
+        float maxAddErr = 0f;
+        for (int i = 0; i < 16; i++) {
+            maxAddErr = Math.max(maxAddErr, Math.abs(mOut[0].audio[i] - (mIn[0].audio[i] + mIn[1].audio[i])));
+        }
+        check("Audio-rate math/+ preserves all 16 samples (err=" + String.format("%.5f", maxAddErr) + ")", maxAddErr < 1e-5f);
+
+        AxoObjectInstance div2 = makeObj(rpm, "math/div 2", "div2_a",
+                new String[]{"in"}, new String[0], new String[0],
+                new String[]{"out"}, new String[0], new String[0]);
+        HostNode div2Node = HostNodeRegistry.create(div2);
+        HostNode.Signal[] dIn = { mIn[0] };
+        HostNode.Signal[] dOut = { new HostNode.Signal() };
+        div2Node.bind(dIn, dOut);
+        div2Node.process(lctx);
+        float maxDivErr = 0f;
+        for (int i = 0; i < 16; i++) {
+            maxDivErr = Math.max(maxDivErr, Math.abs(dOut[0].audio[i] - mIn[0].audio[i] * 0.5f));
+        }
+        check("Audio-rate math/div 2 halves all 16 samples (err=" + String.format("%.5f", maxDivErr) + ")", maxDivErr < 1e-5f);
 
         System.out.println("\nSummary: " + passed + " passed, " + failed + " failed");
         if (failed > 0) {

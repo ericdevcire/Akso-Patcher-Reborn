@@ -18,7 +18,7 @@ import java.awt.geom.Path2D;
 
 /**
  * Interactive 5-stage morphing waveform visualizer (SIN -> TRI -> SAW -> SQR -> NSE)
- * for aksofix/osc/morph_osc and aksofix/lfo/morph_lfo.
+ * for REBORN/osc/morph_osc and REBORN/lfo/morph_lfo.
  *
  * - Drag horizontally on the graph to scrub morph smoothly.
  * - Previews FM phase-warping and Ring amplitude-modulation depth live.

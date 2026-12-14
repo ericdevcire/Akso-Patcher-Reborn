@@ -1,0 +1,219 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="tape_heads" uuid="3f9c4e18b2a54d739e10c84a6d7b2f51e4c9a302">
+      <sDescription>Multi-playhead stereo SDRAM tape instrument. Captures live audio into a looping buffer and reads it through 4 independent varispeed playheads with adjustable loop region, head dispersion, fade/slant windowing, reverse, and one-shot triggering.</sDescription>
+      <author>Eric Avondo</author>
+      <license>GPL</license>
+      <inlets>
+         <frac32buffer name="inL" description="left audio input"/>
+         <frac32buffer name="inR" description="right audio input"/>
+         <frac32 name="start_cv" description="region start CV"/>
+         <frac32 name="length_cv" description="region length CV"/>
+         <frac32 name="speed_cv" description="varispeed / pitch CV"/>
+         <frac32 name="spread_cv" description="playhead spread CV"/>
+         <frac32 name="fade_cv" description="boundary fade CV"/>
+         <frac32 name="mix_cv" description="dry / wet mix CV"/>
+         <bool32 name="rec_in" description="record / overdub gate"/>
+         <bool32.rising name="trig_in" description="retrigger playheads (one-shot or sync)"/>
+      </inlets>
+      <outlets>
+         <frac32buffer name="outL" description="left stereo output"/>
+         <frac32buffer name="outR" description="right stereo output"/>
+      </outlets>
+      <displays/>
+      <params>
+         <frac32.u.map name="start" description="playback region start"/>
+         <frac32.u.map name="length" description="playback region length"/>
+         <frac32.s.map name="speed" description="master varispeed (-24 to +24 semitones)"/>
+         <frac32.u.map name="spread" description="stagger playhead positions, speeds, and stereo pan"/>
+         <frac32.u.map name="fade" description="region envelope fade depth"/>
+         <frac32.s.map name="slant" description="envelope asymmetry (attack vs release)"/>
+         <frac32.u.map name="feedback" description="overdub feedback while recording"/>
+         <frac32.u.map name="mix" description="dry / wet mix"/>
+         <bool32.tgl name="rec" description="record live input into buffer"/>
+         <bool32.tgl name="loop" description="loop playback region (off = one-shot on trig)"/>
+         <bool32.tgl name="reverse" description="reverse playhead direction"/>
+      </params>
+      <attribs>
+         <combo name="bufsize">
+            <MenuEntries>
+               <string>65536 (1.36s)</string>
+               <string>131072 (2.73s)</string>
+               <string>262144 (5.46s)</string>
+               <string>524288 (10.9s)</string>
+            </MenuEntries>
+            <CEntries>
+               <string>16</string>
+               <string>17</string>
+               <string>18</string>
+               <string>19</string>
+            </CEntries>
+         </combo>
+      </attribs>
+      <code.declaration><![CDATA[static const uint32_t BUF_LEN = (1U << attr_bufsize);
+static const uint32_t BUF_MASK = ((1U << attr_bufsize) - 1U);
+static const int N_HEADS = 4;
+
+int16_t *bufL;
+int16_t *bufR;
+uint32_t writePos;
+float headPhase[N_HEADS];
+bool headActive[N_HEADS];
+int prevTrig;
+
+inline float softSat(float x) {
+  if (x > 1.5f) return 1.0f;
+  if (x < -1.5f) return -1.0f;
+  return x - (x * x * x) * (4.0f / 27.0f);
+}
+
+inline float evalWindow(float u, float fadeAmt, float slant) {
+  if (fadeAmt <= 0.002f) return 1.0f;
+  float peak = 0.5f + slant * 0.42f;
+  if (peak < 0.05f) peak = 0.05f;
+  if (peak > 0.95f) peak = 0.95f;
+  float att = peak * fadeAmt;
+  float rel = (1.0f - peak) * fadeAmt;
+  if (u < att && att > 1e-4f) {
+    float t = u / att;
+    return 0.5f * (1.0f - cosf(3.14159265f * t));
+  }
+  if (u > 1.0f - rel && rel > 1e-4f) {
+    float t = (1.0f - u) / rel;
+    return 0.5f * (1.0f - cosf(3.14159265f * t));
+  }
+  return 1.0f;
+}
+]]></code.declaration>
+      <code.init><![CDATA[static int16_t _tbufL[attr_poly][1 << attr_bufsize] __attribute__ ((section (".sdram")));
+static int16_t _tbufR[attr_poly][1 << attr_bufsize] __attribute__ ((section (".sdram")));
+bufL = &_tbufL[parent->polyIndex][0];
+bufR = &_tbufR[parent->polyIndex][0];
+for (uint32_t i = 0; i < BUF_LEN; i++) {
+  bufL[i] = 0;
+  bufR[i] = 0;
+}
+writePos = 0;
+for (int h = 0; h < N_HEADS; h++) {
+  headPhase[h] = (float)h / (float)N_HEADS;
+  headActive[h] = true;
+}
+prevTrig = 0;
+]]></code.init>
+      <code.krate><![CDATA[float startNorm = (float)(param_start + inlet_start__cv) * (1.0f / 134217728.0f);
+if (startNorm < 0.0f) startNorm = 0.0f;
+if (startNorm > 0.98f) startNorm = 0.98f;
+
+float lenNorm = (float)(param_length + inlet_length__cv) * (1.0f / 134217728.0f);
+if (lenNorm < 0.02f) lenNorm = 0.02f;
+if (lenNorm > 1.0f) lenNorm = 1.0f;
+
+float speedSemi = (float)(param_speed + inlet_speed__cv) * (24.0f / 134217728.0f);
+if (speedSemi < -24.0f) speedSemi = -24.0f;
+if (speedSemi > 24.0f) speedSemi = 24.0f;
+
+float spreadNorm = (float)(param_spread + inlet_spread__cv) * (1.0f / 134217728.0f);
+if (spreadNorm < 0.0f) spreadNorm = 0.0f;
+if (spreadNorm > 1.0f) spreadNorm = 1.0f;
+
+float fadeNorm = (float)(param_fade + inlet_fade__cv) * (1.0f / 134217728.0f);
+if (fadeNorm < 0.0f) fadeNorm = 0.0f;
+if (fadeNorm > 1.0f) fadeNorm = 1.0f;
+
+float slantNorm = (float)param_slant * (1.0f / 134217728.0f);
+if (slantNorm < -1.0f) slantNorm = -1.0f;
+if (slantNorm > 1.0f) slantNorm = 1.0f;
+
+float fbNorm = (float)param_feedback * (0.85f / 134217728.0f);
+if (fbNorm < 0.0f) fbNorm = 0.0f;
+if (fbNorm > 0.85f) fbNorm = 0.85f;
+
+float mixNorm = (float)(param_mix + inlet_mix__cv) * (1.0f / 134217728.0f);
+if (mixNorm < 0.0f) mixNorm = 0.0f;
+if (mixNorm > 1.0f) mixNorm = 1.0f;
+
+bool recording = (param_rec != 0) || (inlet_rec__in != 0);
+bool looping = (param_loop != 0);
+bool rev = (param_reverse != 0);
+
+if (inlet_trig__in > 0 && prevTrig <= 0) {
+  for (int h = 0; h < N_HEADS; h++) {
+    headPhase[h] = spreadNorm * ((float)h * 0.25f);
+    if (headPhase[h] >= 1.0f) headPhase[h] -= 1.0f;
+    headActive[h] = true;
+  }
+}
+prevTrig = inlet_trig__in;
+
+float regLen = lenNorm * (float)(BUF_LEN - 64U);
+if (regLen < 512.0f) regLen = 512.0f;
+float regStart = startNorm * (float)BUF_LEN;
+
+float headRatio[N_HEADS];
+float headPanL[N_HEADS];
+float headPanR[N_HEADS];
+static const float DETUNE_OFFSETS[4] = { 0.0f, 7.0f, -5.0f, 12.0f };
+for (int h = 0; h < N_HEADS; h++) {
+  float semi = speedSemi + DETUNE_OFFSETS[h] * spreadNorm;
+  headRatio[h] = powf(2.0f, semi * (1.0f / 12.0f));
+  float frac = ((float)h / 3.0f) * 2.0f - 1.0f;
+  float pan = 0.5f + 0.5f * frac * spreadNorm;
+  headPanL[h] = cosf(pan * 1.5707963f);
+  headPanR[h] = sinf(pan * 1.5707963f);
+}
+
+for (int s = 0; s < BUFSIZE; s++) {
+  float dryL = (float)inlet_inL[s] * (1.0f / 134217728.0f);
+  float dryR = (float)inlet_inR[s] * (1.0f / 134217728.0f);
+
+  float wetL = 0.0f;
+  float wetR = 0.0f;
+  for (int h = 0; h < N_HEADS; h++) {
+    if (!looping && !headActive[h]) continue;
+    float u = headPhase[h];
+    float readOffset = rev ? ((1.0f - u) * regLen) : (u * regLen);
+    float pos = regStart + readOffset;
+    int32_t i0 = (int32_t)pos;
+    float frac = pos - (float)i0;
+    uint32_t u0 = ((uint32_t)i0) & BUF_MASK;
+    uint32_t u1 = (u0 + 1U) & BUF_MASK;
+
+    float sL = ((float)bufL[u0] + frac * (float)(bufL[u1] - bufL[u0])) * (1.0f / 32768.0f);
+    float sR = ((float)bufR[u0] + frac * (float)(bufR[u1] - bufR[u0])) * (1.0f / 32768.0f);
+    float env = evalWindow(u, fadeNorm, slantNorm);
+
+    wetL += sL * env * headPanL[h];
+    wetR += sR * env * headPanR[h];
+
+    u += headRatio[h] / regLen;
+    if (u >= 1.0f) {
+      if (looping) {
+        u -= floorf(u);
+      } else {
+        u = 1.0f;
+        headActive[h] = false;
+      }
+    }
+    headPhase[h] = u;
+  }
+
+  wetL *= 0.5f;
+  wetR *= 0.5f;
+
+  if (recording) {
+    writePos = (writePos + 1U) & BUF_MASK;
+    float oldL = (float)bufL[writePos] * (1.0f / 32768.0f);
+    float oldR = (float)bufR[writePos] * (1.0f / 32768.0f);
+    float recL = softSat(dryL + oldL * fbNorm);
+    float recR = softSat(dryR + oldR * fbNorm);
+    bufL[writePos] = (int16_t)__SSAT((int32_t)(recL * 32767.0f), 16);
+    bufR[writePos] = (int16_t)__SSAT((int32_t)(recR * 32767.0f), 16);
+  }
+
+  float outL = dryL * (1.0f - mixNorm) + wetL * mixNorm;
+  float outR = dryR * (1.0f - mixNorm) + wetR * mixNorm;
+  outlet_outL[s] = (int32_t)(softSat(outL) * 134217727.0f);
+  outlet_outR[s] = (int32_t)(softSat(outR) * 134217727.0f);
+}
+]]></code.krate>
+   </obj.normal>
+</objdefs>

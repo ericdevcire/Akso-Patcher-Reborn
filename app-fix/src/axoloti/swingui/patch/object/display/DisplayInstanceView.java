@@ -10,6 +10,7 @@ import javax.swing.BoxLayout;
 public abstract class DisplayInstanceView extends ViewPanel<DisplayInstance> implements IDisplayInstanceView, axoloti.swingui.patch.object.LabelColumn.Row {
 
     private LabelComponent label;
+    private String labelOverride = null;
 
     DisplayInstanceView(DisplayInstance displayInstance) {
         super(displayInstance);
@@ -17,6 +18,7 @@ public abstract class DisplayInstanceView extends ViewPanel<DisplayInstance> imp
     }
 
     private void initComponents() {
+        setOpaque(false);
         setLayout(new BoxLayout(this, BoxLayout.LINE_AXIS));
         // Akso fix: left-align in the object's column; centred rows of different
         // widths (vuLeft / vuRight) were shifted against each other.
@@ -49,10 +51,23 @@ public abstract class DisplayInstanceView extends ViewPanel<DisplayInstance> imp
         setSize(getPreferredSize());
     }
 
+    public void setLabelOverride(String override) {
+        this.labelOverride = override;
+        if (label != null) {
+            if (override != null) {
+                label.setText(override);
+            } else if (getDModel() != null && getDModel().getDModel() != null) {
+                label.setText(getDModel().getDModel().getName());
+            }
+            revalidate();
+            doLayout();
+        }
+    }
+
     @Override
     public void modelPropertyChange(PropertyChangeEvent evt) {
         if (DisplayInstance.NAME.is(evt)) {
-            label.setText((String) evt.getNewValue());
+            label.setText(labelOverride != null ? labelOverride : (String) evt.getNewValue());
             doLayout();
         } else if (DisplayInstance.NOLABEL.is(evt)) {
             Boolean b = (Boolean) evt.getNewValue();

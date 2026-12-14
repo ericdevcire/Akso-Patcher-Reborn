@@ -6,7 +6,7 @@
 
 - Writes my_bank.axb: one line per patch, paths relative to the .axb file.
   Program Change 0 = 1st patch, PC 1 = 2nd patch, etc. (with Bank Select: bank*128 + PC).
-- Checks that every patch contains the aksofix/pgm patch object at the top level.
+- Checks that every patch contains the REBORN/pgm patch object at the top level.
   Without it, once that patch is loaded, the board no longer obeys Program Changes.
 - With --add: adds the object to the patches that lack it. The original file
   is first copied to <name>.axp.before-pgm.
@@ -26,7 +26,7 @@ BANKS = {"none": "none", "cc0": "CC0 (MSB)", "cc32": "CC32 (LSB)"}
 
 
 def has_object(text):
-    return re.search(r'<obj type="aksofix/pgm patch"', text) is not None
+    return re.search(r'<obj type="(?:REBORN|aksofix)/pgm patch"', text) is not None
 
 
 def add_object(path, channel, bank):
@@ -41,7 +41,7 @@ def add_object(path, channel, bank):
         name = "pgm_patch_%d" % k
         k += 1
     obj = (
-        '   <obj type="aksofix/pgm patch" name="%s" x="20" y="%d">\n'
+        '   <obj type="REBORN/pgm patch" name="%s" x="20" y="%d">\n'
         "      <params/>\n"
         "      <attribs>\n"
         '         <combo attributeName="channel" selection="%s"/>\n'
@@ -101,7 +101,7 @@ def main():
             add_object(f, CHANNELS[a.channel], BANKS[a.bank])
             print("pgm patch added: %s (backup: .before-pgm)" % f)
     elif missing:
-        print("\nThese patches lack the aksofix/pgm patch object. Once loaded, they "
+        print("\nThese patches lack the REBORN/pgm patch object. Once loaded, they "
               "will no longer obey Program Changes:")
         for f in missing:
             print("  " + f)

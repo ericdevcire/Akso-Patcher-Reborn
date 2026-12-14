@@ -1,14 +1,14 @@
 <patch appVersion="3.0.1">
    <comment type="patch/comment" name="0" x="20" y="10" text="pgm patch: Program Change -&gt; patch N of the SD card bank (index.axb). Put it in every patch of the bank."/>
    <comment type="patch/comment" name="1" x="20" y="25" text="pgm preset: Program Change (or CC) -&gt; preset N of this patch (Preset menu of the patch window)."/>
-   <obj type="aksofix/pgm patch" uuid="8cab7c886dcc87c1ecfc246055f8ee4091341d78" name="pgm_patch" x="20" y="50">
+   <obj type="REBORN/pgm patch" uuid="8cab7c886dcc87c1ecfc246055f8ee4091341d78" name="pgm_patch" x="20" y="50">
       <params/>
       <attribs>
          <combo attributeName="channel" selection="1"/>
          <combo attributeName="bankselect" selection="CC0 (MSB)"/>
       </attribs>
    </obj>
-   <obj type="aksofix/pgm preset" uuid="9aa4a240f7fb88cdd43d68f7e2e2a6d88b69b102" name="pgm_preset" x="200" y="50">
+   <obj type="REBORN/pgm preset" uuid="9aa4a240f7fb88cdd43d68f7e2e2a6d88b69b102" name="pgm_preset" x="200" y="50">
       <params/>
       <attribs>
          <combo attributeName="channel" selection="2"/>

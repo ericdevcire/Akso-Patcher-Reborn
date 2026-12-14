@@ -249,12 +249,15 @@ public final class HostLiveSession {
         }
         audioIO.stop();
         midiIO.stop();
-        HostPatchGraph g = this.graph;
+        final HostPatchGraph g = this.graph;
         this.graph = null;
         if (g != null) {
             g.dispose();
         }
         SwingUtilities.invokeLater(() -> {
+            if (g != null) {
+                g.resetDisplays();
+            }
             patchModel.getController().setDspLoad(0);
             patchModel.getController().setLocked(false);
             HostLivePatchBinder.syncLiveSelection(patchModel, false);

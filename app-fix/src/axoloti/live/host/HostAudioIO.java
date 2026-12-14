@@ -51,15 +51,16 @@ public final class HostAudioIO {
         String outDev = prefs.getAudioOutputDevice();
         String inDev = prefs.getAudioInputDevice();
         int bufferFrames = prefs.getAudioBufferSize();
-        // Ensure multiple of BUFSIZE (16)
-        bufferFrames = Math.max(64, (bufferFrames / HostDeviceManager.BUFSIZE) * HostDeviceManager.BUFSIZE);
+        // Ensure multiple of BUFSIZE (16), down to 32 frames
+        bufferFrames = Math.max(32, (bufferFrames / HostDeviceManager.BUFSIZE) * HostDeviceManager.BUFSIZE);
 
         AudioFormat stereo = HostDeviceManager.stereoFormat();
-        // macOS CoreAudio via JavaSound needs >= 4x buffer headroom to avoid underrun buzzing
-        int lineBufferBytes = Math.max(8192, bufferFrames * 4 * 4);
+        // macOS CoreAudio DirectAudioDevice stalls below 2048 bytes (512 frames); keep >= 4x headroom above that.
+        int lineBufferBytes = Math.max(2048, bufferFrames * 4 * 4);
+        int inputBufferBytes = Math.max(4096, lineBufferBytes);
 
         SourceDataLine sLine = HostDeviceManager.openAudioOutput(outDev, stereo, lineBufferBytes);
-        TargetDataLine tLine = HostDeviceManager.openAudioInput(inDev, lineBufferBytes);
+        TargetDataLine tLine = HostDeviceManager.openAudioInput(inDev, inputBufferBytes);
 
         // Pre-fill one buffer of silence before starting CoreAudio to prevent startup glitch
         byte[] prefill = new byte[bufferFrames * 4];
@@ -103,6 +104,8 @@ public final class HostAudioIO {
         final byte[] outBytes = new byte[framesPerWrite * 4];
         final int inFrameBytes = inIsStereo ? 4 : 2;
         final byte[] inBytes = (tLine != null) ? new byte[framesPerWrite * inFrameBytes] : null;
+        // CoreAudio delivers capture data in ~512-frame bursts; only drain truly stale backlog (> 2048 frames).
+        final int maxInputBacklogBytes = Math.max(inBytes != null ? inBytes.length * 4 : 0, 2048 * inFrameBytes);
 
         final float[] inL = new float[B];
         final float[] inR = new float[B];
@@ -113,10 +116,17 @@ public final class HostAudioIO {
         double smoothedLoad = 0.0;
 
         while (running.get()) {
-            // 1. Read audio input if available (non-blocking if starved)
+            // 1. Read audio input if available (non-blocking if starved, drain stale backlog to keep latency low)
             boolean hasInput = false;
             if (tLine != null && inBytes != null) {
                 int avail = tLine.available();
+                while (avail > maxInputBacklogBytes) {
+                    int skipped = tLine.read(inBytes, 0, inBytes.length);
+                    if (skipped <= 0) {
+                        break;
+                    }
+                    avail -= skipped;
+                }
                 if (avail >= inBytes.length) {
                     int read = tLine.read(inBytes, 0, inBytes.length);
                     hasInput = (read == inBytes.length);

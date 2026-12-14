@@ -4,6 +4,7 @@ import axoloti.live.host.HostDspMath;
 import axoloti.live.host.HostNode;
 import axoloti.live.host.HostPatchContext;
 import axoloti.patch.object.IAxoObjectInstance;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Audio I/O and MIDI I/O nodes (audio/*, midi/in/*, midi/out/*).
@@ -14,7 +15,7 @@ public final class AudioMidiNodes {
     }
 
     public static HostNode create(IAxoObjectInstance inst, String t) {
-        if (t.startsWith("audio/out stereo")) {
+        if (t.startsWith("audio/out stereo") || t.contains("out_stereo")) {
             return new AudioOutStereo(inst);
         }
         if (t.startsWith("audio/out left")) {
@@ -90,6 +91,11 @@ public final class AudioMidiNodes {
     }
 
     private static final class AudioOutStereo extends HostNode {
+        private final AtomicInteger peakLBits = new AtomicInteger(0);
+        private final AtomicInteger peakRBits = new AtomicInteger(0);
+        private final float[] scaledL = new float[B];
+        private final float[] scaledR = new float[B];
+
         AudioOutStereo(IAxoObjectInstance inst) {
             super(inst);
         }
@@ -98,12 +104,31 @@ public final class AudioMidiNodes {
         public void process(HostPatchContext ctx) {
             float[] l = hasInlet("left") ? inAudio("left") : inAudio(0);
             float[] r = hasInlet("right") ? inAudio("right") : (inletCount() > 1 ? inAudio(1) : l);
+            if (paramCount() > 0) {
+                // Support audio/out_stereo_vol (frac32.u.map.squaregain + 12dB headroom)
+                float v = Math.max(0f, paramNorm("volume", paramNorm(0, 0.5f)));
+                float gain = v * v * 4.0f;
+                for (int i = 0; i < B; i++) {
+                    scaledL[i] = l[i] * gain;
+                    scaledR[i] = r[i] * gain;
+                }
+                l = scaledL;
+                r = scaledR;
+            }
             ctx.addOutput(l, r);
+            latchPeak(peakLBits, l);
+            latchPeak(peakRBits, r);
+        }
+
+        @Override
+        public void updateDisplays() {
+            updateStereoVuDisplays(peakLBits, peakRBits);
         }
     }
 
     private static final class AudioOutMono extends HostNode {
         private final boolean left;
+        private final AtomicInteger peakBits = new AtomicInteger(0);
 
         AudioOutMono(IAxoObjectInstance inst, boolean left) {
             super(inst);
@@ -118,10 +143,20 @@ public final class AudioMidiNodes {
             } else {
                 ctx.addOutputRight(in);
             }
+            latchPeak(peakBits, in);
+        }
+
+        @Override
+        public void updateDisplays() {
+            dispFrac = consumePeak(peakBits) * 64.0f;
+            super.updateDisplays();
         }
     }
 
     private static final class AudioInStereo extends HostNode {
+        private final AtomicInteger peakLBits = new AtomicInteger(0);
+        private final AtomicInteger peakRBits = new AtomicInteger(0);
+
         AudioInStereo(IAxoObjectInstance inst) {
             super(inst);
         }
@@ -134,11 +169,19 @@ public final class AudioMidiNodes {
             System.arraycopy(ctx.inR, 0, r, 0, B);
             syncOutAudioToAkso(0);
             syncOutAudioToAkso(1);
+            latchPeak(peakLBits, l);
+            latchPeak(peakRBits, r);
+        }
+
+        @Override
+        public void updateDisplays() {
+            updateStereoVuDisplays(peakLBits, peakRBits);
         }
     }
 
     private static final class AudioInMono extends HostNode {
         private final boolean left;
+        private final AtomicInteger peakBits = new AtomicInteger(0);
 
         AudioInMono(IAxoObjectInstance inst, boolean left) {
             super(inst);
@@ -150,6 +193,13 @@ public final class AudioMidiNodes {
             float[] o = outAudio(0);
             System.arraycopy(left ? ctx.inL : ctx.inR, 0, o, 0, B);
             syncOutAudioToAkso(0);
+            latchPeak(peakBits, o);
+        }
+
+        @Override
+        public void updateDisplays() {
+            dispFrac = consumePeak(peakBits) * 64.0f;
+            super.updateDisplays();
         }
     }
 

@@ -188,7 +188,7 @@ public final class MixDynDistNodes {
                     float over = env / thresh;
                     gain = (float) Math.pow(over, (1.0f / ratio) - 1.0f);
                 }
-                out[i] = in[i] * gain * makeup;
+                out[i] = HostDspMath.softClip(in[i] * gain * makeup);
             }
             syncOutAudioToAkso(0);
         }
