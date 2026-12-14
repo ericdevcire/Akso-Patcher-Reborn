@@ -135,17 +135,17 @@ install_libs() {
       die "$r: the patch does not apply (modified repository or other version). See README."
     fi
   done
-  # Added objects: REBORN folder inside akso-factory (Factory library).
-  # Also remove legacy aksofix folder from akso-community if present.
-  rm -rf "$LIB/akso-community/objects/aksofix"
-  rm -rf "$LIB/akso-factory/objects/REBORN"
-  cp -R "$HERE/objects/REBORN" "$LIB/akso-factory/objects/REBORN"
-  echo "  REBORN objects installed in Factory ($LIB)"
+  # Added Reborn objects: installed directly into akso-factory/objects/ (no REBORN folder on disk;
+  # the virtual "Reborn" folder is provided inside the node selector UI).
+  # Also remove legacy REBORN and aksofix folders if present.
+  rm -rf "$LIB/akso-community/objects/aksofix" "$LIB/akso-factory/objects/REBORN"
+  cp -R "$HERE/objects/factory/." "$LIB/akso-factory/objects/"
+  echo "  Reborn objects installed in Factory ($LIB)"
   # Also mirror into ~/Music/Akso if the user configured Akso's library directory there.
   if [ "$LIB" != "$HOME/Music/Akso" ] && [ -d "$HOME/Music/Akso/akso-factory/objects" ]; then
     rm -rf "$HOME/Music/Akso/akso-factory/objects/REBORN"
-    cp -R "$HERE/objects/REBORN" "$HOME/Music/Akso/akso-factory/objects/REBORN"
-    echo "  REBORN objects mirrored in $HOME/Music/Akso/akso-factory"
+    cp -R "$HERE/objects/factory/." "$HOME/Music/Akso/akso-factory/objects/"
+    echo "  Reborn objects mirrored in $HOME/Music/Akso/akso-factory"
   fi
   # NAM models and IRs converted by tools/nam2akso.py live in $LIB/nam (kept on uninstall).
   mkdir -p "$LIB/nam"
@@ -228,7 +228,11 @@ uninstall() {
     fi
   done
   rm -rf "$LIB/akso-factory/objects/REBORN" "$LIB/akso-community/objects/aksofix"
-  echo "  REBORN objects removed"
+  (cd "$HERE/objects/factory" && find . -type f ! -name '.DS_Store' -print0) | while IFS= read -r -d '' f; do
+    rm -f "$LIB/akso-factory/objects/${f#./}"
+  done
+  rm -rf "$LIB/akso-factory/objects/nam"
+  echo "  Reborn objects removed"
   for f in "$HERE/objects/nam/"*.h; do rm -f "$LIB/nam/$(basename "$f")"; done
   rmdir "$LIB/nam" 2>/dev/null || echo "  your converted NAM models are kept in $LIB/nam"
 }

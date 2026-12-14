@@ -79,6 +79,9 @@ public class Preferences {
     @ElementList(required = false)
     private ArrayList<String> recentFiles = new ArrayList<>();
 
+    @ElementList(required = false)
+    private ArrayList<String> favoriteObjects = new ArrayList<>();
+
     @Element(required = false)
     private String MidiInputDevice;
 
@@ -135,6 +138,7 @@ public class Preferences {
     private static Preferences singleton;
     private static final CopyOnWriteArrayList<Runnable> hostAudioMidiListeners = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<Runnable> recentFilesListeners = new CopyOnWriteArrayList<>();
+    private static final CopyOnWriteArrayList<Runnable> favoriteObjectsListeners = new CopyOnWriteArrayList<>();
 
     protected Preferences() {
         if (CurrentFileDirectory == null) {
@@ -204,6 +208,62 @@ public class Preferences {
             } catch (Throwable ignored) {
             }
         }
+    }
+
+    // --- Favorite objects in node selector ---
+
+    public static void addFavoriteObjectsListener(Runnable r) {
+        if (r != null) {
+            favoriteObjectsListeners.addIfAbsent(r);
+        }
+    }
+
+    public static void removeFavoriteObjectsListener(Runnable r) {
+        favoriteObjectsListeners.remove(r);
+    }
+
+    public void notifyFavoriteObjectsChanged() {
+        for (Runnable r : favoriteObjectsListeners) {
+            try {
+                r.run();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    public List<String> getFavoriteObjects() {
+        if (favoriteObjects == null) {
+            favoriteObjects = new ArrayList<>();
+        }
+        return new ArrayList<>(favoriteObjects);
+    }
+
+    public boolean isFavoriteObject(String objectId) {
+        if (objectId == null || favoriteObjects == null) {
+            return false;
+        }
+        return favoriteObjects.contains(objectId);
+    }
+
+    public boolean toggleFavoriteObject(String objectId) {
+        if (objectId == null || objectId.isEmpty()) {
+            return false;
+        }
+        if (favoriteObjects == null) {
+            favoriteObjects = new ArrayList<>();
+        }
+        boolean nowFavorite;
+        if (favoriteObjects.contains(objectId)) {
+            favoriteObjects.remove(objectId);
+            nowFavorite = false;
+        } else {
+            favoriteObjects.add(objectId);
+            nowFavorite = true;
+        }
+        setDirty();
+        savePrefs();
+        notifyFavoriteObjectsChanged();
+        return nowFavorite;
     }
 
     // --- Host Audio & MIDI preferences ---

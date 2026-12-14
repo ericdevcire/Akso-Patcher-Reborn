@@ -1,14 +1,14 @@
 <patch-1.0>
    <comment type="patch/comment" x="20" y="10" text="pgm patch: Program Change -> patch N of the SD card bank (index.axb). Put it in every patch of the bank."/>
    <comment type="patch/comment" x="20" y="25" text="pgm preset: Program Change (or CC) -> preset N of this patch (Preset menu of the patch window)."/>
-   <obj type="REBORN/pgm patch" name="pgm_patch" x="20" y="50">
+   <obj type="midi/in/pgm patch" name="pgm_patch" x="20" y="50">
       <params/>
       <attribs>
          <combo attributeName="channel" selection="1"/>
          <combo attributeName="bankselect" selection="CC0 (MSB)"/>
       </attribs>
    </obj>
-   <obj type="REBORN/pgm preset" name="pgm_preset" x="200" y="50">
+   <obj type="midi/in/pgm preset" name="pgm_preset" x="200" y="50">
       <params/>
       <attribs>
          <combo attributeName="channel" selection="2"/>

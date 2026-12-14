@@ -179,15 +179,15 @@ public class HostLiveTest {
         check("Decays after Note Off (tail peak=" + lastPeak + ")", lastPeak < peakActive * 0.25f);
         graph.dispose();
 
-        System.out.println("=== 4. Custom REBORN/* nodes synthesis check ===");
+        System.out.println("=== 4. Custom * nodes synthesis check ===");
         String[] customTypes = {
-            "REBORN/osc/osc_morph",
-            "REBORN/filter/vcf_character",
-            "REBORN/lfo/lfo_morph",
-            "REBORN/fx/granular",
-            "REBORN/ctrl/automation",
-            "REBORN/nam/amp",
-            "REBORN/nam/cab",
+            "osc/osc_morph",
+            "filter/vcf_character",
+            "lfo/lfo_morph",
+            "fx/granular",
+            "ctrl/automation",
+            "nam/amp",
+            "nam/cab",
             "osc/brds/csaw",
             "osc/supersaw",
             "noise/pink"
@@ -203,7 +203,7 @@ public class HostLiveTest {
         }
 
         System.out.println("=== 5. Oscillator Signal Quality (440 Hz tuning, THD, block continuity, DC offset) ===");
-        String[] oscTypes = {"osc/sine", "osc/saw", "osc/square", "osc/tri", "REBORN/osc/osc_morph"};
+        String[] oscTypes = {"osc/sine", "osc/saw", "osc/square", "osc/tri", "osc/osc_morph"};
         for (String ot : oscTypes) {
             PatchModel opm = new PatchModel();
             AxoObjectInstance oscNode = makeObj(opm, ot, "o1",
@@ -254,7 +254,7 @@ public class HostLiveTest {
                     ot, zc, peak, dc, maxJump);
             check(ot + " tuned to 440 Hz (" + zc + " Hz)", Math.abs(zc - 440) <= 1);
             check(ot + " low DC offset (" + String.format("%.5f", dc) + ")", Math.abs(dc) < 0.01);
-            if ("osc/sine".equals(ot) || "REBORN/osc/osc_morph".equals(ot)) {
+            if ("osc/sine".equals(ot) || "osc/osc_morph".equals(ot)) {
                 check(ot + " smooth sine (maxStep=" + String.format("%.4f", maxJump) + " < 0.06)", maxJump < 0.06f);
             }
         }
@@ -295,19 +295,19 @@ public class HostLiveTest {
 
         System.out.println("=== 7. Generative Suite Nodes & Micro-Graphs ===");
         PatchModel gpm = new PatchModel();
-        AxoObjectInstance gDrift = makeObj(gpm, "REBORN/lfo/drift_quad", "drift",
+        AxoObjectInstance gDrift = makeObj(gpm, "lfo/drift_quad", "drift",
                 new String[0], new String[]{"freq_cv", "amp_cv"}, new String[]{"reset"},
                 new String[0], new String[]{"out1", "out2", "out3", "out4"}, new String[0]);
-        AxoObjectInstance gEnv = makeObj(gpm, "REBORN/env/adsr_chance", "env",
+        AxoObjectInstance gEnv = makeObj(gpm, "env/adsr_chance", "env",
                 new String[0], new String[]{"delay_cv", "time_cv"}, new String[]{"trig"},
                 new String[0], new String[]{"env"}, new String[]{"trig_out"});
-        AxoObjectInstance gHyb = makeObj(gpm, "REBORN/osc/osc_hybrid", "hyb",
+        AxoObjectInstance gHyb = makeObj(gpm, "osc/osc_hybrid", "hyb",
                 new String[]{"inL", "inR"}, new String[]{"pitch", "detune_cv", "spread_cv", "timbre_cv", "follow_cv"}, new String[0],
                 new String[]{"outL", "outR"}, new String[0], new String[0]);
-        AxoObjectInstance gRes = makeObj(gpm, "REBORN/osc/osc_reson", "res",
+        AxoObjectInstance gRes = makeObj(gpm, "osc/osc_reson", "res",
                 new String[]{"inL", "inR"}, new String[]{"pitch", "spread_cv", "decay_cv", "damp_cv", "excite_cv"}, new String[]{"trig"},
                 new String[]{"outL", "outR"}, new String[0], new String[0]);
-        AxoObjectInstance gTape = makeObj(gpm, "REBORN/fx/tape_heads", "tape",
+        AxoObjectInstance gTape = makeObj(gpm, "fx/tape_heads", "tape",
                 new String[]{"inL", "inR"}, new String[]{"start_cv", "length_cv", "speed_cv", "spread_cv", "fade_cv", "mix_cv"}, new String[]{"rec_in", "trig_in"},
                 new String[]{"outL", "outR"}, new String[0], new String[0]);
         AxoObjectInstance gOut = makeObj(gpm, "audio/out stereo", "gout",
@@ -425,7 +425,7 @@ public class HostLiveTest {
         AxoObjectInstance lBtn = makeObj(lpm, "ctrl/button", "rec_btn",
                 new String[0], new String[0], new String[0],
                 new String[0], new String[0], new String[]{"o"});
-        AxoObjectInstance looper = makeObj(lpm, "REBORN/fx/creative_looper", "looper_1",
+        AxoObjectInstance looper = makeObj(lpm, "fx/creative_looper", "looper_1",
                 new String[]{"inL", "inR"},
                 new String[]{"speed_cv", "start_cv", "win_cv", "chaos_cv"},
                 new String[]{"rec", "overdub", "play_stop", "clear", "undo", "rec1", "rec2", "rec3", "rec4", "resync", "tap", "ext_clk", "ext_rst", "reverse", "freeze"},
