@@ -50,6 +50,14 @@ public class NetView extends JComponent implements INetView {
         updateSources();
         updateDests();
         updateBounds();
+        if (!(this instanceof NetDragging)) {
+            SwingUtilities.invokeLater(() -> {
+                if (getParent() != null) {
+                    updateBounds();
+                    repaint();
+                }
+            });
+        }
     }
 
     private void updateSources() {
@@ -57,11 +65,11 @@ public class NetView extends JComponent implements INetView {
         for (OutletInstance i : net.getSources()) {
             IAxoObjectInstance o = i.getParent();
             if (o == null) {
-                break;
+                continue;
             }
             IAxoObjectInstanceView ov = patchView.findObjectInstanceView(o);
             if (ov == null) {
-                throw new Error("no corresponding outlet instance view found");
+                continue;
             }
             for (IOutletInstanceView o2 : ov.getOutletInstanceViews()) {
                 if (o2.getDModel() == i) {
@@ -77,11 +85,11 @@ public class NetView extends JComponent implements INetView {
         for (InletInstance i : getDModel().getDestinations()) {
             IAxoObjectInstance o = i.getParent();
             if (o == null) {
-                break;
+                continue;
             }
             IAxoObjectInstanceView ov = patchView.findObjectInstanceView(o);
             if (ov == null) {
-                throw new Error("no corresponding inlet instance view found");
+                continue;
             }
             for (IInletInstanceView o2 : ov.getInletInstanceViews()) {
                 if (o2.getDModel() == i) {
@@ -169,7 +177,7 @@ public class NetView extends JComponent implements INetView {
         if (min_x == Integer.MAX_VALUE) {
             return;
         }
-        int padX = 72;
+        int padX = 100;
         int padTop = 18;
         int padBottom = 64;
         Rectangle pbounds = getBounds();
@@ -267,10 +275,26 @@ public class NetView extends JComponent implements INetView {
             updateSources();
             updateBounds();
             repaint();
+            if (!(this instanceof NetDragging)) {
+                SwingUtilities.invokeLater(() -> {
+                    if (getParent() != null) {
+                        updateBounds();
+                        repaint();
+                    }
+                });
+            }
         } else if (Net.NET_DESTINATIONS.is(evt)) {
             updateDests();
             updateBounds();
             repaint();
+            if (!(this instanceof NetDragging)) {
+                SwingUtilities.invokeLater(() -> {
+                    if (getParent() != null) {
+                        updateBounds();
+                        repaint();
+                    }
+                });
+            }
         }
     }
 

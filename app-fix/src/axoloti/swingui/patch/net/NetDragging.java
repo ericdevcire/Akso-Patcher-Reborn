@@ -73,6 +73,16 @@ public class NetDragging extends NetView {
     }
 
     @Override
+    public void removeNotify() {
+        java.awt.Container parent = getParent();
+        Rectangle oldBounds = getBounds();
+        super.removeNotify();
+        if (parent != null && oldBounds.width > 0 && oldBounds.height > 0) {
+            parent.repaint(oldBounds.x, oldBounds.y, oldBounds.width, oldBounds.height);
+        }
+    }
+
+    @Override
     public void updateBounds() {
         int min_y = Integer.MAX_VALUE;
         int min_x = Integer.MAX_VALUE;
@@ -102,11 +112,19 @@ public class NetDragging extends NetView {
         if (min_x == Integer.MAX_VALUE) {
             return;
         }
-        int padX = 72;
+        int padX = 100;
         int padTop = 24;
         int padBottom = 64;
+        Rectangle pbounds = getBounds();
         setBounds(min_x - padX, min_y - padTop,
                 Math.max(1, (max_x - min_x) + padX * 2),
                 Math.max(1, (max_y - min_y) + padTop + padBottom));
+        java.awt.Container parent = getParent();
+        if (parent != null) {
+            Rectangle b2 = (pbounds.width > 0 && pbounds.height > 0)
+                    ? pbounds.union(getBounds())
+                    : getBounds();
+            parent.repaint(b2.x, b2.y, b2.width, b2.height);
+        }
     }
 }

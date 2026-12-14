@@ -53,6 +53,22 @@ public final class HostLiveSession {
         return s != null && s.patchModel == model && s.audioIO.isRunning();
     }
 
+    /**
+     * Immediately hot-swaps the DSP graph if this patch has an active HostLiveSession
+     * (e.g. right after replacing a node and reconnecting its audio cables).
+     */
+    public static void notifyTopologyChanged(PatchModel model) {
+        HostLiveSession s = activeSession;
+        if (s == null || model == null || s.patchModel != model || !s.audioIO.isRunning()) {
+            return;
+        }
+        if (SwingUtilities.isEventDispatchThread()) {
+            s.checkAndHotSwapTopology();
+        } else {
+            SwingUtilities.invokeLater(s::checkAndHotSwapTopology);
+        }
+    }
+
     public static synchronized HostLiveSession start(PatchModel model) throws LineUnavailableException {
         stopActive();
         HostLiveSession session = new HostLiveSession(model);

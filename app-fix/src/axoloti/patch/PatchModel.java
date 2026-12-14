@@ -122,7 +122,7 @@ public class PatchModel extends AbstractModel<PatchController> {
 
     @Override
     protected PatchController createController() {
-        return new PatchController(this);
+        return new RebornPatchController(this);
     }
 
     @Override

@@ -87,8 +87,15 @@ public class PatchViewSwing extends PatchView {
         @Override
         public void remove(Component comp) {
             // a null layout does not cause a repaint when removing a component?
+            Rectangle bounds = comp.getBounds();
             super.remove(comp);
-            repaint(comp.getBounds());
+            repaint(bounds);
+        }
+
+        @Override
+        public void removeAll() {
+            super.removeAll();
+            repaint();
         }
     }
 
@@ -632,8 +639,13 @@ public class PatchViewSwing extends PatchView {
 
         @Override
         protected void removeView(INetView view) {
-            netLayerPanel.remove((NetView) view);
-            netLayerPanel.repaint(((NetView) view).getBounds());
+            NetView nv = (NetView) view;
+            if (nv.getDModel() != null && nv.getDModel().getController() != null) {
+                nv.getDModel().getController().removeView(nv);
+            }
+            Rectangle bounds = nv.getBounds();
+            netLayerPanel.remove(nv);
+            netLayerPanel.repaint(bounds);
         }
 
     };

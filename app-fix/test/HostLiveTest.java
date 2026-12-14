@@ -609,6 +609,119 @@ public class HostLiveTest {
         check("dist/soft (0 params) is unity-gain (" + String.format("%.3f", scOut[0].audio[0]) + ")",
                 Math.abs(scOut[0].audio[0] - 0.2f) < 0.02f);
 
+        System.out.println("=== Live Node Replace: Audio Cable Reconnection & Hot-Swap ===");
+        PatchModel swapPm = new PatchModel();
+        AxoObjectInstance swapOsc = makeObj(swapPm, "osc/saw", "osc_1",
+                new String[0], new String[]{"pitch"}, new String[0],
+                new String[]{"wave"}, new String[0], new String[0]);
+        AxoObjectInstance swapFx = makeObj(swapPm, "dist/soft", "fx_1",
+                new String[]{"in"}, new String[0], new String[0],
+                new String[]{"out"}, new String[0], new String[0]);
+        AxoObjectInstance swapOut = makeObj(swapPm, "audio/out stereo", "out_1",
+                new String[]{"left", "right"}, new String[0], new String[0],
+                new String[0], new String[0], new String[0]);
+        swapPm.getController().addConnection(findIn(swapFx, "in"), findOut(swapOsc, "wave"));
+        swapPm.getController().addConnection(findIn(swapOut, "left"), findOut(swapFx, "out"));
+        swapPm.getController().addConnection(findIn(swapOut, "right"), findOut(swapFx, "out"));
+
+        // 1) Mono (in/out) -> Mono with different port names (a/o)
+        AxoObject vcaDef = new AxoObject("gain/vca", "gain/vca");
+        {
+            java.util.List<axoloti.object.inlet.Inlet> ins = new java.util.ArrayList<>();
+            ins.add(new InletFrac32Buffer("a", "a"));
+            ins.add(new InletFrac32("v", "v"));
+            for (axoloti.object.inlet.Inlet ii : ins) ii.setParent(vcaDef);
+            vcaDef.setInlets(ins);
+            java.util.List<axoloti.object.outlet.Outlet> outs = new java.util.ArrayList<>();
+            outs.add(new OutletFrac32Buffer("o", "o"));
+            for (axoloti.object.outlet.Outlet oi : outs) oi.setParent(vcaDef);
+            vcaDef.setOutlets(outs);
+        }
+        AxoObjectInstance fxVca = (AxoObjectInstance) swapPm.getController().changeObjectInstanceType(swapFx, vcaDef);
+        check("Mono->Mono (in/out -> a/o): inlet 'a' connected",
+                swapPm.getController().getNetFromIolet(findIn(fxVca, "a")) != null);
+        check("Mono->Mono (in/out -> a/o): outlet 'o' connected to both L & R",
+                swapPm.getController().getNetFromIolet(findOut(fxVca, "o")) != null
+                && swapPm.getController().getNetFromIolet(findOut(fxVca, "o")).getDestinations().size() == 2);
+
+        // 2) Mono (a/o) -> Stereo (inL/inR, outL/outR)
+        AxoObject granDef = new AxoObject("fx/granular", "fx/granular");
+        {
+            java.util.List<axoloti.object.inlet.Inlet> ins = new java.util.ArrayList<>();
+            ins.add(new InletFrac32Buffer("inL", "inL"));
+            ins.add(new InletFrac32Buffer("inR", "inR"));
+            for (axoloti.object.inlet.Inlet ii : ins) ii.setParent(granDef);
+            granDef.setInlets(ins);
+            java.util.List<axoloti.object.outlet.Outlet> outs = new java.util.ArrayList<>();
+            outs.add(new OutletFrac32Buffer("outL", "outL"));
+            outs.add(new OutletFrac32Buffer("outR", "outR"));
+            for (axoloti.object.outlet.Outlet oi : outs) oi.setParent(granDef);
+            granDef.setOutlets(outs);
+        }
+        AxoObjectInstance fxGran = (AxoObjectInstance) swapPm.getController().changeObjectInstanceType(fxVca, granDef);
+        check("Mono->Stereo (a -> inL/inR): both inL & inR connected",
+                swapPm.getController().getNetFromIolet(findIn(fxGran, "inL")) != null
+                && swapPm.getController().getNetFromIolet(findIn(fxGran, "inR")) != null);
+        check("Mono->Stereo (o -> outL/outR): outL->left & outR->right split",
+                swapPm.getController().getNetFromIolet(findOut(fxGran, "outL")) == swapPm.getController().getNetFromIolet(findIn(swapOut, "left"))
+                && swapPm.getController().getNetFromIolet(findOut(fxGran, "outR")) == swapPm.getController().getNetFromIolet(findIn(swapOut, "right")));
+
+        // 3) Stereo (inL/inR, outL/outR) -> Stereo with different names (in1/in2, out1/out2)
+        AxoObject fdnDef = new AxoObject("reverb/fdn4", "reverb/fdn4");
+        {
+            java.util.List<axoloti.object.inlet.Inlet> ins = new java.util.ArrayList<>();
+            ins.add(new InletFrac32Buffer("in1", "in1"));
+            ins.add(new InletFrac32Buffer("in2", "in2"));
+            for (axoloti.object.inlet.Inlet ii : ins) ii.setParent(fdnDef);
+            fdnDef.setInlets(ins);
+            java.util.List<axoloti.object.outlet.Outlet> outs = new java.util.ArrayList<>();
+            outs.add(new OutletFrac32Buffer("out1", "out1"));
+            outs.add(new OutletFrac32Buffer("out2", "out2"));
+            for (axoloti.object.outlet.Outlet oi : outs) oi.setParent(fdnDef);
+            fdnDef.setOutlets(outs);
+        }
+        AxoObjectInstance fxFdn = (AxoObjectInstance) swapPm.getController().changeObjectInstanceType(fxGran, fdnDef);
+        check("Stereo->Stereo (inL/inR -> in1/in2): both inlets connected",
+                swapPm.getController().getNetFromIolet(findIn(fxFdn, "in1")) != null
+                && swapPm.getController().getNetFromIolet(findIn(fxFdn, "in2")) != null);
+        check("Stereo->Stereo (outL/outR -> out1/out2): out1->left & out2->right",
+                swapPm.getController().getNetFromIolet(findOut(fxFdn, "out1")) == swapPm.getController().getNetFromIolet(findIn(swapOut, "left"))
+                && swapPm.getController().getNetFromIolet(findOut(fxFdn, "out2")) == swapPm.getController().getNetFromIolet(findIn(swapOut, "right")));
+
+        // 4) Stereo (in1/in2, out1/out2) -> Mono (in, out) + Live DSP graph hot-swap audio check
+        AxoObject softDef = new AxoObject("dist/soft", "dist/soft");
+        {
+            java.util.List<axoloti.object.inlet.Inlet> ins = new java.util.ArrayList<>();
+            ins.add(new InletFrac32Buffer("in", "in"));
+            for (axoloti.object.inlet.Inlet ii : ins) ii.setParent(softDef);
+            softDef.setInlets(ins);
+            java.util.List<axoloti.object.outlet.Outlet> outs = new java.util.ArrayList<>();
+            outs.add(new OutletFrac32Buffer("out", "out"));
+            for (axoloti.object.outlet.Outlet oi : outs) oi.setParent(softDef);
+            softDef.setOutlets(outs);
+        }
+        HostPatchContext swapCtx = new HostPatchContext(null, null, 1, 0, 1);
+        HostPatchGraph swapGraph1 = new HostPatchGraph(swapPm, swapCtx);
+        AxoObjectInstance fxMono = (AxoObjectInstance) swapPm.getController().changeObjectInstanceType(fxFdn, softDef);
+        check("Stereo->Mono (in1/in2 -> in): inlet 'in' connected",
+                swapPm.getController().getNetFromIolet(findIn(fxMono, "in")) != null);
+        check("Stereo->Mono (out1/out2 -> out): both left & right fed by 'out'",
+                swapPm.getController().getNetFromIolet(findOut(fxMono, "out")) == swapPm.getController().getNetFromIolet(findIn(swapOut, "left"))
+                && swapPm.getController().getNetFromIolet(findOut(fxMono, "out")) == swapPm.getController().getNetFromIolet(findIn(swapOut, "right")));
+
+        HostPatchGraph swapGraph2 = new HostPatchGraph(swapPm, swapCtx, swapGraph1);
+        float swapPeakL = 0f, swapPeakR = 0f;
+        for (int b = 0; b < 100; b++) {
+            swapGraph2.processBlock(inL, inR, outL, outR);
+            for (int i = 0; i < 16; i++) {
+                swapPeakL = Math.max(swapPeakL, Math.abs(outL[i]));
+                swapPeakR = Math.max(swapPeakR, Math.abs(outR[i]));
+            }
+        }
+        check("Hot-swapped DSP graph produces live audio on both L & R (L=" + String.format("%.3f", swapPeakL) + ", R=" + String.format("%.3f", swapPeakR) + ")",
+                swapPeakL > 0.05f && swapPeakR > 0.05f);
+        swapGraph2.dispose();
+
         System.out.println("\nSummary: " + passed + " passed, " + failed + " failed");
         if (failed > 0) {
             System.exit(1);
