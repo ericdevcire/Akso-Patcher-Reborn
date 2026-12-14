@@ -134,6 +134,7 @@ public final class AutomationMicroGraph extends MicroGraphPanel implements UiAni
     private boolean draggingTarget = false;
     private boolean pickingTarget = false;
     private AWTEventListener pickListener = null;
+    private AWTEventListener releaseListener = null;
     private ACtrlComponent hoveredTargetCtrl = null;
     private int dragTrackIdx = -1;
     private int dragKnobKind = 0; // 1 = amp, 2 = offset, 3 = speed
@@ -283,6 +284,33 @@ public final class AutomationMicroGraph extends MicroGraphPanel implements UiAni
         };
         addMouseListener(ma);
         addMouseMotionListener(ma);
+        releaseListener = event -> {
+            if (!(event instanceof MouseEvent)) {
+                return;
+            }
+            MouseEvent me = (MouseEvent) event;
+            if (me.getID() != MouseEvent.MOUSE_RELEASED || draggingTarget || pickingTarget) {
+                return;
+            }
+            boolean anyRecording = false;
+            for (AutoTrack tr : tracks) {
+                if (tr.state == TrackState.RECORDING) {
+                    anyRecording = true;
+                    break;
+                }
+            }
+            if (!anyRecording) {
+                return;
+            }
+            SwingUtilities.invokeLater(() -> {
+                for (AutoTrack tr : tracks) {
+                    if (tr.state == TrackState.RECORDING) {
+                        finishRecording(tr);
+                    }
+                }
+            });
+        };
+        Toolkit.getDefaultToolkit().addAWTEventListener(releaseListener, AWTEvent.MOUSE_EVENT_MASK);
         UiAnimator.register(this);
         SwingUtilities.invokeLater(this::loadFromAttribute);
     }
@@ -451,7 +479,11 @@ public final class AutomationMicroGraph extends MicroGraphPanel implements UiAni
         tr.ctrl = ctrl;
         tr.adjEndListener = evt -> {
             if (tr.state == TrackState.RECORDING) {
-                finishRecording(tr);
+                SwingUtilities.invokeLater(() -> {
+                    if (tr.state == TrackState.RECORDING) {
+                        finishRecording(tr);
+                    }
+                });
             } else if (tr.state == TrackState.ARMED) {
                 double cur = getNorm(tr.param, tr.baseNorm);
                 tr.baseNorm = cur;
@@ -885,6 +917,13 @@ public final class AutomationMicroGraph extends MicroGraphPanel implements UiAni
     @Override
     public void dispose() {
         cancelPickMode();
+        if (releaseListener != null) {
+            try {
+                Toolkit.getDefaultToolkit().removeAWTEventListener(releaseListener);
+            } catch (Throwable ignored) {
+            }
+            releaseListener = null;
+        }
         clearHoverHighlight();
         for (AutoTrack tr : tracks) {
             tr.clearRing();

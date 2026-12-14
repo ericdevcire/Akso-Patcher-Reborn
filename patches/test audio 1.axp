@@ -1,5 +1,22 @@
 <patch appVersion="3.0.1">
-   <obj type="fx/creative_looper" uuid="a8f3c2d1-9b4e-4f1a-8e2c-7d6b5a4c3e2f" name="creative_looper_1" x="266" y="0">
+   <obj type="ctrl/automation" uuid="6d2f8a14c9e14b70a3f5c812e4b9d607f1a2c805" name="automation_1" x="14" y="14">
+      <params>
+         <bool32.tgl name="run" onParent="false" value="0">
+            <presets/>
+         </bool32.tgl>
+         <frac32.s.map name="speed" onParent="false" value="0.0">
+            <presets/>
+         </frac32.s.map>
+      </params>
+      <attribs>
+         <text attributeName="data">
+            <sText><![CDATA[v1
+creative_looper_1|chaos|0.5000|1.0000|0.0000|1|0,-78,-234,-469,-1094,-1562,-1875,-2109,-2422,-2578,-2812,-2891,-2969,-3047,-3125,-3203,-3281,-3281,-3281,-3281,-3281,-3281,-3281,-3281,-3281,-3203,-3047,-2891,-2734,-2500,-2187,-1953,-1875,-1875,-1875,-1875,-1875,-2109,-2656,-2969,-3125,-3281,-3359,-3359,-3359,-3359,-3359,-3203,-2969,-2656,-2266,-2266,-2266,-2266,-2266,-2422,-3281,-3672,-3906,-4062,-4141,-4141,-4141,-4141,-3750,-3203,-2500,-2266,-2266,-2266,-2266,-2344,-2734,-3516,-4219,-5078,-5625,-5859,-5937,-6016,-6016,-6094,-6094,-6094,-6094,-6094,-6094,-6094,-6016,-5703,-5234,-4531,-4062,-3672,-3359,-3125,-2891,-2578,-2422,-2187,-2031,-1875,-1719,-1641,-1562,-1484,-1328,-1172,-1172,-1016,-1016
+creative_looper_1|speed|0.5000|1.0000|0.0000|1|0,-78,-234,-781,-1172,-1406,-1641,-1875,-2031,-2187,-2344,-2578,-2656,-2734,-2734,-2734,-2578,-2422,-2031,-1875,-1250,-1016,-937,-937,-937,-937,-1016,-1328,-1797,-2109,-2266,-2344,-2422,-2422,-2422,-2422,-2344,-2031,-1641,-1250,-937,-937,-937,-1250,-1875,-2266,-2422,-2500,-2500,-2500,-2344,-1953,-1562,-1172,-1094,-1094,-1250,-1797,-2187,-2422,-2578,-2578,-2578,-2500,-2422,-1953,-1719,-1562,-1562,-1719,-2109,-2656,-2969,-3125,-3203,-3203,-3203,-3203,-3281,-3437,-3594,-3828,-3984,-4219,-4453,-4609,-4687,-4766,-4922,-4922,-4922,-4922,-4922,-4766,-4609,-3828,-2812,-1797,-1250,-625,-312,0,391,938,1250,1641,1875,2031,2109,2344,2500,2813,2891,2891,2891,2813,2656,1953,1484,859,313,-469,-703,-1094,-1484,-1953,-2344,-2891,-3281,-4141,-4766,-5000,-5156,-5312,-5312,-5312,-5391,-5391,-5391,-5391,-5391,-5312,-5234,-5000,-4844,-4531,-4141,-3594,-2734,-1484,-937,-703,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625,-625]]></sText>
+         </text>
+      </attribs>
+   </obj>
+   <obj type="fx/creative_looper" uuid="a8f3c2d1-9b4e-4f1a-8e2c-7d6b5a4c3e2f" name="creative_looper_1" x="420" y="14">
       <params>
          <int32.hradio name="track" onParent="false" value="0">
             <presets/>
@@ -40,13 +57,13 @@
          <int32.hradio name="mode" onParent="false" value="0">
             <presets/>
          </int32.hradio>
-         <frac32.u.map name="chaos" onParent="false" value="43.5">
+         <frac32.u.map name="chaos" onParent="false" value="16.0">
             <presets/>
          </frac32.u.map>
-         <frac32.s.map name="speed" onParent="false" value="19.0">
+         <frac32.s.map name="speed" onParent="false" value="0.0">
             <presets/>
          </frac32.s.map>
-         <bool32.tgl name="reverse" onParent="false" value="1">
+         <bool32.tgl name="reverse" onParent="false" value="0">
             <presets/>
          </bool32.tgl>
          <bool32.tgl name="freeze" onParent="false" value="0">
@@ -58,16 +75,16 @@
          <frac32.u.map name="window" onParent="false" value="64.0">
             <presets/>
          </frac32.u.map>
-         <frac32.s.map name="filter" onParent="false" value="-19.0">
+         <frac32.s.map name="filter" onParent="false" value="0.0">
             <presets/>
          </frac32.s.map>
          <frac32.u.map name="feedback" onParent="false" value="64.0">
             <presets/>
          </frac32.u.map>
-         <frac32.u.map name="level" onParent="false" value="42.0">
+         <frac32.u.map name="level" onParent="false" value="52.0">
             <presets/>
          </frac32.u.map>
-         <frac32.s.map name="pan" onParent="false" value="23.0">
+         <frac32.s.map name="pan" onParent="false" value="0.0">
             <presets/>
          </frac32.s.map>
          <frac32.u.map name="mix" onParent="false" value="64.0">
@@ -80,11 +97,11 @@
          <combo attributeName="clk_ppqn" selection="1 PPQN (Quarter)"/>
       </attribs>
    </obj>
-   <obj type="audio/in stereo" uuid="99848ad6d90a8e615e83b2e619cfc806f28e7281" name="in_1" x="98" y="42">
+   <obj type="audio/in stereo" uuid="99848ad6d90a8e615e83b2e619cfc806f28e7281" name="in_1" x="280" y="28">
       <params/>
       <attribs/>
    </obj>
-   <obj type="TSG/fx/reverb" uuid="7c889f17-4816-444d-a422-bb3ba1ea8405" name="obj_1" x="616" y="70">
+   <obj type="TSG/fx/reverb" uuid="274ad2c3-2662-4648-a496-83d96d84ecd1" name="obj_1" x="700" y="126">
       <params>
          <frac32.u.map name="PreDelay" onParent="false" value="11.5">
             <presets/>
@@ -116,19 +133,11 @@
       </params>
       <attribs/>
    </obj>
-   <obj type="ctrl/button" uuid="ef3d13774349df85aa9bfecf30dbc91ab8488b3f" name="button_3" x="84" y="168">
-      <params>
-         <bool32.mom name="b" onParent="false" value="0">
-            <presets/>
-         </bool32.mom>
-      </params>
-      <attribs/>
-   </obj>
-   <obj type="disp/i" uuid="5e35fd0c62d81e70017289250cf28edd26e19e4a" name="i_2" x="532" y="210">
+   <obj type="audio/out stereo" uuid="a1ca7a567f535acc21055669829101d3ee7f0189" name="out_1" x="826" y="126">
       <params/>
       <attribs/>
    </obj>
-   <obj type="ctrl/button" uuid="ef3d13774349df85aa9bfecf30dbc91ab8488b3f" name="button_4" x="84" y="238">
+   <obj type="ctrl/button" uuid="ef3d13774349df85aa9bfecf30dbc91ab8488b3f" name="REC" x="294" y="140">
       <params>
          <bool32.mom name="b" onParent="false" value="0">
             <presets/>
@@ -136,28 +145,36 @@
       </params>
       <attribs/>
    </obj>
-   <obj type="disp/i" uuid="5e35fd0c62d81e70017289250cf28edd26e19e4a" name="i_1" x="532" y="280">
+   <obj type="ctrl/button" uuid="ef3d13774349df85aa9bfecf30dbc91ab8488b3f" name="PLAY" x="294" y="210">
+      <params>
+         <bool32.mom name="b" onParent="false" value="0">
+            <presets/>
+         </bool32.mom>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="ctrl/button" uuid="ef3d13774349df85aa9bfecf30dbc91ab8488b3f" name="OVERDUB" x="294" y="280">
+      <params>
+         <bool32.mom name="b" onParent="false" value="0">
+            <presets/>
+         </bool32.mom>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="disp/i" uuid="5e35fd0c62d81e70017289250cf28edd26e19e4a" name="i_2" x="630" y="280">
       <params/>
       <attribs/>
    </obj>
-   <obj type="audio/out stereo" uuid="a1ca7a567f535acc21055669829101d3ee7f0189" name="out_1" x="798" y="280">
+   <obj type="ctrl/button" uuid="ef3d13774349df85aa9bfecf30dbc91ab8488b3f" name="CLEAR" x="294" y="350">
+      <params>
+         <bool32.mom name="b" onParent="false" value="0">
+            <presets/>
+         </bool32.mom>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="disp/i" uuid="5e35fd0c62d81e70017289250cf28edd26e19e4a" name="i_1" x="630" y="350">
       <params/>
-      <attribs/>
-   </obj>
-   <obj type="ctrl/button" uuid="ef3d13774349df85aa9bfecf30dbc91ab8488b3f" name="button_2" x="84" y="308">
-      <params>
-         <bool32.mom name="b" onParent="false" value="0">
-            <presets/>
-         </bool32.mom>
-      </params>
-      <attribs/>
-   </obj>
-   <obj type="ctrl/button" uuid="ef3d13774349df85aa9bfecf30dbc91ab8488b3f" name="button_1" x="84" y="378">
-      <params>
-         <bool32.mom name="b" onParent="false" value="0">
-            <presets/>
-         </bool32.mom>
-      </params>
       <attribs/>
    </obj>
    <nets>
@@ -170,11 +187,11 @@
          <dest obj="out_1" inlet="right"/>
       </net>
       <net>
-         <source obj="button_3" outlet="o"/>
+         <source obj="REC" outlet="o"/>
          <dest obj="creative_looper_1" inlet="rec"/>
       </net>
       <net>
-         <source obj="button_4" outlet="o"/>
+         <source obj="PLAY" outlet="o"/>
          <dest obj="creative_looper_1" inlet="play_stop"/>
       </net>
       <net>
@@ -185,13 +202,25 @@
          <source obj="creative_looper_1" outlet="outR"/>
          <dest obj="obj_1" inlet="InR"/>
       </net>
+      <net>
+         <source obj="creative_looper_1" outlet="bpm_out"/>
+         <dest obj="i_2" inlet="in"/>
+      </net>
+      <net>
+         <source obj="CLEAR" outlet="o"/>
+         <dest obj="creative_looper_1" inlet="clear"/>
+      </net>
+      <net>
+         <source obj="OVERDUB" outlet="o"/>
+         <dest obj="creative_looper_1" inlet="overdub"/>
+      </net>
    </nets>
    <settings>
       <subpatchmode>no</subpatchmode>
    </settings>
    <notes><![CDATA[]]></notes>
    <windowPos>
-      <x>25</x>
+      <x>130</x>
       <y>39</y>
       <width>2056</width>
       <height>1241</height>
