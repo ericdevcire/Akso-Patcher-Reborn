@@ -716,13 +716,66 @@ public final class FxNodes {
     }
 
     /**
-     * Creative Stereo Performance Looper for REBORN/fx/creative_looper.
-     * Supports on-object transport buttons + CV/triggers, 5 creative modes
-     * (Tape, Shimmer, Slice, Glitch, PingPong), DJ bipolar SVF filter,
-     * analog tape speed inertia, clickless slice/glitch crossfades,
-     * Frippertronics feedback, Start+Window micro-looping, Freeze, and O(1) Undo/Redo.
+     * Live UI snapshot of one track in CreativeLooperNode (read by CreativeLooperMicroGraph on EDT).
+     */
+    public static final class LooperTrackSnapshot {
+        public volatile int state;
+        public volatile int mode;
+        public volatile boolean synced = true;
+        public volatile boolean muted = false;
+        public volatile boolean reverse = false;
+        public volatile boolean freeze = false;
+        public volatile float phase = 0f;
+        public volatile float startFrac = 0f;
+        public volatile float winFrac = 1f;
+        public volatile float level = 0.8125f;
+        public volatile float filtNorm = 0f;
+    }
+
+    private static final java.util.Map<IAxoObjectInstance, LooperTrackSnapshot[]> LOOPER_SNAPSHOTS =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<IAxoObjectInstance, LooperTrackSnapshot[]>());
+    private static final java.util.Map<IAxoObjectInstance, CreativeLooperNode> LOOPER_NODES =
+            java.util.Collections.synchronizedMap(new java.util.WeakHashMap<IAxoObjectInstance, CreativeLooperNode>());
+
+    public static LooperTrackSnapshot[] getLooperSnapshots(IAxoObjectInstance inst) {
+        return (inst != null) ? LOOPER_SNAPSHOTS.get(inst) : null;
+    }
+
+    public static int getLooperSelectedTrack(IAxoObjectInstance inst) {
+        CreativeLooperNode n = (inst != null) ? LOOPER_NODES.get(inst) : null;
+        return (n != null) ? n.getUiSelectedTrack() : 0;
+    }
+
+    public static void setLooperSelectedTrack(IAxoObjectInstance inst, int trackIdx) {
+        CreativeLooperNode n = (inst != null) ? LOOPER_NODES.get(inst) : null;
+        if (n != null) {
+            n.setUiSelectedTrack(trackIdx);
+        }
+    }
+
+    public static void toggleLooperTrackSync(IAxoObjectInstance inst, int trackIdx) {
+        CreativeLooperNode n = (inst != null) ? LOOPER_NODES.get(inst) : null;
+        if (n != null) {
+            n.toggleTrackSync(trackIdx);
+        }
+    }
+
+    public static void toggleLooperTrackMute(IAxoObjectInstance inst, int trackIdx) {
+        CreativeLooperNode n = (inst != null) ? LOOPER_NODES.get(inst) : null;
+        if (n != null) {
+            n.toggleTrackMute(trackIdx);
+        }
+    }
+
+    /**
+     * 4-Track Creative Stereo Performance Looper for REBORN/fx/creative_looper.
+     * Each of the 4 tracks has independent buffers + Undo, independent Sync/Desync,
+     * independent Overdub/Play/Stop/Mute/Clear, and independent creative options
+     * (Mode: Tape/Shimmer/Slice/Glitch/PingPong, Chaos, Speed, Reverse, Freeze,
+     * Start/Window, DJ Bipolar SVF Filter, Frippertronics Feedback, Level, Pan).
      */
     private static final class CreativeLooperNode extends HostNode {
+        private static final int N_TRK      = 4;
         private static final int ST_EMPTY   = 0;
         private static final int ST_ARMED   = 1;
         private static final int ST_REC     = 2;
@@ -740,34 +793,82 @@ public final class FxNodes {
         private static final int JUMP_XFADE = 64;
         private static final int SR = (int) HostDspMath.SR;
 
-        private int maxSamples = 768000;
+        private static final class Track {
+            float[] bufL, bufR, undoL, undoR;
+            int state = ST_EMPTY;
+            int loopLen = 0;
+            int targetLen = 384000;
+            int writePos = 0;
+            int lastFbIdx = -1;
+            float readPos = 0.0f;
+            float readPosR = 0.0f;
+            float curSpeed = 1.0f;
+            float ppDirL = 1.0f;
+            float ppDirR = 1.0f;
+
+            float xfOldPos = 0.0f;
+            int xfRem = 0;
+
+            int undoSyncPos = 0;
+            boolean undoNeedsSync = false;
+            boolean undoAvailable = false;
+            boolean pendingStopRec = false;
+            int recBeatsElapsed = 0;
+
+            // Independent per-track creative parameters
+            int mode = MD_TAPE;
+            float chaos = 0.25f;
+            float speedNorm = 0.0f;
+            boolean reverse = false;
+            boolean freeze = false;
+            boolean muted = false;
+            boolean synced = true;
+            float startFrac = 0.0f;
+            float winFrac = 1.0f;
+            float filtNorm = 0.0f;
+            float fbGain = 1.0f;
+            float level = 0.8125f;
+            float pan = 0.0f;
+
+            // Per-track FX state
+            boolean freezeActive = false;
+            float freezeStart = 0.0f;
+            float freezeLen = 2400.0f;
+            float freezePhase = 0.0f;
+
+            float subdivAcc = 0.0f;
+            boolean sliceRev = false;
+            boolean glitchActive = false;
+            float glitchStart = 0.0f;
+            float glitchLen = 1200.0f;
+            float glitchPhase = 0.0f;
+            float crushAcc = 0.0f;
+            float crushHoldL = 0.0f, crushHoldR = 0.0f;
+
+            float wowPhase = 0.0f;
+            float dropoutEnv = 1.0f;
+            float svfLpL = 0.0f, svfBpL = 0.0f;
+            float svfLpR = 0.0f, svfBpR = 0.0f;
+            float outGainSmooth = 0.0f;
+        }
+
+        private int maxSamples = 384000;
         private int beatsBar = 4;
         private int clkPpqn = 1;
-        private float[] bufL;
-        private float[] bufR;
-        private float[] undoL;
-        private float[] undoR;
 
-        private int state = ST_EMPTY;
-        private int loopLen = 0;
-        private int targetLoopLen = 768000;
-        private int writePos = 0;
-        private float readPos = 0.0f;
-        private float readPosR = 0.0f;
-        private float curSpeed = 1.0f;
-        private float ppDirL = 1.0f;
-        private float ppDirR = 1.0f;
+        private final Track[] trk = new Track[N_TRK];
+        private final LooperTrackSnapshot[] snaps = new LooperTrackSnapshot[N_TRK];
+        private int masterTrk = -1;
+        private int masterLoopLen = 0;
+        private volatile int selTrk = 0;
+        private int lastSelTrk = -1;
+        private volatile int uiTrackOverride = -1;
+        private int lastParamTrack = -1;
 
-        private float xfOldPos = 0.0f;
-        private int xfRem = 0;
-
-        private int undoSyncPos = 0;
-        private boolean undoNeedsSync = false;
-        private boolean undoAvailable = false;
-
-        private boolean pendingStopRec = false;
-        private boolean pendingOdubToggle = false;
-        private int recBeatsElapsed = 0;
+        // UI param change-detection snapshots
+        private int snapMode;
+        private float snapChaos, snapSpeed, snapStart, snapWindow, snapFilter, snapFeedback, snapLevel, snapPan;
+        private boolean snapReverse, snapFreeze, snapMute, snapTrkSync;
 
         private float activeBpm = 120.0f;
         private int lastParamBpm = -1;
@@ -786,75 +887,86 @@ public final class FxNodes {
         private int tapCount = 0;
         private int tapIdx = 0;
 
-        private boolean prevRec = false;
-        private boolean prevOdub = false;
-        private boolean prevPlay = false;
-        private boolean prevClear = false;
-        private boolean prevUndo = false;
-        private boolean prevTap = false;
-        private boolean prevExtClk = false;
-        private boolean prevExtRst = false;
+        private boolean prevRec, prevOdub, prevPlay, prevClear, prevUndo, prevResync;
+        private final boolean[] prevRecT = new boolean[N_TRK];
+        private boolean prevTap, prevExtClk, prevExtRst;
 
-        private boolean outBeatPulse = false;
-        private boolean outBarPulse = false;
-        private boolean outLoopPulse = false;
-
+        private boolean outBeatPulse, outBarPulse, outLoopPulse;
         private int rngState = 0x13579BDF;
-        private boolean freezeActive = false;
-        private float freezeStartPos = 0.0f;
-        private float freezeLen = 2400.0f;
-        private float freezePhase = 0.0f;
 
-        private float subdivAcc = 0.0f;
-        private boolean sliceRev = false;
-        private boolean glitchActive = false;
-        private float glitchStart = 0.0f;
-        private float glitchLen = 1200.0f;
-        private float glitchPhase = 0.0f;
-        private float crushAcc = 0.0f;
-        private float crushHoldL = 0.0f;
-        private float crushHoldR = 0.0f;
-
-        private float wowPhase = 0.0f;
-        private float dropoutEnv = 1.0f;
-
-        private float svfLpL = 0.0f, svfBpL = 0.0f;
-        private float svfLpR = 0.0f, svfBpR = 0.0f;
-        private float outGainSmooth = 0.0f;
-
-        // Reusable scratch pair to avoid allocations in audio loop
-        private float tmpReadL = 0.0f;
-        private float tmpReadR = 0.0f;
+        // Scratch arrays (zero per-block allocation)
+        private final float[] tChaos = new float[N_TRK];
+        private final float[] tTargetSpd = new float[N_TRK];
+        private final float[] tWinStart = new float[N_TRK];
+        private final float[] tWinLen = new float[N_TRK];
+        private final float[] tSvfF = new float[N_TRK];
+        private final float[] tSvfQ = new float[N_TRK];
+        private final float[] tSubdiv = new float[N_TRK];
+        private final float[] tGainL = new float[N_TRK];
+        private final float[] tGainR = new float[N_TRK];
+        private final int[] tFiltMode = new int[N_TRK];
+        private final float[] tMono = new float[N_TRK];
+        private float tmpReadL, tmpReadR;
 
         private volatile int dispBpm = 120;
-        private volatile int dispBar = 1;
-        private volatile int dispBeat = 1;
+        private volatile int dispTrk = 1;
         private volatile boolean dispRec = false;
         private volatile boolean dispPlay = false;
         private volatile boolean dispOdub = false;
 
         CreativeLooperNode(IAxoObjectInstance inst) {
             super(inst);
+            for (int k = 0; k < N_TRK; k++) {
+                trk[k] = new Track();
+                snaps[k] = new LooperTrackSnapshot();
+            }
+            if (inst != null) {
+                LOOPER_SNAPSHOTS.put(inst, snaps);
+                LOOPER_NODES.put(inst, this);
+            }
+        }
+
+        int getUiSelectedTrack() {
+            return selTrk;
+        }
+
+        void setUiSelectedTrack(int idx) {
+            int clamped = HostDspMath.clampInt(idx, 0, N_TRK - 1);
+            uiTrackOverride = clamped;
+            selTrk = clamped;
+        }
+
+        void toggleTrackSync(int idx) {
+            int k = HostDspMath.clampInt(idx, 0, N_TRK - 1);
+            trk[k].synced = !trk[k].synced;
+            snaps[k].synced = trk[k].synced;
+        }
+
+        void toggleTrackMute(int idx) {
+            int k = HostDspMath.clampInt(idx, 0, N_TRK - 1);
+            trk[k].muted = !trk[k].muted;
+            snaps[k].muted = trk[k].muted;
         }
 
         @Override
         public void init(HostPatchContext ctx) {
             String sz = attrString("size", "");
-            int target = 768000;
-            if (sz.contains("64s") || sz.contains("3072000")) {
-                target = 3072000;
-            } else if (sz.contains("32s") || sz.contains("1536000")) {
+            int target = 384000;
+            if (sz.contains("32s") || sz.contains("1536000")) {
                 target = 1536000;
+            } else if (sz.contains("16s") || sz.contains("768000")) {
+                target = 768000;
             }
-            if (bufL == null || target != maxSamples) {
+            if (trk[0].bufL == null || target != maxSamples) {
                 maxSamples = target;
-                targetLoopLen = maxSamples;
-                bufL = new float[maxSamples];
-                bufR = new float[maxSamples];
-                undoL = new float[maxSamples];
-                undoR = new float[maxSamples];
+                for (int k = 0; k < N_TRK; k++) {
+                    trk[k].bufL = new float[maxSamples];
+                    trk[k].bufR = new float[maxSamples];
+                    trk[k].undoL = new float[maxSamples];
+                    trk[k].undoR = new float[maxSamples];
+                    trk[k].targetLen = maxSamples;
+                }
             }
-
             String bb = attrString("beats_bar", "4");
             if (bb.startsWith("3")) beatsBar = 3;
             else if (bb.startsWith("5")) beatsBar = 5;
@@ -882,9 +994,7 @@ public final class FxNodes {
 
         private int xorshift32() {
             int x = rngState;
-            x ^= (x << 13);
-            x ^= (x >>> 17);
-            x ^= (x << 5);
+            x ^= (x << 13); x ^= (x >>> 17); x ^= (x << 5);
             rngState = x;
             return x;
         }
@@ -893,119 +1003,132 @@ public final class FxNodes {
             return (xorshift32() & 0xFFFF) * (1.0f / 65536.0f);
         }
 
-        private void readInterp(float pos) {
-            if (loopLen <= 1) {
-                tmpReadL = 0.0f;
-                tmpReadR = 0.0f;
-                return;
-            }
-            float flen = (float) loopLen;
+        private void readInterp(Track t, float pos) {
+            if (t.loopLen <= 1) { tmpReadL = 0f; tmpReadR = 0f; return; }
+            float flen = (float) t.loopLen;
             while (pos >= flen) pos -= flen;
             while (pos < 0.0f) pos += flen;
             int i0 = (int) pos;
-            if (i0 >= loopLen) i0 = loopLen - 1;
+            if (i0 >= t.loopLen) i0 = t.loopLen - 1;
             int i1 = i0 + 1;
-            if (i1 >= loopLen) i1 = 0;
+            if (i1 >= t.loopLen) i1 = 0;
             float frac = pos - i0;
-            tmpReadL = bufL[i0] * (1.0f - frac) + bufL[i1] * frac;
-            tmpReadR = bufR[i0] * (1.0f - frac) + bufR[i1] * frac;
+            tmpReadL = t.bufL[i0] * (1.0f - frac) + t.bufL[i1] * frac;
+            tmpReadR = t.bufR[i0] * (1.0f - frac) + t.bufR[i1] * frac;
         }
 
-        private void triggerJump(float oldAbsPos) {
-            xfOldPos = oldAbsPos;
-            xfRem = JUMP_XFADE;
-        }
-
-        private void finishInitialRecording() {
-            if (writePos < 512) {
-                state = ST_EMPTY;
-                loopLen = 0;
+        private void finishRecording(int ti) {
+            Track t = trk[ti];
+            if (t.writePos < 512) {
+                t.state = ST_EMPTY;
+                t.loopLen = 0;
                 return;
             }
-            loopLen = Math.min(writePos, maxSamples);
-
-            int xf = Math.min(XFADE_LEN, loopLen / 4);
+            t.loopLen = Math.min(t.writePos, maxSamples);
+            int xf = Math.min(XFADE_LEN, t.loopLen / 4);
             for (int i = 0; i < xf; i++) {
-                float t = (float) i / (float) xf;
-                bufL[i] *= t;
-                bufR[i] *= t;
-                undoL[i] = bufL[i];
-                undoR[i] = bufR[i];
-
-                int e = loopLen - 1 - i;
-                bufL[e] *= t;
-                bufR[e] *= t;
-                undoL[e] = bufL[e];
-                undoR[e] = bufR[e];
+                float w = (float) i / xf;
+                t.bufL[i] *= w; t.bufR[i] *= w;
+                t.undoL[i] = t.bufL[i]; t.undoR[i] = t.bufR[i];
+                int e = t.loopLen - 1 - i;
+                t.bufL[e] *= w; t.bufR[e] *= w;
+                t.undoL[e] = t.bufL[e]; t.undoR[e] = t.bufR[e];
             }
-
-            readPos = 0.0f;
-            readPosR = 0.0f;
-            writePos = 0;
-            ppDirL = 1.0f;
-            ppDirR = 1.0f;
-            state = ST_PLAY;
-            pendingStopRec = false;
-            undoNeedsSync = false;
-            undoAvailable = false;
-            outLoopPulse = true;
+            if (t.synced && masterLoopLen <= 0) {
+                masterTrk = ti;
+                masterLoopLen = t.loopLen;
+            }
+            t.readPos = 0.0f; t.readPosR = 0.0f;
+            t.writePos = 0; t.lastFbIdx = -1;
+            t.ppDirL = 1.0f; t.ppDirR = 1.0f;
+            t.state = ST_PLAY;
+            t.pendingStopRec = false;
+            t.undoNeedsSync = false;
+            t.undoAvailable = false;
+            if (ti == selTrk) outLoopPulse = true;
         }
 
-        private void startRecordingNow(int bars, int syncMode) {
-            state = ST_REC;
-            writePos = 0;
-            readPos = 0.0f;
-            readPosR = 0.0f;
-            recBeatsElapsed = 0;
-            pendingStopRec = false;
-            undoAvailable = false;
-            undoNeedsSync = false;
-            glitchActive = false;
-            sliceRev = false;
+        private void startRecordingNow(int ti, int bars, int syncMode) {
+            Track t = trk[ti];
+            t.state = ST_REC;
+            t.writePos = 0; t.readPos = 0.0f; t.readPosR = 0.0f;
+            t.recBeatsElapsed = 0;
+            t.pendingStopRec = false;
+            t.undoAvailable = false; t.undoNeedsSync = false;
+            t.glitchActive = false; t.sliceRev = false;
 
-            if (syncMode > 0) {
-                int totalBeats = bars * beatsBar;
-                int tlen = (int) (samplesPerBeat * totalBeats + 0.5f);
-                if (tlen < 512) tlen = 512;
-                if (tlen > maxSamples) tlen = maxSamples;
-                targetLoopLen = tlen;
+            if (t.synced) {
+                if (masterLoopLen > 0 && syncMode == 0) {
+                    t.targetLen = masterLoopLen;
+                } else if (syncMode > 0) {
+                    int totalBeats = bars * beatsBar;
+                    t.targetLen = HostDspMath.clampInt((int) (samplesPerBeat * totalBeats + 0.5f), 512, maxSamples);
+                } else {
+                    t.targetLen = maxSamples;
+                }
             } else {
-                targetLoopLen = maxSamples;
+                t.targetLen = maxSamples;
+            }
+        }
+
+        private void handleTrackRec(int ti, int bars, int syncMode) {
+            Track t = trk[ti];
+            if (t.state == ST_EMPTY) {
+                if (t.synced && (syncMode > 0 || (masterLoopLen > 0 && masterTrk >= 0 && masterTrk != ti))) {
+                    t.state = ST_ARMED;
+                } else {
+                    startRecordingNow(ti, bars, syncMode);
+                }
+            } else if (t.state == ST_ARMED) {
+                t.state = ST_EMPTY;
+            } else if (t.state == ST_REC) {
+                if (t.synced && syncMode > 0) t.pendingStopRec = true;
+                else finishRecording(ti);
+            } else if (t.state == ST_PLAY) {
+                t.state = ST_OVERDUB;
+                t.undoAvailable = true;
+                t.undoNeedsSync = false;
+            } else if (t.state == ST_OVERDUB) {
+                t.state = ST_PLAY;
+                t.undoNeedsSync = true;
+                t.undoSyncPos = 0;
+            } else if (t.state == ST_STOPPED) {
+                t.readPos = 0.0f; t.readPosR = 0.0f;
+                t.state = ST_PLAY;
+            }
+        }
+
+        private void onMasterWrap(int bars, int syncMode) {
+            for (int k = 0; k < N_TRK; k++) {
+                if (!trk[k].synced) continue;
+                if (trk[k].state == ST_ARMED && syncMode == 0) {
+                    startRecordingNow(k, bars, syncMode);
+                } else if (trk[k].state == ST_REC && syncMode == 0 && trk[k].pendingStopRec) {
+                    finishRecording(k);
+                }
             }
         }
 
         private void onBeatTick(int bars, int syncMode) {
             outBeatPulse = true;
-            boolean isBarDownbeat = (curBeat == 0);
-            if (isBarDownbeat) outBarPulse = true;
+            boolean isBar = (curBeat == 0);
+            if (isBar) outBarPulse = true;
 
-            if (state == ST_ARMED) {
-                if (isBarDownbeat) {
-                    startRecordingNow(bars, syncMode);
-                }
-            } else if (state == ST_REC && syncMode > 0) {
-                recBeatsElapsed++;
-                int totalBeats = bars * beatsBar;
-                if (syncMode == 2) {
-                    if (recBeatsElapsed >= totalBeats || (pendingStopRec && isBarDownbeat)) {
-                        finishInitialRecording();
+            for (int k = 0; k < N_TRK; k++) {
+                Track t = trk[k];
+                if (!t.synced) continue;
+                if (t.state == ST_ARMED && isBar) {
+                    startRecordingNow(k, bars, syncMode);
+                } else if (t.state == ST_REC && syncMode > 0) {
+                    t.recBeatsElapsed++;
+                    int totalBeats = bars * beatsBar;
+                    if (syncMode == 2 && (t.recBeatsElapsed >= totalBeats || (t.pendingStopRec && isBar))) {
+                        finishRecording(k);
+                    } else if (t.pendingStopRec && isBar) {
+                        finishRecording(k);
                     }
-                } else if (pendingStopRec && isBarDownbeat) {
-                    finishInitialRecording();
-                }
-            } else if (pendingOdubToggle && isBarDownbeat) {
-                pendingOdubToggle = false;
-                if (state == ST_PLAY) {
-                    state = ST_OVERDUB;
-                    undoAvailable = true;
-                    undoNeedsSync = false;
-                } else if (state == ST_OVERDUB) {
-                    state = ST_PLAY;
-                    undoNeedsSync = true;
-                    undoSyncPos = 0;
                 }
             }
-
             curBeat++;
             if (curBeat >= beatsBar) {
                 curBeat = 0;
@@ -1016,16 +1139,64 @@ public final class FxNodes {
 
         @Override
         public void process(HostPatchContext ctx) {
-            if (bufL == null) {
+            if (trk[0].bufL == null) {
                 init(ctx);
             }
 
             int syncMode = paramInt("sync", paramInt("sync_mode", 0));
             int bars = Math.max(1, paramInt("bars", 4));
-            boolean quantize = paramBool("quantize", false);
-            int mode = paramInt("mode", 0);
+            int pTrack = paramInt("track", -1);
+            if (pTrack >= 0) {
+                int clamped = HostDspMath.clampInt(pTrack, 0, N_TRK - 1);
+                if (clamped != lastParamTrack) {
+                    lastParamTrack = clamped;
+                    uiTrackOverride = -1;
+                    selTrk = clamped;
+                }
+            }
+            if (uiTrackOverride >= 0) {
+                selTrk = HostDspMath.clampInt(uiTrackOverride, 0, N_TRK - 1);
+            }
 
-            // 1. BPM
+            // 0. Per-Track Parameter Change Detection
+            int pMode = paramInt("mode", 0);
+            float pChaos = paramNorm("chaos", 0.25f);
+            float pSpeed = paramNorm("speed", 0.0f);
+            boolean pRev = paramBool("reverse", false);
+            boolean pFrz = paramBool("freeze", false);
+            boolean pMute = paramBool("mute", false);
+            boolean pTrkSync = paramBool("trk_sync", true);
+            float pStart = paramNorm("start", 0.0f);
+            float pWin = paramNorm("window", 1.0f);
+            float pFilt = paramNorm("filter", 0.0f);
+            float pFb = paramNorm("feedback", 1.0f);
+            float pLvl = paramNorm("level", 0.8125f);
+            float pPan = paramNorm("pan", 0.0f);
+
+            if (selTrk != lastSelTrk) {
+                lastSelTrk = selTrk;
+                snapMode = pMode; snapChaos = pChaos; snapSpeed = pSpeed;
+                snapReverse = pRev; snapFreeze = pFrz; snapMute = pMute; snapTrkSync = pTrkSync;
+                snapStart = pStart; snapWindow = pWin; snapFilter = pFilt;
+                snapFeedback = pFb; snapLevel = pLvl; snapPan = pPan;
+            } else {
+                Track st = trk[selTrk];
+                if (pMode != snapMode) { snapMode = pMode; st.mode = pMode; }
+                if (pChaos != snapChaos) { snapChaos = pChaos; st.chaos = pChaos; }
+                if (pSpeed != snapSpeed) { snapSpeed = pSpeed; st.speedNorm = pSpeed; }
+                if (pRev != snapReverse) { snapReverse = pRev; st.reverse = pRev; }
+                if (pFrz != snapFreeze) { snapFreeze = pFrz; st.freeze = pFrz; }
+                if (pMute != snapMute) { snapMute = pMute; st.muted = pMute; }
+                if (pTrkSync != snapTrkSync) { snapTrkSync = pTrkSync; st.synced = pTrkSync; }
+                if (pStart != snapStart) { snapStart = pStart; st.startFrac = pStart; }
+                if (pWin != snapWindow) { snapWindow = pWin; st.winFrac = pWin; }
+                if (pFilt != snapFilter) { snapFilter = pFilt; st.filtNorm = pFilt; }
+                if (pFb != snapFeedback) { snapFeedback = pFb; st.fbGain = pFb; }
+                if (pLvl != snapLevel) { snapLevel = pLvl; st.level = pLvl; }
+                if (pPan != snapPan) { snapPan = pPan; st.pan = pPan; }
+            }
+
+            // 1. BPM & Tap
             int paramBpm = paramInt("bpm", 120);
             if (paramBpm != lastParamBpm) {
                 lastParamBpm = paramBpm;
@@ -1034,211 +1205,193 @@ public final class FxNodes {
                     samplesPerBeat = (SR * 60.0f) / activeBpm;
                 }
             }
-
-            // 2. Tap Tempo
             boolean tapIn = inBool("tap");
-            boolean tapRise = tapIn && !prevTap;
-            prevTap = tapIn;
             if (tapSamplesSince < SR * 5) tapSamplesSince += B;
-            if (tapRise) {
+            if (tapIn && !prevTap) {
                 if (tapSamplesSince >= (int) (SR * 0.22f) && tapSamplesSince <= (int) (SR * 2.2f)) {
                     tapIntervals[tapIdx] = tapSamplesSince;
                     tapIdx = (tapIdx + 1) & 3;
                     if (tapCount < 4) tapCount++;
-                    float sum = 0.0f;
+                    float sum = 0f;
                     for (int i = 0; i < tapCount; i++) sum += tapIntervals[i];
                     samplesPerBeat = sum / tapCount;
                     activeBpm = HostDspMath.clamp((SR * 60.0f) / samplesPerBeat, 30.0f, 260.0f);
-                } else {
-                    tapCount = 0;
-                    tapIdx = 0;
-                }
+                } else { tapCount = 0; tapIdx = 0; }
                 tapSamplesSince = 0;
-                if (syncMode == 1) beatSampleAcc = 0.0f;
+                if (syncMode == 1) beatSampleAcc = 0f;
             }
+            prevTap = tapIn;
 
-            // 3. External Reset & Clock
+            // 2. External Reset & Clock
             boolean rstIn = inBool("ext_rst");
             if (rstIn && !prevExtRst) {
-                extClkPulseCnt = 0;
-                curBeat = 0;
-                curBar = 0;
-                beatSampleAcc = 0.0f;
-                if (syncMode == 2 && (state == ST_PLAY || state == ST_OVERDUB) && loopLen > 0) {
-                    readPos = 0.0f;
-                    readPosR = 0.0f;
-                    outLoopPulse = true;
+                extClkPulseCnt = 0; curBeat = 0; curBar = 0; beatSampleAcc = 0f;
+                for (int k = 0; k < N_TRK; k++) {
+                    if (trk[k].synced && (trk[k].state == ST_PLAY || trk[k].state == ST_OVERDUB) && trk[k].loopLen > 0) {
+                        trk[k].readPos = 0f; trk[k].readPosR = 0f;
+                    }
                 }
+                outLoopPulse = true;
             }
             prevExtRst = rstIn;
 
             boolean clkIn = inBool("ext_clk");
-            boolean clkRise = clkIn && !prevExtClk;
-            prevExtClk = clkIn;
             if (extClkSamplesSince < SR * 4) extClkSamplesSince += B;
-            if (syncMode == 2 && clkRise) {
+            if (syncMode == 2 && clkIn && !prevExtClk) {
                 if (extClkSamplesSince > 0 && extClkSamplesSince < SR * 3) {
-                    if (!extClkLocked) {
-                        extClkAvgInterval = extClkSamplesSince;
-                        extClkLocked = true;
-                    } else {
-                        extClkAvgInterval = extClkAvgInterval * 0.85f + extClkSamplesSince * 0.15f;
-                    }
+                    if (!extClkLocked) { extClkAvgInterval = extClkSamplesSince; extClkLocked = true; }
+                    else { extClkAvgInterval = extClkAvgInterval * 0.85f + extClkSamplesSince * 0.15f; }
                     samplesPerBeat = extClkAvgInterval * clkPpqn;
-                    if (samplesPerBeat > 1000.0f) {
-                        activeBpm = (SR * 60.0f) / samplesPerBeat;
-                    }
+                    if (samplesPerBeat > 1000f) activeBpm = (SR * 60.0f) / samplesPerBeat;
                 }
                 extClkSamplesSince = 0;
                 if (extClkPulseCnt == 0) onBeatTick(bars, syncMode);
                 extClkPulseCnt++;
                 if (extClkPulseCnt >= clkPpqn) extClkPulseCnt = 0;
             }
+            prevExtClk = clkIn;
 
-            // 4. Transport Triggers (UI buttons OR inlets)
-            boolean recIn   = paramBool("rec", false) || inBool("rec");
-            boolean odubIn  = inBool("overdub");
-            boolean playIn  = paramBool("play", false) || inBool("play_stop");
+            // 3. Transport Triggers
+            boolean recIn = paramBool("rec", false) || inBool("rec");
+            boolean odubIn = paramBool("overdub", false) || inBool("overdub");
+            boolean playIn = paramBool("play", false) || inBool("play_stop");
             boolean clearIn = paramBool("clear", false) || inBool("clear");
-            boolean undoIn  = paramBool("undo", false) || inBool("undo");
+            boolean undoIn = paramBool("undo", false) || inBool("undo");
+            boolean resyncIn = paramBool("resync", false) || inBool("resync");
 
-            boolean recRise   = recIn && !prevRec;
-            boolean odubRise  = odubIn && !prevOdub;
-            boolean playRise  = playIn && !prevPlay;
-            boolean clearRise = clearIn && !prevClear;
-            boolean undoRise  = undoIn && !prevUndo;
-
-            prevRec = recIn; prevOdub = odubIn; prevPlay = playIn;
-            prevClear = clearIn; prevUndo = undoIn;
-
-            if (clearRise) {
-                state = ST_EMPTY;
-                loopLen = 0; writePos = 0;
-                readPos = 0.0f; readPosR = 0.0f;
-                undoAvailable = false; undoNeedsSync = false;
-                pendingStopRec = false; pendingOdubToggle = false;
-                freezeActive = false; glitchActive = false;
-            }
-
-            if (undoRise && undoAvailable && loopLen > 0) {
-                float[] tmpL = bufL; bufL = undoL; undoL = tmpL;
-                float[] tmpR = bufR; bufR = undoR; undoR = tmpR;
-                undoNeedsSync = false;
-            }
-
-            if (playRise && loopLen > 0) {
-                if (state == ST_PLAY || state == ST_OVERDUB) {
-                    state = ST_STOPPED;
-                    pendingOdubToggle = false;
-                } else if (state == ST_STOPPED) {
-                    readPos = 0.0f; readPosR = 0.0f;
-                    state = ST_PLAY;
-                }
-            }
-
-            if (recRise) {
-                if (state == ST_EMPTY) {
-                    if (syncMode > 0 && quantize) {
-                        state = ST_ARMED;
-                    } else {
-                        startRecordingNow(bars, syncMode);
+            if (clearIn && !prevClear) {
+                Track t = trk[selTrk];
+                t.state = ST_EMPTY; t.loopLen = 0; t.writePos = 0;
+                t.readPos = 0f; t.readPosR = 0f;
+                t.undoAvailable = false; t.undoNeedsSync = false;
+                t.pendingStopRec = false; t.freezeActive = false; t.glitchActive = false;
+                if (selTrk == masterTrk) {
+                    masterTrk = -1; masterLoopLen = 0;
+                    for (int k = 0; k < N_TRK; k++) {
+                        if (trk[k].synced && trk[k].loopLen > 0) { masterTrk = k; masterLoopLen = trk[k].loopLen; break; }
                     }
-                } else if (state == ST_ARMED) {
-                    state = ST_EMPTY;
-                } else if (state == ST_REC) {
-                    if (syncMode > 0 && quantize) pendingStopRec = true;
-                    else finishInitialRecording();
-                } else if (state == ST_PLAY) {
-                    if (syncMode > 0 && quantize) pendingOdubToggle = true;
-                    else { state = ST_OVERDUB; undoAvailable = true; undoNeedsSync = false; }
-                } else if (state == ST_OVERDUB) {
-                    if (syncMode > 0 && quantize) pendingOdubToggle = true;
-                    else { state = ST_PLAY; undoNeedsSync = true; undoSyncPos = 0; }
-                } else if (state == ST_STOPPED) {
-                    readPos = 0.0f; readPosR = 0.0f;
-                    state = ST_PLAY;
+                }
+            }
+            if (undoIn && !prevUndo) {
+                Track t = trk[selTrk];
+                if (t.undoAvailable && t.loopLen > 0) {
+                    float[] tmpL = t.bufL; t.bufL = t.undoL; t.undoL = tmpL;
+                    float[] tmpR = t.bufR; t.bufR = t.undoR; t.undoR = tmpR;
+                    t.undoNeedsSync = false;
+                }
+            }
+            if (playIn && !prevPlay) {
+                Track t = trk[selTrk];
+                if (t.loopLen > 0) {
+                    if (t.state == ST_PLAY || t.state == ST_OVERDUB) t.state = ST_STOPPED;
+                    else if (t.state == ST_STOPPED) { t.readPos = 0f; t.readPosR = 0f; t.state = ST_PLAY; }
+                }
+            }
+            if (recIn && !prevRec) handleTrackRec(selTrk, bars, syncMode);
+            if (odubIn && !prevOdub) {
+                Track t = trk[selTrk];
+                if (t.loopLen > 0) {
+                    if (t.state == ST_PLAY) { t.state = ST_OVERDUB; t.undoAvailable = true; t.undoNeedsSync = false; }
+                    else if (t.state == ST_OVERDUB) { t.state = ST_PLAY; t.undoNeedsSync = true; t.undoSyncPos = 0; }
+                }
+            }
+            if (resyncIn && !prevResync) {
+                for (int k = 0; k < N_TRK; k++) {
+                    if (trk[k].synced && trk[k].loopLen > 0) {
+                        trk[k].readPos = 0f; trk[k].readPosR = 0f;
+                        trk[k].ppDirL = 1f; trk[k].ppDirR = 1f;
+                    }
+                }
+                outLoopPulse = true;
+            }
+            prevRec = recIn; prevOdub = odubIn; prevPlay = playIn;
+            prevClear = clearIn; prevUndo = undoIn; prevResync = resyncIn;
+
+            for (int k = 0; k < N_TRK; k++) {
+                boolean r = inBool("rec" + (k + 1));
+                if (r && !prevRecT[k]) handleTrackRec(k, bars, syncMode);
+                prevRecT[k] = r;
+            }
+
+            // 4. Lazy Undo Sync
+            for (int k = 0; k < N_TRK; k++) {
+                Track t = trk[k];
+                if (t.state == ST_PLAY && t.undoNeedsSync && t.loopLen > 0) {
+                    int end = Math.min(t.undoSyncPos + 256, t.loopLen);
+                    System.arraycopy(t.bufL, t.undoSyncPos, t.undoL, t.undoSyncPos, end - t.undoSyncPos);
+                    System.arraycopy(t.bufR, t.undoSyncPos, t.undoR, t.undoSyncPos, end - t.undoSyncPos);
+                    t.undoSyncPos = end;
+                    if (t.undoSyncPos >= t.loopLen) t.undoNeedsSync = false;
                 }
             }
 
-            if (odubRise && loopLen > 0) {
-                if (state == ST_PLAY) {
-                    if (syncMode > 0 && quantize) pendingOdubToggle = true;
-                    else { state = ST_OVERDUB; undoAvailable = true; undoNeedsSync = false; }
-                } else if (state == ST_OVERDUB) {
-                    if (syncMode > 0 && quantize) pendingOdubToggle = true;
-                    else { state = ST_PLAY; undoNeedsSync = true; undoSyncPos = 0; }
+            // 5. Per-track k-rate DSP coefficients
+            float cvSpd = inNorm("speed_cv"), cvStart = inNorm("start_cv"), cvWin = inNorm("win_cv"), cvChaos = inNorm("chaos_cv");
+            for (int k = 0; k < N_TRK; k++) {
+                Track t = trk[k];
+                float ch = HostDspMath.clamp(t.chaos + (k == selTrk ? cvChaos : 0f), 0f, 1f);
+                tChaos[k] = ch;
+
+                float sn = HostDspMath.clamp(t.speedNorm + (k == selTrk ? cvSpd : 0f), -1f, 1f);
+                float tspd = (Math.abs(sn) < 0.03f) ? 1.0f : (float) Math.pow(2.0, sn);
+                if (t.reverse ^ (k == selTrk && inBool("reverse"))) tspd = -tspd;
+                tTargetSpd[k] = tspd;
+
+                float sf = HostDspMath.clamp(t.startFrac + (k == selTrk ? cvStart : 0f), 0f, 0.98f);
+                float wf = HostDspMath.clamp(t.winFrac - (k == selTrk ? cvWin : 0f), 0.005f, 1f);
+                tWinStart[k] = sf * t.loopLen;
+                float wl = Math.max(480f, wf * t.loopLen);
+                if (t.loopLen > 0 && wl > t.loopLen) wl = t.loopLen;
+                tWinLen[k] = wl;
+
+                boolean wantFrz = (t.freeze || (k == selTrk && inBool("freeze")))
+                        && (t.state == ST_PLAY || t.state == ST_OVERDUB) && t.loopLen > 0;
+                if (wantFrz && !t.freezeActive) {
+                    t.freezeActive = true;
+                    t.freezeStart = tWinStart[k] + t.readPos;
+                    t.freezePhase = 0f;
+                    float div = (ch < 0.25f) ? 0.5f : (ch < 0.55f ? 0.25f : (ch < 0.8f ? 0.125f : 0.0625f));
+                    t.freezeLen = Math.min(t.loopLen, Math.max(240f, samplesPerBeat * div));
+                } else if (!wantFrz && t.freezeActive) {
+                    t.freezeActive = false;
                 }
+
+                float fn = HostDspMath.clamp(t.filtNorm, -1f, 1f);
+                if (fn < -0.03f) {
+                    tFiltMode[k] = -1;
+                    float fc = 140f * (float) Math.pow(95.0, 1.0f + fn);
+                    tSvfF[k] = Math.min(0.85f, (float) (2.0 * Math.PI * fc / SR));
+                    tSvfQ[k] = 0.72f - (-fn) * 0.22f;
+                } else if (fn > 0.03f) {
+                    tFiltMode[k] = 1;
+                    float fc = 65f * (float) Math.pow(85.0, fn);
+                    tSvfF[k] = Math.min(0.85f, (float) (2.0 * Math.PI * fc / SR));
+                    tSvfQ[k] = 0.72f - fn * 0.22f;
+                } else {
+                    tFiltMode[k] = 0; tSvfF[k] = 0.5f; tSvfQ[k] = 0.72f;
+                }
+
+                tSubdiv[k] = Math.max(600f, samplesPerBeat * (ch > 0.6f ? 0.25f : 0.5f));
+                float lvl = t.muted ? 0f : HostDspMath.clamp(t.level, 0f, 1f);
+                float p = HostDspMath.clamp(t.pan, -1f, 1f);
+                tGainL[k] = lvl * (p > 0f ? (1f - p * 0.85f) : 1f);
+                tGainR[k] = lvl * (p < 0f ? (1f + p * 0.85f) : 1f);
             }
 
-            // 5. Lazy Undo Sync
-            if (state == ST_PLAY && undoNeedsSync && loopLen > 0) {
-                int end = Math.min(undoSyncPos + 512, loopLen);
-                System.arraycopy(bufL, undoSyncPos, undoL, undoSyncPos, end - undoSyncPos);
-                System.arraycopy(bufR, undoSyncPos, undoR, undoSyncPos, end - undoSyncPos);
-                undoSyncPos = end;
-                if (undoSyncPos >= loopLen) undoNeedsSync = false;
-            }
-
-            // 6. Creative Parameters
-            float chaos = HostDspMath.clamp(paramNorm("chaos", 0.3125f) + inNorm("chaos_cv"), 0.0f, 1.0f);
-            float speedNorm = HostDspMath.clamp(paramNorm("speed", 0.0f) + inNorm("speed_cv"), -1.0f, 1.0f);
-            float targetSpeed = (Math.abs(speedNorm) < 0.03f) ? 1.0f : (float) Math.pow(2.0, speedNorm);
-            boolean isRev = paramBool("reverse", false) ^ inBool("reverse");
-            if (isRev) targetSpeed = -targetSpeed;
-
-            float startFrac = HostDspMath.clamp(paramNorm("start", 0.0f) + inNorm("start_cv"), 0.0f, 0.98f);
-            float winFrac = HostDspMath.clamp(paramNorm("window", 1.0f) - inNorm("win_cv"), 0.005f, 1.0f);
-
-            float winStart = startFrac * loopLen;
-            float winLen = winFrac * loopLen;
-            if (winLen < 480.0f) winLen = 480.0f;
-            if (loopLen > 0 && winLen > loopLen) winLen = loopLen;
-
-            boolean wantFreeze = (paramBool("freeze", false) || inBool("freeze"))
-                    && (state == ST_PLAY || state == ST_OVERDUB) && loopLen > 0;
-            if (wantFreeze && !freezeActive) {
-                freezeActive = true;
-                freezeStartPos = winStart + readPos;
-                freezePhase = 0.0f;
-                float div = (chaos < 0.25f) ? 0.5f : (chaos < 0.55f ? 0.25f : (chaos < 0.8f ? 0.125f : 0.0625f));
-                freezeLen = samplesPerBeat * div;
-                if (freezeLen < 240.0f) freezeLen = 240.0f;
-                if (freezeLen > loopLen) freezeLen = loopLen;
-            } else if (!wantFreeze && freezeActive) {
-                freezeActive = false;
-            }
-
-            // Bipolar DJ SVF Filter
-            float filtNorm = HostDspMath.clamp(paramNorm("filter", 0.0f), -1.0f, 1.0f);
-            int filtMode = 0;
-            float svfF = 0.5f;
-            float svfQ = 0.72f;
-            if (filtNorm < -0.03f) {
-                filtMode = -1;
-                float t = 1.0f + filtNorm;
-                float fc = 140.0f * (float) Math.pow(95.0, t);
-                svfF = Math.min(0.85f, (float) (2.0 * Math.PI * fc / SR));
-                svfQ = 0.72f - (-filtNorm) * 0.22f;
-            } else if (filtNorm > 0.03f) {
-                filtMode = 1;
-                float fc = 65.0f * (float) Math.pow(85.0, filtNorm);
-                svfF = Math.min(0.85f, (float) (2.0 * Math.PI * fc / SR));
-                svfQ = 0.72f - filtNorm * 0.22f;
-            }
-
-            float fbGain = HostDspMath.clamp(paramNorm("feedback", 0.906f), 0.0f, 1.0f);
-            float wetMix = HostDspMath.clamp(paramNorm("mix", 0.5f), 0.0f, 1.0f);
+            float wetMix = HostDspMath.clamp(paramNorm("mix", 0.5f), 0f, 1f);
             float dryMix = 1.0f - wetMix;
 
-            float subdivLen = Math.max(600.0f, samplesPerBeat * (chaos > 0.6f ? 0.25f : 0.5f));
-
-            // 7. Audio Block Processing
+            // 6. Audio Block Processing
             float[] inL = inAudio("inL");
             float[] inR = inAudio("inR");
             float[] outL = outAudio("outL");
             float[] outR = outAudio("outR");
             float[] loopOutL = outAudio("loopL");
             float[] loopOutR = outAudio("loopR");
+            float[] t1Out = hasOutlet("t1") ? outAudio("t1") : null;
+            float[] t2Out = hasOutlet("t2") ? outAudio("t2") : null;
+            float[] t3Out = hasOutlet("t3") ? outAudio("t3") : null;
+            float[] t4Out = hasOutlet("t4") ? outAudio("t4") : null;
 
             for (int i = 0; i < B; i++) {
                 if (syncMode == 1) {
@@ -1249,235 +1402,214 @@ public final class FxNodes {
                     }
                 }
 
-                float inLf = inL[i];
-                float inRf = inR[i];
-                float loopLf = 0.0f;
-                float loopRf = 0.0f;
+                float inLf = inL[i], inRf = inR[i];
+                float sumL = 0f, sumR = 0f;
 
-                if (state == ST_REC) {
-                    if (writePos < maxSamples) {
-                        float sL = HostDspMath.clamp(inLf, -1.0f, 1.0f);
-                        float sR = HostDspMath.clamp(inRf, -1.0f, 1.0f);
-                        bufL[writePos] = sL;
-                        bufR[writePos] = sR;
-                        undoL[writePos] = sL;
-                        undoR[writePos] = sR;
-                        writePos++;
-                    }
-                    if ((syncMode == 1 && writePos >= targetLoopLen) || writePos >= maxSamples) {
-                        finishInitialRecording();
-                    }
-                    outGainSmooth += (0.0f - outGainSmooth) * 0.02f;
-                } else if ((state == ST_PLAY || state == ST_OVERDUB) && loopLen > 0) {
-                    curSpeed += (targetSpeed - curSpeed) * 0.0045f;
-                    float effSpeed = curSpeed;
+                for (int k = 0; k < N_TRK; k++) {
+                    Track t = trk[k];
+                    float trkL = 0f, trkR = 0f;
 
-                    if (mode == MD_TAPE && chaos > 0.01f) {
-                        wowPhase += 0.000035f + chaos * 0.00004f;
-                        if (wowPhase >= 1.0f) wowPhase -= 1.0f;
-                        effSpeed *= (1.0f + fastTriSin(wowPhase) * chaos * 0.022f);
-                    }
+                    if (t.state == ST_REC) {
+                        if (t.writePos < maxSamples) {
+                            float sL = HostDspMath.clamp(inLf, -1f, 1f);
+                            float sR = HostDspMath.clamp(inRf, -1f, 1f);
+                            t.bufL[t.writePos] = sL; t.bufR[t.writePos] = sR;
+                            t.undoL[t.writePos] = sL; t.undoR[t.writePos] = sR;
+                            t.writePos++;
+                        }
+                        if ((t.synced && t.targetLen < maxSamples && t.writePos >= t.targetLen) || t.writePos >= maxSamples) {
+                            finishRecording(k);
+                        }
+                        t.outGainSmooth += (0f - t.outGainSmooth) * 0.02f;
+                    } else if ((t.state == ST_PLAY || t.state == ST_OVERDUB) && t.loopLen > 0) {
+                        float ch = tChaos[k], wl = tWinLen[k], ws = tWinStart[k];
+                        t.curSpeed += (tTargetSpd[k] - t.curSpeed) * 0.0045f;
+                        float effSpeed = t.curSpeed;
 
-                    if ((mode == MD_SLICE || mode == MD_GLITCH) && !freezeActive && chaos > 0.04f) {
-                        subdivAcc += 1.0f;
-                        if (subdivAcc >= subdivLen) {
-                            subdivAcc -= subdivLen;
-                            float r = rngUnit();
-                            if (mode == MD_SLICE) {
-                                if (r < chaos * 0.85f) {
-                                    triggerJump(winStart + readPos);
-                                    int nSlices = (chaos > 0.55f) ? 16 : 8;
-                                    int pick = (xorshift32() & 0x7FFFFFFF) % nSlices;
-                                    readPos = ((float) pick / nSlices) * winLen;
-                                    sliceRev = (rngUnit() < chaos * 0.45f);
+                        if (t.mode == MD_TAPE && ch > 0.01f) {
+                            t.wowPhase += 0.000035f + ch * 0.00004f;
+                            if (t.wowPhase >= 1f) t.wowPhase -= 1f;
+                            effSpeed *= (1f + fastTriSin(t.wowPhase) * ch * 0.022f);
+                        }
+
+                        if ((t.mode == MD_SLICE || t.mode == MD_GLITCH) && !t.freezeActive && ch > 0.04f) {
+                            t.subdivAcc += 1f;
+                            if (t.subdivAcc >= tSubdiv[k]) {
+                                t.subdivAcc -= tSubdiv[k];
+                                float r = rngUnit();
+                                if (t.mode == MD_SLICE) {
+                                    if (r < ch * 0.85f) {
+                                        t.xfOldPos = ws + t.readPos; t.xfRem = JUMP_XFADE;
+                                        int ns = (ch > 0.55f) ? 16 : 8;
+                                        t.readPos = ((float) ((xorshift32() & 0x7FFFFFFF) % ns) / ns) * wl;
+                                        t.sliceRev = (rngUnit() < ch * 0.45f);
+                                    } else { t.sliceRev = false; }
                                 } else {
-                                    sliceRev = false;
+                                    if (r < ch * 0.72f) {
+                                        float oldAbs = ws + t.readPos;
+                                        t.xfOldPos = oldAbs; t.xfRem = JUMP_XFADE;
+                                        t.glitchActive = true; t.glitchStart = oldAbs; t.glitchPhase = 0f;
+                                        float gl = samplesPerBeat * ((rngUnit() < 0.5f) ? 0.125f : 0.0625f);
+                                        t.glitchLen = Math.min(wl, Math.max(180f, gl));
+                                        t.sliceRev = (rngUnit() < ch * 0.5f);
+                                    } else { t.glitchActive = false; t.sliceRev = false; }
                                 }
-                            } else {
-                                if (r < chaos * 0.72f) {
-                                    float oldAbs = winStart + readPos;
-                                    triggerJump(oldAbs);
-                                    glitchActive = true;
-                                    glitchStart = oldAbs;
-                                    glitchPhase = 0.0f;
-                                    float gdiv = (rngUnit() < 0.5f) ? 0.125f : 0.0625f;
-                                    glitchLen = Math.min(winLen, Math.max(180.0f, samplesPerBeat * gdiv));
-                                    sliceRev = (rngUnit() < chaos * 0.5f);
+                            }
+                        } else { t.glitchActive = false; t.sliceRev = false; }
+
+                        float rL = 0f, rR = 0f, envXf = 1f;
+                        float writeAbs = ws + t.readPos;
+                        boolean wrapped = false;
+
+                        if (t.freezeActive) {
+                            readInterp(t, t.freezeStart + t.freezePhase);
+                            rL = tmpReadL; rR = tmpReadR;
+                            if (t.freezePhase < 48f) envXf = t.freezePhase * (1f / 48f);
+                            else if (t.freezePhase > t.freezeLen - 48f) envXf = (t.freezeLen - t.freezePhase) * (1f / 48f);
+                            if (envXf < 0f) envXf = 0f;
+                            t.freezePhase += Math.abs(effSpeed);
+                            if (t.freezePhase >= t.freezeLen) t.freezePhase -= t.freezeLen;
+                        } else if (t.glitchActive) {
+                            float pos = t.glitchStart + (t.sliceRev ? (t.glitchLen - t.glitchPhase) : t.glitchPhase);
+                            readInterp(t, pos);
+                            rL = tmpReadL; rR = tmpReadR;
+                            if (t.glitchPhase < 32f) envXf = t.glitchPhase * (1f / 32f);
+                            else if (t.glitchPhase > t.glitchLen - 32f) envXf = (t.glitchLen - t.glitchPhase) * (1f / 32f);
+                            if (envXf < 0f) envXf = 0f;
+                            t.glitchPhase += Math.abs(effSpeed);
+                            if (t.glitchPhase >= t.glitchLen) t.glitchPhase -= t.glitchLen;
+                            t.readPos += effSpeed;
+                            if (t.readPos >= wl) { t.readPos -= wl; wrapped = true; }
+                            else if (t.readPos < 0f) { t.readPos += wl; wrapped = true; }
+                            if (ch > 0.45f) {
+                                float srDiv = 1f + (ch - 0.45f) * 14f;
+                                t.crushAcc += 1f;
+                                if (t.crushAcc >= srDiv) { t.crushAcc -= srDiv; t.crushHoldL = rL; t.crushHoldR = rR; }
+                                rL = t.crushHoldL; rR = t.crushHoldR;
+                            }
+                        } else if (t.mode == MD_PINGPONG) {
+                            readInterp(t, ws + t.readPos); rL = tmpReadL;
+                            readInterp(t, ws + t.readPosR); rR = tmpReadR;
+                            t.readPos += Math.abs(effSpeed) * t.ppDirL;
+                            if (t.readPos >= wl - 1f) { t.readPos = wl - 1f; t.ppDirL = -1f; wrapped = true; }
+                            else if (t.readPos <= 0f) { t.readPos = 0f; t.ppDirL = 1f; wrapped = true; }
+                            t.readPosR += Math.abs(effSpeed) * (1f + ch * 0.035f) * t.ppDirR;
+                            if (t.readPosR >= wl - 1f) { t.readPosR = wl - 1f; t.ppDirR = -1f; }
+                            else if (t.readPosR <= 0f) { t.readPosR = 0f; t.ppDirR = 1f; }
+                        } else {
+                            if (wl < t.loopLen) {
+                                if (t.readPos < 96f) envXf = t.readPos * (1f / 96f);
+                                else if (t.readPos > wl - 96f) envXf = (wl - t.readPos) * (1f / 96f);
+                                if (envXf < 0f) envXf = 0f;
+                            }
+                            readInterp(t, writeAbs); rL = tmpReadL; rR = tmpReadR;
+                            if (t.mode == MD_SHIMMER && ch > 0.01f) {
+                                float sr = (ch > 0.72f) ? 1.4983f : 2.0f;
+                                readInterp(t, ws + t.readPosR);
+                                float sh = ch * 0.75f;
+                                rL = rL * (1f - sh * 0.35f) + tmpReadR * sh;
+                                rR = rR * (1f - sh * 0.35f) + tmpReadL * sh;
+                                t.readPosR += effSpeed * sr;
+                                while (t.readPosR >= wl) t.readPosR -= wl;
+                                while (t.readPosR < 0f) t.readPosR += wl;
+                            }
+                            float step = (t.mode == MD_SLICE && t.sliceRev) ? -effSpeed : effSpeed;
+                            t.readPos += step;
+                            if (t.readPos >= wl) { t.readPos -= wl; wrapped = true; }
+                            else if (t.readPos < 0f) { t.readPos += wl; wrapped = true; }
+                        }
+
+                        if (wrapped) {
+                            if (k == selTrk) outLoopPulse = true;
+                            if (k == masterTrk) onMasterWrap(bars, syncMode);
+                        }
+
+                        if (t.xfRem > 0) {
+                            readInterp(t, t.xfOldPos);
+                            t.xfOldPos += t.curSpeed;
+                            float w = (float) t.xfRem * (1f / JUMP_XFADE);
+                            rL = rL * (1f - w) + tmpReadL * w;
+                            rR = rR * (1f - w) + tmpReadR * w;
+                            t.xfRem--;
+                        }
+
+                        if (t.mode == MD_TAPE && ch > 0.02f) {
+                            rL = softSat(rL, ch * 0.8f);
+                            rR = softSat(rR, ch * 0.8f);
+                            if (ch > 0.35f && (xorshift32() & 0x3FFF) == 0) t.dropoutEnv = 1f - ch * 0.75f;
+                            t.dropoutEnv += (1f - t.dropoutEnv) * 0.002f;
+                            rL *= t.dropoutEnv; rR *= t.dropoutEnv;
+                        }
+
+                        if (tFiltMode[k] != 0) {
+                            float sf = tSvfF[k], sq = tSvfQ[k];
+                            t.svfLpL += sf * t.svfBpL;
+                            float hpL = rL - t.svfLpL - sq * t.svfBpL;
+                            t.svfBpL += sf * hpL;
+                            rL = (tFiltMode[k] < 0) ? t.svfLpL : hpL;
+
+                            t.svfLpR += sf * t.svfBpR;
+                            float hpR = rR - t.svfLpR - sq * t.svfBpR;
+                            t.svfBpR += sf * hpR;
+                            rR = (tFiltMode[k] < 0) ? t.svfLpR : hpR;
+                        }
+
+                        if ((t.state == ST_OVERDUB || (t.state == ST_PLAY && t.fbGain < 0.995f))
+                                && !t.freezeActive && !t.glitchActive) {
+                            float flen = (float) t.loopLen;
+                            while (writeAbs >= flen) writeAbs -= flen;
+                            while (writeAbs < 0f) writeAbs += flen;
+                            int widx = (int) writeAbs;
+                            if (widx >= 0 && widx < t.loopLen && widx != t.lastFbIdx) {
+                                t.lastFbIdx = widx;
+                                if (t.state == ST_OVERDUB) {
+                                    t.bufL[widx] = HostDspMath.clamp(softSat(rL * t.fbGain + inLf, 0.15f), -1f, 1f);
+                                    t.bufR[widx] = HostDspMath.clamp(softSat(rR * t.fbGain + inRf, 0.15f), -1f, 1f);
                                 } else {
-                                    glitchActive = false;
-                                    sliceRev = false;
+                                    t.undoAvailable = true; t.undoNeedsSync = false;
+                                    t.bufL[widx] *= t.fbGain;
+                                    t.bufR[widx] *= t.fbGain;
                                 }
                             }
                         }
+
+                        t.outGainSmooth += (1f - t.outGainSmooth) * 0.02f;
+                        trkL = rL * envXf * t.outGainSmooth * tGainL[k];
+                        trkR = rR * envXf * t.outGainSmooth * tGainR[k];
                     } else {
-                        glitchActive = false;
-                        sliceRev = false;
+                        t.outGainSmooth += (0f - t.outGainSmooth) * 0.02f;
                     }
 
-                    float rL = 0.0f, rR = 0.0f;
-                    float envXf = 1.0f;
-                    float writeAbsPos = winStart + readPos;
-
-                    if (freezeActive) {
-                        readInterp(freezeStartPos + freezePhase);
-                        rL = tmpReadL;
-                        rR = tmpReadR;
-                        if (freezePhase < 48.0f) envXf = freezePhase * (1.0f / 48.0f);
-                        else if (freezePhase > freezeLen - 48.0f) envXf = (freezeLen - freezePhase) * (1.0f / 48.0f);
-                        if (envXf < 0.0f) envXf = 0.0f;
-                        freezePhase += Math.abs(effSpeed);
-                        if (freezePhase >= freezeLen) freezePhase -= freezeLen;
-                    } else if (glitchActive) {
-                        float pos = glitchStart + (sliceRev ? (glitchLen - glitchPhase) : glitchPhase);
-                        readInterp(pos);
-                        rL = tmpReadL;
-                        rR = tmpReadR;
-                        if (glitchPhase < 32.0f) envXf = glitchPhase * (1.0f / 32.0f);
-                        else if (glitchPhase > glitchLen - 32.0f) envXf = (glitchLen - glitchPhase) * (1.0f / 32.0f);
-                        if (envXf < 0.0f) envXf = 0.0f;
-                        glitchPhase += Math.abs(effSpeed);
-                        if (glitchPhase >= glitchLen) glitchPhase -= glitchLen;
-
-                        readPos += effSpeed;
-                        if (readPos >= winLen) readPos -= winLen;
-                        else if (readPos < 0.0f) readPos += winLen;
-
-                        if (chaos > 0.45f) {
-                            float srDiv = 1.0f + (chaos - 0.45f) * 14.0f;
-                            crushAcc += 1.0f;
-                            if (crushAcc >= srDiv) {
-                                crushAcc -= srDiv;
-                                crushHoldL = rL;
-                                crushHoldR = rR;
-                            }
-                            rL = crushHoldL;
-                            rR = crushHoldR;
-                        }
-                    } else if (mode == MD_PINGPONG) {
-                        float posL = winStart + readPos;
-                        float posR = winStart + readPosR;
-                        readInterp(posL);
-                        rL = tmpReadL;
-                        readInterp(posR);
-                        rR = tmpReadR;
-                        writeAbsPos = posL;
-
-                        float stepL = Math.abs(effSpeed) * ppDirL;
-                        float stepR = Math.abs(effSpeed) * (1.0f + chaos * 0.035f) * ppDirR;
-                        readPos += stepL;
-                        if (readPos >= winLen - 1.0f) { readPos = winLen - 1.0f; ppDirL = -1.0f; outLoopPulse = true; }
-                        else if (readPos <= 0.0f) { readPos = 0.0f; ppDirL = 1.0f; outLoopPulse = true; }
-
-                        readPosR += stepR;
-                        if (readPosR >= winLen - 1.0f) { readPosR = winLen - 1.0f; ppDirR = -1.0f; }
-                        else if (readPosR <= 0.0f) { readPosR = 0.0f; ppDirR = 1.0f; }
-                    } else {
-                        if (winLen < loopLen) {
-                            if (readPos < 96.0f) envXf = readPos * (1.0f / 96.0f);
-                            else if (readPos > winLen - 96.0f) envXf = (winLen - readPos) * (1.0f / 96.0f);
-                            if (envXf < 0.0f) envXf = 0.0f;
-                        }
-                        float absPos = winStart + readPos;
-                        writeAbsPos = absPos;
-                        readInterp(absPos);
-                        rL = tmpReadL;
-                        rR = tmpReadR;
-
-                        if (mode == MD_SHIMMER && chaos > 0.01f) {
-                            float shimRatio = (chaos > 0.72f) ? 1.4983f : 2.0f;
-                            readInterp(winStart + readPosR);
-                            float sh = chaos * 0.75f;
-                            rL = rL * (1.0f - sh * 0.35f) + tmpReadR * sh;
-                            rR = rR * (1.0f - sh * 0.35f) + tmpReadL * sh;
-
-                            readPosR += effSpeed * shimRatio;
-                            while (readPosR >= winLen) readPosR -= winLen;
-                            while (readPosR < 0.0f) readPosR += winLen;
-                        }
-
-                        float step = (mode == MD_SLICE && sliceRev) ? -effSpeed : effSpeed;
-                        readPos += step;
-                        if (readPos >= winLen) {
-                            readPos -= winLen;
-                            outLoopPulse = true;
-                        } else if (readPos < 0.0f) {
-                            readPos += winLen;
-                            outLoopPulse = true;
-                        }
-                    }
-
-                    if (xfRem > 0) {
-                        readInterp(xfOldPos);
-                        xfOldPos += curSpeed;
-                        float t = (float) xfRem * (1.0f / JUMP_XFADE);
-                        rL = rL * (1.0f - t) + tmpReadL * t;
-                        rR = rR * (1.0f - t) + tmpReadR * t;
-                        xfRem--;
-                    }
-
-                    if (mode == MD_TAPE && chaos > 0.02f) {
-                        rL = softSat(rL, chaos * 0.8f);
-                        rR = softSat(rR, chaos * 0.8f);
-                        if (chaos > 0.35f && (xorshift32() & 0x3FFF) == 0) {
-                            dropoutEnv = 1.0f - chaos * 0.75f;
-                        }
-                        dropoutEnv += (1.0f - dropoutEnv) * 0.002f;
-                        rL *= dropoutEnv;
-                        rR *= dropoutEnv;
-                    }
-
-                    if (filtMode != 0) {
-                        svfLpL += svfF * svfBpL;
-                        float hpL = rL - svfLpL - svfQ * svfBpL;
-                        svfBpL += svfF * hpL;
-                        rL = (filtMode < 0) ? svfLpL : hpL;
-
-                        svfLpR += svfF * svfBpR;
-                        float hpR = rR - svfLpR - svfQ * svfBpR;
-                        svfBpR += svfF * hpR;
-                        rR = (filtMode < 0) ? svfLpR : hpR;
-                    }
-
-                    if (state == ST_OVERDUB && !freezeActive && !glitchActive) {
-                        float flen = (float) loopLen;
-                        while (writeAbsPos >= flen) writeAbsPos -= flen;
-                        while (writeAbsPos < 0.0f) writeAbsPos += flen;
-                        int widx = (int) writeAbsPos;
-                        if (widx >= 0 && widx < loopLen) {
-                            bufL[widx] = HostDspMath.clamp(softSat(rL * fbGain + inLf, 0.15f), -1.0f, 1.0f);
-                            bufR[widx] = HostDspMath.clamp(softSat(rR * fbGain + inRf, 0.15f), -1.0f, 1.0f);
-                        }
-                    }
-
-                    outGainSmooth += (1.0f - outGainSmooth) * 0.02f;
-                    loopLf = rL * envXf * outGainSmooth;
-                    loopRf = rR * envXf * outGainSmooth;
-                } else {
-                    outGainSmooth += (0.0f - outGainSmooth) * 0.02f;
+                    sumL += trkL;
+                    sumR += trkR;
+                    tMono[k] = 0.5f * (trkL + trkR);
                 }
 
-                float mixL = inLf * dryMix + loopLf * wetMix;
-                float mixR = inRf * dryMix + loopRf * wetMix;
-
-                loopOutL[i] = HostDspMath.clamp(loopLf, -1.0f, 1.0f);
-                loopOutR[i] = HostDspMath.clamp(loopRf, -1.0f, 1.0f);
-                outL[i] = HostDspMath.clamp(mixL, -1.0f, 1.0f);
-                outR[i] = HostDspMath.clamp(mixR, -1.0f, 1.0f);
+                float wetL = softSat(sumL, 0f);
+                float wetR = softSat(sumR, 0f);
+                loopOutL[i] = HostDspMath.clamp(wetL, -1f, 1f);
+                loopOutR[i] = HostDspMath.clamp(wetR, -1f, 1f);
+                outL[i] = HostDspMath.clamp(inLf * dryMix + wetL * wetMix, -1f, 1f);
+                outR[i] = HostDspMath.clamp(inRf * dryMix + wetR * wetMix, -1f, 1f);
+                if (t1Out != null) t1Out[i] = HostDspMath.clamp(tMono[0], -1f, 1f);
+                if (t2Out != null) t2Out[i] = HostDspMath.clamp(tMono[1], -1f, 1f);
+                if (t3Out != null) t3Out[i] = HostDspMath.clamp(tMono[2], -1f, 1f);
+                if (t4Out != null) t4Out[i] = HostDspMath.clamp(tMono[3], -1f, 1f);
             }
 
-            syncOutAudioToAkso(0);
-            syncOutAudioToAkso(1);
-            syncOutAudioToAkso(2);
-            syncOutAudioToAkso(3);
+            syncOutAudioToAkso(0); syncOutAudioToAkso(1);
+            syncOutAudioToAkso(2); syncOutAudioToAkso(3);
+            if (t1Out != null) syncOutAudioToAkso(4);
+            if (t2Out != null) syncOutAudioToAkso(5);
+            if (t3Out != null) syncOutAudioToAkso(6);
+            if (t4Out != null) syncOutAudioToAkso(7);
 
-            // 8. K-rate Outlets & Displays
-            float phaseNorm = 0.0f;
-            if (loopLen > 0 && winLen > 0.0f) {
-                phaseNorm = readPos / winLen;
-            } else if (state == ST_REC && targetLoopLen > 0) {
-                phaseNorm = (float) writePos / targetLoopLen;
-            }
-            setOutNorm("phase", HostDspMath.clamp(phaseNorm, 0.0f, 1.0f));
+            // 7. K-rate Outlets, Displays & Live 4-Track UI Snapshots
+            Track st = trk[selTrk];
+            float selPhase = 0f;
+            if (st.loopLen > 0 && tWinLen[selTrk] > 0f) selPhase = st.readPos / tWinLen[selTrk];
+            else if (st.state == ST_REC && st.targetLen > 0) selPhase = (float) st.writePos / st.targetLen;
+            setOutNorm("phase", HostDspMath.clamp(selPhase, 0f, 1f));
 
             setOutBool("beat_trig", outBeatPulse); outBeatPulse = false;
             setOutBool("bar_trig", outBarPulse); outBarPulse = false;
@@ -1485,32 +1617,58 @@ public final class FxNodes {
 
             int bpmInt = (int) (activeBpm + 0.5f);
             setOutInt("bpm_out", bpmInt);
-            setOutInt("state", state);
-            setOutInt("cur_beat", curBeat + 1);
-            setOutInt("cur_bar", curBar + 1);
+            setOutInt("state", st.state);
 
             dispBpm = bpmInt;
-            dispBar = curBar + 1;
-            dispBeat = curBeat + 1;
-            dispRec = (state == ST_REC || state == ST_ARMED);
-            dispPlay = (state == ST_PLAY || state == ST_OVERDUB);
-            dispOdub = (state == ST_OVERDUB);
+            dispTrk = selTrk + 1;
+            dispRec = (st.state == ST_REC || st.state == ST_ARMED);
+            dispPlay = (st.state == ST_PLAY || st.state == ST_OVERDUB);
+            dispOdub = (st.state == ST_OVERDUB);
+
+            for (int k = 0; k < N_TRK; k++) {
+                Track t = trk[k];
+                LooperTrackSnapshot s = snaps[k];
+                s.state = t.state;
+                s.mode = t.mode;
+                s.synced = t.synced;
+                s.muted = t.muted;
+                s.reverse = t.reverse;
+                s.freeze = t.freezeActive;
+                s.startFrac = t.startFrac;
+                s.winFrac = t.winFrac;
+                s.level = t.level;
+                s.filtNorm = t.filtNorm;
+                if (t.loopLen > 0 && tWinLen[k] > 0f) s.phase = HostDspMath.clamp(t.readPos / tWinLen[k], 0f, 1f);
+                else if (t.state == ST_REC && t.targetLen > 0) s.phase = HostDspMath.clamp((float) t.writePos / t.targetLen, 0f, 1f);
+                else s.phase = 0f;
+            }
+        }
+
+        private boolean hasOutlet(String name) {
+            // Check if named outlet exists on this instance
+            if (instance instanceof axoloti.patch.object.AxoObjectInstance) {
+                for (axoloti.patch.object.outlet.OutletInstance oi : ((axoloti.patch.object.AxoObjectInstance) instance).getOutletInstances()) {
+                    if (name.equalsIgnoreCase(oi.getName())) return true;
+                }
+            }
+            return false;
         }
 
         @Override
         public void updateDisplays() {
             DisplayInstance<?>[] ds = getDisplays();
-            if (ds.length == 0) {
-                return;
-            }
+            if (ds.length == 0) return;
             for (DisplayInstance<?> d : ds) {
                 try {
                     String rawName = (d.getDModel() != null) ? d.getDModel().getName() : null;
                     String name = (rawName != null) ? rawName.toLowerCase() : "";
                     if (d instanceof DisplayInstanceInt32) {
                         if (name.equals("d_bpm")) d.setValue(dispBpm);
-                        else if (name.equals("d_bar")) d.setValue(dispBar);
-                        else if (name.equals("d_beat")) d.setValue(dispBeat);
+                        else if (name.equals("d_trk")) d.setValue(dispTrk);
+                        else if (name.equals("d_t1")) d.setValue(snaps[0].state);
+                        else if (name.equals("d_t2")) d.setValue(snaps[1].state);
+                        else if (name.equals("d_t3")) d.setValue(snaps[2].state);
+                        else if (name.equals("d_t4")) d.setValue(snaps[3].state);
                     } else if (d instanceof DisplayInstanceBool32) {
                         if (name.equals("d_rec")) d.setValue(dispRec ? 1 : 0);
                         else if (name.equals("d_play")) d.setValue(dispPlay ? 1 : 0);

@@ -427,10 +427,10 @@ public class HostLiveTest {
                 new String[0], new String[0], new String[]{"o"});
         AxoObjectInstance looper = makeObj(lpm, "REBORN/fx/creative_looper", "looper_1",
                 new String[]{"inL", "inR"},
-                new String[]{"speed_cv", "start_cv", "win_cv"},
-                new String[]{"rec", "overdub", "play_stop", "clear", "undo", "tap", "ext_clk", "ext_rst", "reverse", "freeze"},
-                new String[]{"outL", "outR", "loopL", "loopR"},
-                new String[]{"phase", "bpm_out", "state", "cur_beat", "cur_bar"},
+                new String[]{"speed_cv", "start_cv", "win_cv", "chaos_cv"},
+                new String[]{"rec", "overdub", "play_stop", "clear", "undo", "rec1", "rec2", "rec3", "rec4", "resync", "tap", "ext_clk", "ext_rst", "reverse", "freeze"},
+                new String[]{"outL", "outR", "loopL", "loopR", "t1", "t2", "t3", "t4"},
+                new String[]{"phase", "bpm_out", "state"},
                 new String[]{"beat_trig", "bar_trig", "loop_trig"});
         AxoObjectInstance lOut = makeObj(lpm, "audio/out stereo", "out_1",
                 new String[]{"left", "right"}, new String[0], new String[0],
@@ -442,7 +442,6 @@ public class HostLiveTest {
         lpm.getController().addConnection(findIn(lOut, "left"), findOut(looper, "loopL"));
         lpm.getController().addConnection(findIn(lOut, "right"), findOut(looper, "loopR"));
 
-        // Add button param on ctrl/button so we can toggle rec rising edges
         HostPatchContext lctx = new HostPatchContext(null, null, 1, 0, 1);
         HostPatchGraph lGraph = new HostPatchGraph(lpm, lctx);
         HostNode looperNode = HostNodeRegistry.create(looper);
@@ -452,18 +451,19 @@ public class HostLiveTest {
                 axoloti.swingui.patch.object.graph.MicroGraphFactory.create(looper)
                         instanceof axoloti.swingui.patch.object.graph.CreativeLooperMicroGraph);
 
-        // Directly test recording via HostNode with audio inL/inR + rec rising edges
-        HostNode.Signal[] sigIn = new HostNode.Signal[15];
+        // Directly test recording Track 1 + Overdub + independent t1/loopL/loopR outputs
+        HostNode.Signal[] sigIn = new HostNode.Signal[21];
         for (int s = 0; s < sigIn.length; s++) sigIn[s] = new HostNode.Signal();
-        HostNode.Signal[] sigOut = new HostNode.Signal[12];
+        HostNode.Signal[] sigOut = new HostNode.Signal[14];
         for (int s = 0; s < sigOut.length; s++) sigOut[s] = new HostNode.Signal();
         looperNode.bind(sigIn, sigOut);
         looperNode.init(lctx);
 
-        // Pulse rec ON (start recording in Free mode)
-        sigIn[5].setBool(true); // rec is index 5 (inL=0, inR=1, speed_cv=2, start_cv=3, win_cv=4, rec=5)
-        for (int b = 0; b < 60; b++) { // 60 * 16 = 960 samples (> 512 min)
-            if (b == 1) sigIn[5].setBool(false);
+        // Index map: inL=0, inR=1, speed_cv=2, start_cv=3, win_cv=4, chaos_cv=5, rec=6, overdub=7
+        // Outlet map: outL=0, outR=1, loopL=2, loopR=3, t1=4, t2=5, t3=6, t4=7, phase=8, bpm_out=9, state=10
+        sigIn[6].setBool(true);
+        for (int b = 0; b < 60; b++) { // 960 samples (> 512 min)
+            if (b == 1) sigIn[6].setBool(false);
             for (int i = 0; i < 16; i++) {
                 float v = (float) Math.sin((b * 16 + i) * 0.1) * 0.6f;
                 sigIn[0].audio[i] = v;
@@ -471,27 +471,36 @@ public class HostLiveTest {
             }
             looperNode.process(lctx);
         }
-        check("Looper enters ST_REC (2)", sigOut[6].intVal == 2);
+        check("Looper Track 1 enters ST_REC (2)", sigOut[10].intVal == 2);
 
-        // Pulse rec ON again (stop recording -> ST_PLAY) and silence input
-        sigIn[5].setBool(true);
+        // Close Track 1 -> ST_PLAY and silence input
+        sigIn[6].setBool(true);
         for (int i = 0; i < 16; i++) {
             sigIn[0].audio[i] = 0f;
             sigIn[1].audio[i] = 0f;
         }
         looperNode.process(lctx);
-        sigIn[5].setBool(false);
-        float peakLoopL = 0f, peakLoopR = 0f;
+        sigIn[6].setBool(false);
+        float peakLoopL = 0f, peakLoopR = 0f, peakT1 = 0f, peakT2 = 0f;
         for (int b = 0; b < 40; b++) {
             looperNode.process(lctx);
             for (int i = 0; i < 16; i++) {
                 peakLoopL = Math.max(peakLoopL, Math.abs(sigOut[2].audio[i]));
                 peakLoopR = Math.max(peakLoopR, Math.abs(sigOut[3].audio[i]));
+                peakT1 = Math.max(peakT1, Math.abs(sigOut[4].audio[i]));
+                peakT2 = Math.max(peakT2, Math.abs(sigOut[5].audio[i]));
             }
         }
-        check("Looper enters ST_PLAY (3)", sigOut[6].intVal == 3);
+        check("Looper Track 1 enters ST_PLAY (3)", sigOut[10].intVal == 3);
         check("loopL outputs recorded audio (" + String.format("%.3f", peakLoopL) + ")", peakLoopL > 0.2f);
         check("loopR outputs recorded audio (" + String.format("%.3f", peakLoopR) + ")", peakLoopR > 0.2f);
+        check("Track 2 silent before rec2 (" + String.format("%.4f", peakT2) + ")", peakT2 < 1e-4f);
+
+        // Trigger Overdub on Track 1 via dedicated overdub inlet (idx 7)
+        sigIn[7].setBool(true);
+        looperNode.process(lctx);
+        sigIn[7].setBool(false);
+        check("Looper Track 1 enters ST_OVERDUB (4)", sigOut[10].intVal == 4);
         lGraph.dispose();
 
         System.out.println("=== 9. Reverb Headroom & DC Stability (fx/rngs/reverb) ===");

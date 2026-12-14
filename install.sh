@@ -140,7 +140,13 @@ install_libs() {
   rm -rf "$LIB/akso-community/objects/aksofix"
   rm -rf "$LIB/akso-factory/objects/REBORN"
   cp -R "$HERE/objects/REBORN" "$LIB/akso-factory/objects/REBORN"
-  echo "  REBORN objects installed in Factory"
+  echo "  REBORN objects installed in Factory ($LIB)"
+  # Also mirror into ~/Music/Akso if the user configured Akso's library directory there.
+  if [ "$LIB" != "$HOME/Music/Akso" ] && [ -d "$HOME/Music/Akso/akso-factory/objects" ]; then
+    rm -rf "$HOME/Music/Akso/akso-factory/objects/REBORN"
+    cp -R "$HERE/objects/REBORN" "$HOME/Music/Akso/akso-factory/objects/REBORN"
+    echo "  REBORN objects mirrored in $HOME/Music/Akso/akso-factory"
+  fi
   # NAM models and IRs converted by tools/nam2akso.py live in $LIB/nam (kept on uninstall).
   mkdir -p "$LIB/nam"
   cp "$HERE/objects/nam/"*.h "$LIB/nam/"

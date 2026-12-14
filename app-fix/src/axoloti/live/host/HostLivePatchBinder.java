@@ -4,6 +4,7 @@ import axoloti.connection.CConnection;
 import axoloti.connection.ConnectionStatusListener;
 import axoloti.patch.PatchModel;
 import axoloti.preferences.Preferences;
+import axoloti.preferences.Theme;
 import axoloti.swingui.patch.PatchFrame;
 import java.awt.Component;
 import java.awt.Window;
@@ -11,8 +12,7 @@ import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.io.File;
 import java.lang.reflect.Field;
-import java.util.Collections;
-import java.util.Set;
+import java.util.Map;
 import java.util.WeakHashMap;
 import javax.swing.JCheckBox;
 import javax.swing.JCheckBoxMenuItem;
@@ -25,7 +25,7 @@ import javax.swing.SwingUtilities;
  */
 public final class HostLivePatchBinder {
 
-    private static final Set<PatchFrame> BOUND = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final Map<PatchFrame, Component> BOUND = new WeakHashMap<>();
 
     private HostLivePatchBinder() {
     }
@@ -40,12 +40,15 @@ public final class HostLivePatchBinder {
                 return;
             }
             PatchFrame frame = (PatchFrame) w;
+            boolean isNew;
             synchronized (BOUND) {
-                if (!BOUND.add(frame)) {
-                    return;
-                }
+                isNew = !BOUND.containsKey(frame);
+                BOUND.put(frame, component);
             }
-            bindFrame(frame);
+            if (isNew) {
+                bindFrame(frame);
+            }
+            refreshCanvasBackground(frame, component);
         });
     }
 
@@ -110,7 +113,9 @@ public final class HostLivePatchBinder {
         }
         SwingUtilities.invokeLater(() -> {
             synchronized (BOUND) {
-                for (PatchFrame frame : BOUND) {
+                for (Map.Entry<PatchFrame, Component> entry : BOUND.entrySet()) {
+                    PatchFrame frame = entry.getKey();
+                    Component canvas = entry.getValue();
                     if (frame != null && frame.getDModel() == model) {
                         JCheckBox cb = getField(frame, "jCheckBoxLive", JCheckBox.class);
                         JCheckBoxMenuItem mi = getField(frame, "jCheckBoxMenuItemLive", JCheckBoxMenuItem.class);
@@ -120,10 +125,27 @@ public final class HostLivePatchBinder {
                         if (mi != null && mi.isSelected() != live) {
                             mi.setSelected(live);
                         }
+                        if (canvas != null) {
+                            Theme t = Theme.getCurrentTheme();
+                            boolean isLive = live || Boolean.TRUE.equals(model.getLocked());
+                            canvas.setBackground(isLive ? t.Patch_Locked_Background : t.Patch_Unlocked_Background);
+                            canvas.repaint();
+                        }
                     }
                 }
             }
         });
+    }
+
+    private static void refreshCanvasBackground(PatchFrame frame, Component canvas) {
+        if (frame == null || canvas == null) {
+            return;
+        }
+        PatchModel pm = frame.getDModel();
+        boolean isLive = pm != null && (Boolean.TRUE.equals(pm.getLocked()) || HostLiveSession.isActiveFor(pm));
+        Theme t = Theme.getCurrentTheme();
+        canvas.setBackground(isLive ? t.Patch_Locked_Background : t.Patch_Unlocked_Background);
+        canvas.repaint();
     }
 
     private static void stopIfOwned(PatchFrame frame) {

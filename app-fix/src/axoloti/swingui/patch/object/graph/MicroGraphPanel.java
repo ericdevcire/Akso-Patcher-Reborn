@@ -57,6 +57,7 @@ public abstract class MicroGraphPanel extends JComponent {
 
         @Override
         public void modelPropertyChange(PropertyChangeEvent evt) {
+            onParameterChanged(param);
             repaint();
         }
 
@@ -101,6 +102,9 @@ public abstract class MicroGraphPanel extends JComponent {
 
     public void dispose() {
         detachParameterListeners();
+    }
+
+    protected void onParameterChanged(ParameterInstance param) {
     }
 
     protected ParameterInstanceFrac32 findFracParam(String... keywords) {

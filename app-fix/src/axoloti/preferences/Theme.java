@@ -75,8 +75,8 @@ public class Theme {
     private static void applyAtelierLight(Theme t) {
         t.Theme_Name = ATELIER_LIGHT;
 
-        // Canvas backgrounds
-        t.Patch_Unlocked_Background = new Color(0xF4, 0xF5, 0xF7);
+        // Canvas backgrounds (Live = light, edit/unlocked = slightly darker cool gray)
+        t.Patch_Unlocked_Background = new Color(0xD8, 0xDC, 0xE3);
         t.Patch_Locked_Background = new Color(0xEA, 0xEC, 0xF0);
 
         // Text & console
@@ -223,7 +223,7 @@ public class Theme {
     }
 
     public Color getCanvasDotColor() {
-        return isDark() ? new Color(0x2A, 0x2F, 0x38) : new Color(0xD8, 0xDD, 0xE6);
+        return isDark() ? new Color(0x2A, 0x2F, 0x38) : new Color(0xC0, 0xC6, 0xD0);
     }
 
     public Color getGraphBackground() {
@@ -271,7 +271,7 @@ public class Theme {
 
     // backgrounds
     @Element
-    public Color Patch_Unlocked_Background = new Color(0xF4, 0xF5, 0xF7);
+    public Color Patch_Unlocked_Background = new Color(0xD8, 0xDC, 0xE3);
     @Element
     public Color Patch_Locked_Background = new Color(0xEA, 0xEC, 0xF0);
 

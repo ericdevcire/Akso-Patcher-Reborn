@@ -48,9 +48,9 @@ public class PresetPanel extends JPanel implements IView<PatchModel> {
     private final PresetManager presets;
 
     private final JComboBox<String> combo = new JComboBox<>();
-    private final JButton prevButton = new JButton("◀");
-    private final JButton nextButton = new JButton("▶");
-    private final JButton favButton = new JButton("☆");
+    private final JButton prevButton = new CompactIconButton("◀");
+    private final JButton nextButton = new CompactIconButton("▶");
+    private final JButton favButton = new CompactIconButton("☆");
     private final JMenu menu = new JMenu("Preset");
 
     /** Preset last recalled or saved, from 1; 0 = none. */
@@ -114,7 +114,7 @@ public class PresetPanel extends JPanel implements IView<PatchModel> {
                 }
             }
         });
-        JButton addButton = new JButton("+");
+        JButton addButton = new CompactIconButton("+");
         addButton.setToolTipText("New preset from the current state of all controls");
         addButton.addActionListener(new ActionListener() {
             @Override
@@ -122,7 +122,7 @@ public class PresetPanel extends JPanel implements IView<PatchModel> {
                 addPreset();
             }
         });
-        final JButton graphsButton = new JButton("◈");
+        final CompactIconButton graphsButton = new CompactIconButton("◈");
         graphsButton.setToolTipText("Expand / collapse all visual micro-graphs in this patch (0% Core DSP)");
         graphsButton.addActionListener(new ActionListener() {
             private boolean allExpanded = false;
@@ -130,11 +130,16 @@ public class PresetPanel extends JPanel implements IView<PatchModel> {
             @Override
             public void actionPerformed(ActionEvent e) {
                 allExpanded = !allExpanded;
+                graphsButton.setAccentActive(allExpanded);
+                graphsButton.repaint();
                 if (patchView instanceof axoloti.swingui.patch.PatchViewSwing) {
                     axoloti.swingui.patch.PatchViewSwing pvs = (axoloti.swingui.patch.PatchViewSwing) patchView;
                     for (axoloti.abstractui.IAxoObjectInstanceView ov : pvs.getObjectInstanceViews()) {
                         if (ov instanceof axoloti.swingui.patch.object.AxoObjectInstanceView) {
-                            ((axoloti.swingui.patch.object.AxoObjectInstanceView) ov).setGraphExpanded(allExpanded);
+                            try {
+                                ((axoloti.swingui.patch.object.AxoObjectInstanceView) ov).setGraphExpanded(allExpanded);
+                            } catch (Throwable ignored) {
+                            }
                         }
                     }
                     pvs.layers.revalidate();
@@ -142,7 +147,7 @@ public class PresetPanel extends JPanel implements IView<PatchModel> {
                 }
             }
         });
-        final JButton themeButton = new JButton(axoloti.preferences.Theme.getCurrentTheme().isDark() ? "☀" : "☾");
+        final JButton themeButton = new CompactIconButton(axoloti.preferences.Theme.getCurrentTheme().isDark() ? "☀" : "☾");
         themeButton.setToolTipText("Switch Atelier Light / Atelier Dark theme");
         themeButton.addActionListener(new ActionListener() {
             @Override
@@ -152,7 +157,8 @@ public class PresetPanel extends JPanel implements IView<PatchModel> {
                 if (patchView instanceof axoloti.swingui.patch.PatchViewSwing) {
                     axoloti.swingui.patch.PatchViewSwing pvs = (axoloti.swingui.patch.PatchViewSwing) patchView;
                     axoloti.preferences.Theme t = axoloti.preferences.Theme.getCurrentTheme();
-                    pvs.layers.setBackground(pvs.isLocked() ? t.Patch_Locked_Background : t.Patch_Unlocked_Background);
+                    boolean isLive = pvs.isLocked() || axoloti.live.host.HostLiveSession.isActiveFor(pvs.getDModel());
+                    pvs.layers.setBackground(isLive ? t.Patch_Locked_Background : t.Patch_Unlocked_Background);
                     pvs.layers.repaint();
                 }
                 for (Window w : Window.getWindows()) {
@@ -163,15 +169,16 @@ public class PresetPanel extends JPanel implements IView<PatchModel> {
             }
         });
         add(prevButton);
+        add(javax.swing.Box.createHorizontalStrut(3));
         add(nextButton);
+        add(javax.swing.Box.createHorizontalStrut(3));
         add(favButton);
+        add(javax.swing.Box.createHorizontalStrut(3));
         add(addButton);
-        add(javax.swing.Box.createHorizontalStrut(6));
+        add(javax.swing.Box.createHorizontalStrut(8));
         add(graphsButton);
+        add(javax.swing.Box.createHorizontalStrut(3));
         add(themeButton);
-        for (JButton b : new JButton[]{prevButton, nextButton, favButton, addButton, graphsButton, themeButton}) {
-            b.setMaximumSize(b.getPreferredSize());
-        }
 
         // Follow preset changes made elsewhere (MIDI, undo, knobs moved back):
         // show the preset whose values match all controls.
@@ -480,5 +487,76 @@ public class PresetPanel extends JPanel implements IView<PatchModel> {
     public void dispose() {
         followTimer.stop();
         patchModel.getController().removeView(this);
+    }
+
+    /**
+     * Compact, theme-aware toolbar icon button (28x22) that never triggers macOS Aqua "..." truncation.
+     */
+    private static final class CompactIconButton extends JButton {
+        private static final java.awt.Dimension SIZE = new java.awt.Dimension(28, 22);
+        private boolean accentActive = false;
+
+        CompactIconButton(String glyph) {
+            super(glyph);
+            setOpaque(false);
+            setContentAreaFilled(false);
+            setBorderPainted(false);
+            setFocusPainted(false);
+            setRolloverEnabled(true);
+            setPreferredSize(SIZE);
+            setMinimumSize(SIZE);
+            setMaximumSize(SIZE);
+            setCursor(java.awt.Cursor.getPredefinedCursor(java.awt.Cursor.HAND_CURSOR));
+        }
+
+        void setAccentActive(boolean active) {
+            this.accentActive = active;
+        }
+
+        @Override
+        protected void paintComponent(java.awt.Graphics g) {
+            java.awt.Graphics2D g2 = (java.awt.Graphics2D) g.create();
+            try {
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_ANTIALIASING, java.awt.RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setRenderingHint(java.awt.RenderingHints.KEY_TEXT_ANTIALIASING, java.awt.RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+                axoloti.preferences.Theme t = axoloti.preferences.Theme.getCurrentTheme();
+                boolean dark = t.isDark();
+                boolean armed = getModel().isArmed() && getModel().isPressed();
+                boolean hover = getModel().isRollover();
+
+                java.awt.Color bg = dark
+                        ? (armed ? new java.awt.Color(0x3E, 0x42, 0x4B) : (hover ? new java.awt.Color(0x35, 0x39, 0x42) : new java.awt.Color(0x2B, 0x2E, 0x35)))
+                        : (armed ? new java.awt.Color(0xE2, 0xE5, 0xEA) : (hover ? new java.awt.Color(0xF5, 0xF7, 0xFA) : java.awt.Color.WHITE));
+                java.awt.Color border = dark
+                        ? new java.awt.Color(0x4E, 0x52, 0x5C)
+                        : new java.awt.Color(0xC8, 0xCC, 0xD2);
+
+                int w = getWidth(), h = getHeight();
+                g2.setColor(bg);
+                g2.fillRoundRect(1, 1, w - 2, h - 2, 7, 7);
+                g2.setColor(border);
+                g2.drawRoundRect(1, 1, w - 3, h - 3, 7, 7);
+
+                String text = getText();
+                if (text != null && !text.isEmpty()) {
+                    java.awt.Color fg;
+                    if (!isEnabled()) {
+                        fg = dark ? new java.awt.Color(0x66, 0x6A, 0x72) : new java.awt.Color(0xA8, 0xAC, 0xB2);
+                    } else if (accentActive) {
+                        fg = t.Component_Illuminated;
+                    } else {
+                        fg = dark ? new java.awt.Color(0xE4, 0xE6, 0xEB) : new java.awt.Color(0x22, 0x24, 0x28);
+                    }
+                    g2.setColor(fg);
+                    g2.setFont(getFont().deriveFont(12.5f));
+                    java.awt.FontMetrics fm = g2.getFontMetrics();
+                    int tx = (w - fm.stringWidth(text)) / 2;
+                    int ty = (h - fm.getHeight()) / 2 + fm.getAscent();
+                    g2.drawString(text, tx, ty);
+                }
+            } finally {
+                g2.dispose();
+            }
+        }
     }
 }
