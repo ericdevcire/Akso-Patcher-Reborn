@@ -10,7 +10,9 @@
          <bool32.tgl name="run" description="play / pause automation loops (host Patcher)"/>
          <frac32.s.map name="speed" description="global loop playback speed (0 = 1.0x)"/>
       </params>
-      <attribs/>
+      <attribs>
+         <text name="data"/>
+      </attribs>
       <code.declaration><![CDATA[]]></code.declaration>
       <code.init><![CDATA[]]></code.init>
       <code.krate><![CDATA[]]></code.krate>

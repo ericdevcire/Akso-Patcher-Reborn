@@ -21,7 +21,7 @@
       <code.init><![CDATA[val = 0;
 ]]></code.init>
       <code.krate><![CDATA[int32_t f;
-   MTOF((__SSAT(param_freq + inlet_freq_cv, 28)),f);
+   MTOF((__SSAT(param_freq + inlet_freq__cv, 28)),f);
    val = ___SMMLA((inlet_in-val)<<1,f,val);
    outlet_out= val;
 ]]></code.krate>

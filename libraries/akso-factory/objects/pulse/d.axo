@@ -27,7 +27,7 @@ ntrig = 0;
    else { if (!(inlet_trig>0)) ntrig=0; }
 ]]></code.krate>
       <code.srate><![CDATA[   outlet_env = val;
-val -= ___SMMUL(val, (__USAT(param_d + inlet_d_cv, 27))>>1);
+val -= ___SMMUL(val, (__USAT(param_d + inlet_d__cv, 27))>>1);
 ]]></code.srate>
    </obj.normal>
 </objdefs>

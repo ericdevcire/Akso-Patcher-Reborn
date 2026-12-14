@@ -42,7 +42,7 @@ ntrig = 0;
       <code.krate><![CDATA[if ((inlet_trig > 0) && (!ntrig)) {
   time1 = 0;
   phase1 = 1;
-  val = (__USAT(param_v0 + inlet_v0_cv, 27));
+  val = (__USAT(param_v0 + inlet_v0__cv, 27));
   ntrig = 1;
 }
 else if (phase1 == 1) {
@@ -51,10 +51,10 @@ else if (phase1 == 1) {
   MTOF(-tA2,t);
   time1 += t>>2;
   if (time1>=0)
-     val = (__USAT(param_v0 + inlet_v0_cv, 27)) + (___SMMUL((__USAT(param_v1 + inlet_v1_cv, 27))-(__USAT(param_v0 + inlet_v0_cv, 27)),time1)<<1);
+     val = (__USAT(param_v0 + inlet_v0__cv, 27)) + (___SMMUL((__USAT(param_v1 + inlet_v1__cv, 27))-(__USAT(param_v0 + inlet_v0__cv, 27)),time1)<<1);
   else {
     phase1 = 2;
-    val = (__USAT(param_v1 + inlet_v1_cv, 27));
+    val = (__USAT(param_v1 + inlet_v1__cv, 27));
     time1 = 0;
   }
 }
@@ -64,10 +64,10 @@ else if (phase1 == 2) {
   MTOF(-tB2,t);
   time1 += t>>2;
   if (time1>=0)
-     val = (__USAT(param_v1 + inlet_v1_cv, 27)) + (___SMMUL((__USAT(param_v2 + inlet_v2_cv, 27))-(__USAT(param_v1 + inlet_v1_cv, 27)),time1)<<1);
+     val = (__USAT(param_v1 + inlet_v1__cv, 27)) + (___SMMUL((__USAT(param_v2 + inlet_v2__cv, 27))-(__USAT(param_v1 + inlet_v1__cv, 27)),time1)<<1);
   else {
     phase1 = 3;
-    val = (__USAT(param_v2 + inlet_v2_cv, 27));
+    val = (__USAT(param_v2 + inlet_v2__cv, 27));
     time1 = 0;
   }
 }
@@ -77,10 +77,10 @@ else if (phase1 == 3) {
   MTOF(-tC2,t);
   time1 += t>>2;
   if (time1>=0)
-     val = (__USAT(param_v2 + inlet_v2_cv, 27)) + (___SMMUL((__USAT(param_v3 + inlet_v3_cv, 27))-(__USAT(param_v2 + inlet_v2_cv, 27)),time1)<<1);
+     val = (__USAT(param_v2 + inlet_v2__cv, 27)) + (___SMMUL((__USAT(param_v3 + inlet_v3__cv, 27))-(__USAT(param_v2 + inlet_v2__cv, 27)),time1)<<1);
   else {
     phase1 = 0;
-    val = (__USAT(param_v3 + inlet_v3_cv, 27));
+    val = (__USAT(param_v3 + inlet_v3__cv, 27));
   }
 }
 if (!(inlet_trig > 0)) ntrig = 0;

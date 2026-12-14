@@ -41,6 +41,8 @@ import javax.swing.SwingUtilities;
  */
 public class PatchViewLive extends View<PatchModel> {
 
+    private static volatile PatchViewLive activeLivePatch;
+
     final PatchViewCodegen patchViewCodegen;
     final List<ParameterInstanceLiveView> parameterInstanceViews;
 
@@ -189,8 +191,44 @@ public class PatchViewLive extends View<PatchModel> {
 
     }
 
+    public static void sendModulatedParam(axoloti.patch.object.parameter.ParameterInstance<?, ?> param, double aksoVal) {
+        PatchViewLive live = activeLivePatch;
+        if (live == null || param == null) {
+            return;
+        }
+        IConnection conn = CConnection.getConnection();
+        if (conn == null || !conn.isConnected()) {
+            return;
+        }
+        for (ParameterInstanceLiveView pilv : live.parameterInstanceViews) {
+            if (pilv.getDModel() == param) {
+                try {
+                    int iid = param.getObjectInstance().getParent().getIID();
+                    int raw = ((axoloti.patch.object.parameter.ParameterInstanceFrac32) param).valToInt32(aksoVal);
+                    int idx = live.parameterInstanceViews.indexOf(pilv);
+                    byte[] pkt = new byte[14];
+                    pkt[0] = 'A'; pkt[1] = 'x'; pkt[2] = 'o'; pkt[3] = 'P';
+                    pkt[4] = (byte) iid; pkt[5] = (byte) (iid >> 8);
+                    pkt[6] = (byte) (iid >> 16); pkt[7] = (byte) (iid >> 24);
+                    pkt[8] = (byte) raw; pkt[9] = (byte) (raw >> 8);
+                    pkt[10] = (byte) (raw >> 16); pkt[11] = (byte) (raw >> 24);
+                    pkt[12] = (byte) idx; pkt[13] = (byte) (idx >> 8);
+                    conn.transmitPacket(pkt);
+                } catch (Throwable ignored) {
+                }
+                return;
+            }
+        }
+    }
+
     @Override
     public void dispose() {
+        if (activeLivePatch == this) {
+            activeLivePatch = null;
+        }
+        if (axoloti.live.host.HostLiveSession.isActiveFor(getDModel())) {
+            axoloti.live.host.HostLiveSession.stopActive();
+        }
         for (ParameterInstanceLiveView pilv : parameterInstanceViews) {
             pilv.getDModel().getController().removeView(pilv);
         }
@@ -273,6 +311,17 @@ public class PatchViewLive extends View<PatchModel> {
     };
 
     public void goLive() {
+        if (!CConnection.getConnection().isConnected()) {
+            // Standalone Host Live mode (no Akso Core connected)
+            try {
+                axoloti.live.host.HostLiveSession.start(getDModel());
+            } catch (Throwable ex) {
+                getDModel().getController().setLocked(false);
+                Logger.getLogger(PatchViewLive.class.getName()).log(Level.SEVERE,
+                        "[HostLive] Failed to start host audio engine", ex);
+            }
+            return;
+        }
         IJob j = (ctx) -> {
             try {
                 IConnection conn = CConnection.getConnection();
@@ -327,6 +376,7 @@ public class PatchViewLive extends View<PatchModel> {
                     disp_length = cpatch_display.nDisplayVector;
                 }
                 ctx.doInSync(() -> {
+                    activeLivePatch = this;
                     conn.setPatch(this);
                     getDModel().getController().setLocked(true);
 

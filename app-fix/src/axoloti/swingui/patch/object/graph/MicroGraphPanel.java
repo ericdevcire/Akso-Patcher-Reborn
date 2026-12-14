@@ -1,10 +1,17 @@
 package axoloti.swingui.patch.object.graph;
 
+import axoloti.datatypes.ValueFrac32;
 import axoloti.mvc.IView;
 import axoloti.patch.object.IAxoObjectInstance;
 import axoloti.patch.object.parameter.ParameterInstance;
 import axoloti.patch.object.parameter.ParameterInstanceFrac32;
 import axoloti.preferences.Theme;
+import axoloti.realunits.FilterQ;
+import axoloti.realunits.FreqHz;
+import axoloti.realunits.KPitchHz;
+import axoloti.realunits.LFOPitchHz;
+import axoloti.realunits.NativeToReal;
+import axoloti.realunits.PitchHz;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
@@ -249,6 +256,116 @@ public abstract class MicroGraphPanel extends JComponent {
         double max = p.getMax();
         double v = min + n * (max - min);
         p.getController().changeValue(v);
+    }
+
+    protected static double getRawValue(ParameterInstanceFrac32 p, double fallback) {
+        if (p == null) {
+            return fallback;
+        }
+        Double v = p.getValue();
+        return v != null ? v : fallback;
+    }
+
+    /**
+     * Formats a parameter using the exact same active NativeToReal conversion
+     * (e.g. PitchHz, PitchToNote, LFOPitchHz, LFOBPM, FilterQ) as its control label,
+     * falling back to the dial's native numeric format when no unit conversion exists.
+     */
+    protected static String formatParamControlValue(ParameterInstanceFrac32 p) {
+        if (p == null) {
+            return null;
+        }
+        double val = getRawValue(p, 0.0);
+        NativeToReal conv = p.getConversion();
+        if (conv != null) {
+            String s = conv.convertToReal(new ValueFrac32(val));
+            if (s != null && !s.trim().isEmpty()) {
+                return s.trim();
+            }
+        }
+        return String.format("%.1f", val);
+    }
+
+    private static boolean hasConversion(ParameterInstanceFrac32 p, Class<? extends NativeToReal> cls) {
+        if (p == null) {
+            return false;
+        }
+        NativeToReal active = p.getConversion();
+        if (cls.isInstance(active)) {
+            return true;
+        }
+        List<NativeToReal> convs = p.getConvs();
+        if (convs != null) {
+            for (NativeToReal c : convs) {
+                if (cls.isInstance(c)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    protected static boolean isLinearFreqParam(ParameterInstanceFrac32 p) {
+        return hasConversion(p, FreqHz.class);
+    }
+
+    protected static boolean hasFilterQConversion(ParameterInstanceFrac32 p) {
+        return hasConversion(p, FilterQ.class);
+    }
+
+    /**
+     * Converts a frac32 parameter value to Hz using the exact Axoloti/Akso realunit formula
+     * matching its parameter type (PitchHz, KPitchHz, LFOPitchHz, FreqHz).
+     */
+    protected static double valueToFreqHz(ParameterInstanceFrac32 p, double val, double fallbackHz) {
+        if (p == null) {
+            return fallbackHz;
+        }
+        if (hasConversion(p, LFOPitchHz.class)) {
+            return 440.0 * Math.pow(2.0, (val + 64.0 - 69.0) / 12.0) / 64.0;
+        }
+        if (hasConversion(p, KPitchHz.class)) {
+            return 440.0 * Math.pow(2.0, (val + 64.0 - 69.0) / 12.0) / 16.0;
+        }
+        if (hasConversion(p, PitchHz.class)) {
+            return 440.0 * Math.pow(2.0, (val + 64.0 - 69.0) / 12.0);
+        }
+        if (hasConversion(p, FreqHz.class)) {
+            return Math.max(0.01, 24000.0 * val / 64.0);
+        }
+        // Fallback for unmapped pitch/freq frac32 parameters (MTOF uses semitones relative to MIDI 64)
+        return 440.0 * Math.pow(2.0, (val + 64.0 - 69.0) / 12.0);
+    }
+
+    protected static double paramToFreqHz(ParameterInstanceFrac32 p, double fallbackHz) {
+        if (p == null) {
+            return fallbackHz;
+        }
+        return valueToFreqHz(p, getRawValue(p, 0.0), fallbackHz);
+    }
+
+    protected static double[] paramFreqRangeHz(ParameterInstanceFrac32 p, double fallbackMinHz, double fallbackMaxHz) {
+        if (p == null) {
+            return new double[]{fallbackMinHz, fallbackMaxHz};
+        }
+        double minHz = valueToFreqHz(p, p.getMin(), fallbackMinHz);
+        double maxHz = valueToFreqHz(p, p.getMax(), fallbackMaxHz);
+        if (maxHz <= minHz) {
+            return new double[]{fallbackMinHz, fallbackMaxHz};
+        }
+        return new double[]{minHz, maxHz};
+    }
+
+    /**
+     * Converts a resonance parameter to FilterQ (32 / (64 - val)) when the control
+     * uses FilterQ, otherwise returns fallbackQ.
+     */
+    protected static double paramToFilterQ(ParameterInstanceFrac32 p, double fallbackQ) {
+        if (p == null || !hasFilterQConversion(p)) {
+            return fallbackQ;
+        }
+        double val = getRawValue(p, 0.0);
+        return 32.0 / Math.max(0.5, 64.0 - val);
     }
 
     @Override

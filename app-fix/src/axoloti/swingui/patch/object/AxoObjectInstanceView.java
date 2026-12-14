@@ -422,7 +422,13 @@ public class AxoObjectInstanceView extends AxoObjectInstanceViewAbstract {
         @Override
         protected void updateUI(List<IAttributeInstanceView> views) {
             p_attributeViews.removeAll();
+            String typeName = getDModel() != null && getDModel().getTypeName() != null
+                    ? getDModel().getTypeName().toLowerCase() : "";
+            boolean isAutomation = typeName.contains("automation");
             for (IAttributeInstanceView c : views) {
+                if (isAutomation && c.getDModel() != null && "data".equals(c.getDModel().getName())) {
+                    continue;
+                }
                 p_attributeViews.add((Component) c);
             }
             resizeToGrid();

@@ -32,10 +32,10 @@ val = 0;
    ntrig = 0;
 }
 if (stage == 0){
-   val = ___SMMUL(val,(__SSAT(param_d + inlet_d_cv, 28)))<<1;
+   val = ___SMMUL(val,(__SSAT(param_d + inlet_d__cv, 28)))<<1;
 } else {
    int32_t t;
-   MTOF(-(__SSAT(param_a + inlet_a_cv, 28)),t);
+   MTOF(-(__SSAT(param_a + inlet_a__cv, 28)),t);
    val = val + (t>>3);
    if (val<0) {
       val =0x7FFFFFFF;

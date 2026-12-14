@@ -46,7 +46,7 @@ d2p = 0;
 d3p = 0;
 d4p = 0;
 ]]></code.init>
-      <code.krate><![CDATA[int32_t g2 = 755299123+(__USAT(param_g + inlet_g_cv, 27));
+      <code.krate><![CDATA[int32_t g2 = 755299123+(__USAT(param_g + inlet_g__cv, 27));
 ]]></code.krate>
       <code.srate><![CDATA[int32_t i1 = inlet_in1 + d1d[d1p];
 int32_t i2 = inlet_in2 + d2d[d2p];

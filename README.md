@@ -20,7 +20,10 @@ These fixes are offered with gratitude to all of them. They are unofficial: neit
 
 - **Fixes**: objects that did not compile (tables used from a subpatch, includes in subpatches, objects written for the STM32F4…), objects that crashed the board (Mutable Instruments, Elements without an SD card), and editor problems (misaligned controls, knobs turning too fast, interface crash).
 - **Mutable Instruments and Axoloti patches**: the Mutable Instruments algorithms and the factory and community patches of the original Axoloti are adapted to run on Akso (see the next section).
-- **New features**: whole-patch presets with a *Preset* menu (list, favourites, rename, duplicate, delete…), and MIDI objects to change preset or patch with Program Change or CC.
+- **Standalone Live mode (without Akso Core)**: run patches live directly on your computer using host Audio (48 kHz stereo, 16-sample k-rate blocks) and host MIDI, with **unlocked live editing** (add, delete and rewire objects and cables on the fly via atomic graph hot-swap), device and buffer selection in *Preferences*, and automatic switch-over when an Akso Core is connected.
+- **Redesigned UI & interactive micro-graphs**: *Atelier Light* and *Atelier Dark* themes, anti-aliased vector controls and patch cables, and collapsible host-side interactive micro-graphs (0 % Core DSP) — including a playable 2-octave MIDI keyboard inside `midi/in/keyb*` objects.
+- **New `aksofix` objects & factory CV inlets**: host-side multi-target parameter automation looper (`aksofix/ctrl/automation`), morphing oscillator and LFO (`osc_morph`, `lfo_morph`), 4-character multimode VCF (`vcf_character`), stereo SDRAM granular processor (`granular`), plus CV modulation inlets (`*_cv`) added to ~60 factory objects.
+- **Presets & MIDI**: whole-patch presets with a *Preset* menu (list, favourites, rename, duplicate, delete…), and MIDI objects to change preset or patch with Program Change or CC.
 - **Neural Amp Modeler**: two objects with the options of the NAM plugin: `nam/amp`, a guitar amp that runs NAM A2-Lite models, and `nam/cab`, a cab IR loader.
 
 > **macOS only, for now.** The install script, the fixed app, the tools (`tools/`) and the firmware build all target the macOS version of Akso. Windows and Linux are not supported yet: the library fixes and the `aksofix` objects should work there if copied by hand, but nothing was tested.
@@ -76,6 +79,10 @@ The remaining failures and their causes are listed in [Known limitations](#known
 - [Quick install](#quick-install)
 - [Repository layout](#repository-layout)
 - [What's new](#whats-new)
+  - [Standalone Live mode (without Akso Core)](#standalone-live-mode-without-akso-core)
+  - [Redesigned UI and interactive micro-graphs](#redesigned-ui-and-interactive-micro-graphs)
+  - [Parameter automation looper: `aksofix/ctrl/automation`](#parameter-automation-looper-aksofixctrlautomation)
+  - [New synthesis and effect objects (`aksofix`) & factory CV inlets](#new-synthesis-and-effect-objects-aksofix--factory-cv-inlets)
   - [Whole-patch presets: Preset menu](#whole-patch-presets-preset-menu)
   - [Changing preset or patch by MIDI](#changing-preset-or-patch-by-midi)
   - [Neural Amp Modeler: `nam/amp` and `nam/cab`](#neural-amp-modeler-namamp-and-namcab)
@@ -152,17 +159,23 @@ firmware-fix/
   build.sh                 rebuilds the firmware with the app's sources and GCC 8
   build/axoloti.bin, .elf  the built firmware (installed by ./install.sh --firmware)
 app-fix/
-  src/axoloti/…            sources of the Java fix (19 classes)
+  src/axoloti/…            sources of the Java fix (73 classes: codegen, presets, UI themes & micro-graphs, host Live engine & DSP nodes)
   akso-fix.jar             compiled classes (Java 8, loaded before Axoloti.jar)
   build.sh                 rebuilds the jar against the app's Axoloti.jar
   test/PresetTest.java     automated test of the preset system
+  test/HostLiveTest.java   automated test of the standalone Host Live engine
 libraries/
   akso-factory.patch       library fixes, as git diffs
   akso-community.patch
   akso-community-AUTHORS.md  contributors of the community library, by folder
-  akso-factory/…           the whole factory library (797 files), fixes included
+  akso-factory/…           the whole factory library (797 files), fixes and CV inlets included
   akso-community/…         the whole community library (4,044 files), fixes included
-objects/aksofix/           new MIDI objects: pgm patch, pgm preset, help patch
+objects/aksofix/           MIDI objects (`pgm patch`, `pgm preset`, help patch)
+objects/aksofix/ctrl/      host-side parameter automation looper (`automation.axo`)
+objects/aksofix/osc/       morphing oscillator (`osc_morph.axo`)
+objects/aksofix/lfo/       morphing LFO (`lfo_morph.axo`)
+objects/aksofix/filter/    4-character multimode VCF (`vcf_character.axo`)
+objects/aksofix/fx/        stereo SDRAM granular processor (`granular.axo`)
 objects/aksofix/nam/       NAM objects: amp (nam_amp.h, tone-3000 engine in t3k/), cab IR loader (nam_cab.h)
 objects/nam/               example NAM model, converted (installed in ~/Library/Akso/nam)
 patches/                   test patches (see Tests)
@@ -187,6 +200,65 @@ The library patches apply to these revisions of the `3.0.1` branch:
 ## What's new
 
 Everything added to the Akso interface (menus, dialogs, log messages, `aksofix` objects) is in English, like the rest of Akso.
+
+### Standalone Live mode (without Akso Core)
+
+You can now run patches live directly on your computer, with **no Akso Core board connected**, using your computer's Audio and MIDI interfaces.
+
+- **Automatic `Live (Host)` mode**: when no Akso Core is connected, the patch window's *Live* checkbox and *Patch > Live* menu item remain enabled and display **`Live (Host)`** (`HostLivePatchBinder`). Ticking it starts a real-time host session (`HostLiveSession`) instead of compiling for the STM32H7.
+- **Host Audio & MIDI engine**:
+  - **Audio** (`HostAudioIO`, `javax.sound.sampled`): runs at Akso's native **48 kHz stereo**, slicing host buffers into **16-sample k-rate blocks (3,000 Hz)**, with a NaN guard and soft limiter on the output and a real-time DSP load meter.
+  - **MIDI** (`HostMidiIO`, `javax.sound.midi`): receives hardware/virtual MIDI inputs and on-screen keyboard events through a lock-free queue, and sends `midi/out/*` messages to the selected MIDI output.
+- **Graph execution & unlocked live editing (hot-swap)**: `HostPatchGraph` compiles the patch into a topologically sorted node graph (handling feedback cycles with a 1-block delay, like Akso), with typed signal buses, embedded subpatches and `.axs` objects, polyphonic voice allocation, and shared named delay buffers and tables (`HostPatchContext`). Unlike hardware *Live* mode, the patch stays **unlocked** in `Live (Host)` mode: adding, deleting or rewiring objects and cables atomically hot-swaps the DSP graph on the fly while preserving the state of existing nodes.
+- **Host DSP node library** (`HostNodeRegistry`, `axoloti.live.host.nodes.*`): covers the core factory library and `aksofix` objects across 7 modules:
+  - **Audio & MIDI**: `audio/in*`, `audio/out*`, `midi/in/*` (`keyb`, `cc`, `bend`, `clock`, `pgm`…), `midi/out/*`;
+  - **Oscillators**: `osc/*` (sine, saw, tri, square, phasor, pwm, supersaw, Braids, noise…) and `aksofix/osc/osc_morph`;
+  - **Filters**: `filter/*`, `kfilter/*` and `aksofix/filter/vcf_character`;
+  - **Envelopes & LFOs**: `env/*`, `pulse/*`, `lfo/*` and `aksofix/lfo/lfo_morph`;
+  - **Mix, Dynamics & Distortion**: `mix/*`, `gain/*`, `dyn/*`, `dist/*`, `spat/*`;
+  - **Effects**: `delay/*`, `reverb/*` (`fdn4`…), `fx/*` (chorus, flanger, Rings, Clouds, `aksofix/fx/granular`), `nam/*`;
+  - **Utilities, Tables & Displays**: subpatch I/O, displays (VU, scope, bar, int, frac, bool), `ctrl/*`, `const/*`, `math/*`, `logic/*`, `conv/*`, `mux/*`, `demux/*`, `sel/*`, `rand/*`, `timer/*`, `table/*`, `wave/*` (local WAV playback from the patch folder), `string/*`, `util/*`.
+  Unmapped community objects fall back cleanly to a non-crashing passthrough node (logged once).
+- **Preferences**: *File > Preferences* includes a new **Host Audio & MIDI (Live without Core)** section (`PreferencesFrame`) to configure:
+  - **Audio Output** (with a **Test Audio** button that plays a short 440 Hz tone);
+  - **Audio Input** and **Buffer size** (`128`, `256`, `512` or `1024` frames);
+  - **MIDI Input** (*All MIDI Inputs*, a specific port, or *None*) and **MIDI Output**;
+  - **Refresh** to re-scan connected audio and MIDI devices.
+  Saving Preferences reloads the audio/MIDI devices live without restarting Akso.
+- **Seamless Core handoff**: when no Core is connected, `CConnection` routes *Live* stop, preset recall, and UI keyboard MIDI directly to `HostLiveSession`. As soon as a physical Akso Core connects, any running host session stops automatically and the checkbox returns to normal hardware **`Live`** mode.
+
+**Checked**: automated headless test without a board (`app-fix/test/HostLiveTest.java`: Audio/MIDI device enumeration, Preferences persistence, full synth chain `MIDI → Saw → SVF → VCA/ADSR → FDN4 → AudioOut`, oscillator tuning at 440 Hz with DC offset and waveform checks, and live hot-swap adding/deleting nodes while running).
+
+### Redesigned UI and interactive micro-graphs
+
+- **Themes**: new **Atelier Light** (default) and **Atelier Dark** themes (`Theme.java`), keeping full XML and binary compatibility with upstream Akso themes.
+- **Vector controls & cables**: redesigned anti-aliased knobs, sliders, radio buttons, checkboxes, number boxes, displays (VU, scopes, bars, LED strips), and smooth Bezier patch cables (`NetView`, `AxoObjectInstanceView`).
+- **Interactive micro-graphs**: collapsible host-side visualizations embedded directly inside object boxes (`MicroGraphFactory`, `MicroGraphPanel`), running 100 % on the host JVM (**0 % Core DSP overhead**). Available across oscillators, LFOs, filters, envelopes, dynamics, distortion/NAM, delays, reverbs, mixers, granular processors, and loopers.
+- **Embedded playable MIDI keyboard**: `midi/in/keyb*` objects include a retractable 2-octave playable piano keyboard (`KeyboardMicroGraph`) with click/drag glissando, vertical velocity response, and ◀ / ▶ octave shift. It sends MIDI live to the connected Akso Core or, when no Core is connected, to the standalone Host Live engine.
+- **Live-synced *Open Recent* menu**: *File > Open Recent* (`RecentFileMenu`) now stays in sync with `Preferences` immediately without restarting Akso.
+
+### Parameter automation looper: `aksofix/ctrl/automation`
+
+A host-side multi-target parameter automation recorder and looper (**0 % STM32H7 Core DSP/RAM overhead**, `AutomationMicroGraph`):
+
+- Drag the **`+ Target`** handle onto any knob in the patch to add an automation track row.
+- Click the red dot on a row to **arm**; moving the target knob starts **recording** (up to ~30 s at 60 Hz); clicking the dot again stops recording and starts **looping**.
+- A coloured ring around the target knob shows live state (red while armed/recording, green while playing).
+- You keep live delta control on the target knob during playback (in Host Live mode, `AutomationModulator` feeds the modulated value lock-free to the DSP engine while keeping the UI knob stationary under user control), plus per-target **Amp** and **Offset** mini-knobs and global `run` (play/pause) and `speed` controls.
+- **Saved with the patch**: recorded automation tracks are stored inside the `.axp` file via a hidden `data` attribute and restored when the patch is reopened.
+
+### New synthesis and effect objects (`aksofix`) & factory CV inlets
+
+Four new DSP objects in `objects/aksofix/` (installed by `./install.sh --libs`), each paired with an auto-expanded interactive micro-graph:
+
+| Object | Description |
+|---|---|
+| `aksofix/osc/osc_morph` | PolyBLEP anti-aliased morphing oscillator (continuous Sine → Triangle → Saw → Square → Noise), with Thru-Zero PM / Exp FM, Ring / AM, and hard sync. |
+| `aksofix/lfo/lfo_morph` | Morphing LFO (Sine → Triangle → Saw → Square → Random/Noise), with k-rate Phase / Rate FM, Ring / AM, reset trigger, and bipolar + unipolar outputs. |
+| `aksofix/filter/vcf_character` | Multimode character VCF (LP / BP / HP / Notch) with 4 analog-modeled characters: Moog (24 dB Ladder), Korg MS-20 (12 dB Sallen-Key), Oberheim SEM (12 dB SVF), Acid 303 (18 dB Diode Ladder), plus 2× oversampling, input drive, keytrack, and bipolar modulation attenuverter. |
+| `aksofix/fx/granular` | Stereo real-time granular processor with SDRAM buffer (1.36 s to 10.9 s), 8 overlapping Hann-windowed grains, ±24 st pitch shift, position spray, stereo spread, feedback cloud, freeze, and reverse. |
+
+**Factory CV modulation inlets**: `*_cv` modulation inlets have also been added across ~60 factory objects (`env/*`, `pulse/*`, `filter/*`, `kfilter/*`, `mix/mix 1..8*`, `dyn/comp`, `spat/pan`, `reverb/fdn4`, and Mutable Instruments `fx/clds/pitchshifter`, `fx/rngs/*`, `fx/strms`, `fx/wrps`) so their parameters can be modulated directly by CV, LFOs, or envelopes.
 
 ### Whole-patch presets: Preset menu
 
@@ -574,6 +646,16 @@ cp patches/11_pgm_presets.axp $T/p.axp
 ```
 
 It prints `OK` or `FAIL` for each check, then `ALL OK` when everything passes.
+
+### Host Live test without a board
+
+`app-fix/test/HostLiveTest.java` tests Audio/MIDI device discovery, Preferences Audio/MIDI fields, topological graph execution, full synth DSP rendering, oscillator tuning, and live hot-swap:
+
+```bash
+R=/Applications/Akso.app/Contents/Resources; T=$(mktemp -d)
+javac --release 8 -nowarn -cp $R/akso-fix.jar:$R/Axoloti.jar -d $T app-fix/test/HostLiveTest.java
+(cd $R && jre/bin/java -cp akso-fix.jar:Axoloti.jar:$T HostLiveTest)
+```
 
 ### Test patches (`patches/`)
 

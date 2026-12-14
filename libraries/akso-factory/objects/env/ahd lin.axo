@@ -25,12 +25,12 @@
 ]]></code.init>
       <code.krate><![CDATA[if (inlet_trig > 0) {
   int32_t t;
-  MTOF(-(__SSAT(param_a + inlet_a_cv, 28)),t);
+  MTOF(-(__SSAT(param_a + inlet_a__cv, 28)),t);
   val += t>>6;
 }
 else {
   int32_t t;
-  MTOF(-(__SSAT(param_d + inlet_d_cv, 28)),t);
+  MTOF(-(__SSAT(param_d + inlet_d__cv, 28)),t);
   val -= t>>6;
 }
 val = __USAT(val,27);

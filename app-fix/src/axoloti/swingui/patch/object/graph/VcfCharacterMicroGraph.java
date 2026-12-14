@@ -94,8 +94,10 @@ public final class VcfCharacterMicroGraph extends MicroGraphPanel {
 
     @Override
     protected void paintGraph(Graphics2D g2, float x, float y, float w, float h, Theme theme) {
-        double fcNorm = getNorm(pPitch(), 0.55);
-        double reso = getNorm(pReso(), 0.35);
+        ParameterInstanceFrac32 pitchP = pPitch();
+        ParameterInstanceFrac32 resoP = pReso();
+        double fcNorm = getNorm(pitchP, 0.5);
+        double reso = getNorm(resoP, 0.35);
         double drive = getNorm(pDrive(), 0.15);
         double envSigned = (getNorm(pEnvAmt(), 0.5) - 0.5) * 2.0; // -1..+1
         double keytrack = getNorm(pKeytrack(), 0.0);
@@ -113,11 +115,16 @@ public final class VcfCharacterMicroGraph extends MicroGraphPanel {
         g2.setColor(theme.getGraphAxisColor());
         g2.draw(new Line2D.Float(x, zeroDbY, x + w, zeroDbY));
 
-        double fc = 24.0 * Math.pow(750.0, fcNorm); // ~24 Hz .. 18 kHz
+        double[] rangeHz = paramFreqRangeHz(pitchP, 8.1758, 13289.75);
+        double minHz = rangeHz[0];
+        double maxHz = rangeHz[1];
+        boolean linearFreq = isLinearFreqParam(pitchP);
+        double fc = paramToFreqHz(pitchP, 329.6276);
         // Character-specific slope & Q sharpness
         double slopePow = (ch == 0) ? 2.0 : (ch == 3 ? 1.5 : 1.0); // 24dB / 18dB / 12dB
         double qMax = (ch == 1) ? 14.0 : (ch == 3 ? 11.0 : 9.5);
-        double q = 0.55 + reso * reso * qMax;
+        double q = paramToFilterQ(resoP, 0.55 + reso * reso * qMax);
+        double qCurve = Math.max(0.5, Math.min(16.0, q));
 
         Color accent = CHAR_COLORS[ch];
         Path2D.Float path = new Path2D.Float();
@@ -129,15 +136,17 @@ public final class VcfCharacterMicroGraph extends MicroGraphPanel {
 
         for (int i = 0; i <= steps; i++) {
             double u = (double) i / steps;
-            double f = 24.0 * Math.pow(750.0, u);
-            double r = f / fc;
+            double f = linearFreq
+                    ? (minHz + (maxHz - minHz) * u)
+                    : (minHz * Math.pow(maxHz / minHz, u));
+            double r = f / Math.max(1e-3, fc);
             double r2 = r * r;
-            double denom = Math.sqrt((1.0 - r2) * (1.0 - r2) + (r / q) * (r / q));
+            double denom = Math.sqrt((1.0 - r2) * (1.0 - r2) + (r / qCurve) * (r / qCurve));
             double mag2;
             if (mode == 0) { // LP
                 mag2 = 1.0 / Math.max(1e-4, denom);
             } else if (mode == 1) { // BP
-                mag2 = (r / q) / Math.max(1e-4, denom);
+                mag2 = (r / qCurve) / Math.max(1e-4, denom);
             } else if (mode == 2) { // HP
                 mag2 = r2 / Math.max(1e-4, denom);
             } else { // Notch
@@ -204,15 +213,28 @@ public final class VcfCharacterMicroGraph extends MicroGraphPanel {
         g2.setColor(accent);
         g2.draw(new Ellipse2D.Float(nodeX - 3f, nodeY - 3f, 6f, 6f));
 
-        // Top-left character+mode badge & top-right frequency/Q readout
-        g2.setFont(Constants.FONT_MONO);
+        // Top-left character+mode badge & top-right frequency/reso readout aligned with controls
+        g2.setFont(Constants.FONT_MONO.deriveFont(7.5f));
         FontMetrics fm = g2.getFontMetrics();
         String leftLbl = CHAR_NAMES[ch] + " · " + MODE_NAMES[mode];
         g2.setColor(accent);
         g2.drawString(leftLbl, x + 4f, y + fm.getAscent() + 1f);
 
-        String rightLbl = (fc >= 1000.0 ? String.format("%.1fk", fc / 1000.0) : String.format("%.0fHz", fc))
-                + " · Q " + String.format("%.1f", q);
+        String pitchStr = formatParamControlValue(pitchP);
+        if (pitchStr == null) {
+            pitchStr = fc >= 1000.0 ? String.format("%.2f kHz", fc / 1000.0) : String.format("%.1f Hz", fc);
+        }
+        String rightLbl = pitchStr;
+        if (resoP != null) {
+            String resoStr = formatParamControlValue(resoP);
+            if (resoStr != null) {
+                String resoPart = hasFilterQConversion(resoP) ? resoStr : ("R " + resoStr);
+                String combined = pitchStr + " · " + resoPart;
+                if (fm.stringWidth(leftLbl) + fm.stringWidth(combined) + 12f <= w) {
+                    rightLbl = combined;
+                }
+            }
+        }
         g2.setColor(theme.getMutedTextColor());
         g2.drawString(rightLbl, x + w - fm.stringWidth(rightLbl) - 3f, y + fm.getAscent() + 1f);
     }

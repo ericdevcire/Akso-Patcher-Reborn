@@ -82,18 +82,18 @@ MTOFEXTENDED(param_pitch + inlet_pitch, freqFixed);
 // k-rate runs at 3000 Hz (16x slower than 48 kHz), MTOFEXTENDED gives phase inc for s-rate/k-rate LFO
 float baseDt = (float)freqFixed * (1.0f / 4294967296.0f) * 0.25f;
 
-float morph = (float)(param_morph + inlet_morph_cv) * (1.0f / 134217728.0f);
+float morph = (float)(param_morph + inlet_morph__cv) * (1.0f / 134217728.0f);
 if (morph < 0.0f) morph = 0.0f;
 if (morph > 1.0f) morph = 1.0f;
 
-float fmAmt = (float)(param_fm_amt + inlet_fm_amt_cv) * (1.0f / 134217728.0f);
+float fmAmt = (float)(param_fm__amt + inlet_fm__amt__cv) * (1.0f / 134217728.0f);
 if (fmAmt < 0.0f) fmAmt = 0.0f;
 if (fmAmt > 1.0f) fmAmt = 1.0f;
-float fmIn = (float)inlet_fm_in * (1.0f / 134217728.0f);
+float fmIn = (float)inlet_fm__in * (1.0f / 134217728.0f);
 float dt = baseDt;
 float pEval = phase;
 
-if (param_fm_mode == 1) {
+if (param_fm__mode == 1) {
   dt = baseDt * powf(2.0f, fmIn * fmAmt * 4.0f);
   if (dt > 0.45f) dt = 0.45f;
   if (dt < 0.0f) dt = 0.0f;
@@ -106,12 +106,12 @@ if (param_fm_mode == 1) {
 float smoothNoise = prevNoise + (nextNoise - prevNoise) * (pEval * pEval * (3.0f - 2.0f * pEval));
 float out = evalMorph(pEval, morph, smoothNoise);
 
-float ringAmt = (float)(param_ring_amt + inlet_ring_amt_cv) * (1.0f / 134217728.0f);
+float ringAmt = (float)(param_ring__amt + inlet_ring__amt__cv) * (1.0f / 134217728.0f);
 if (ringAmt < 0.0f) ringAmt = 0.0f;
 if (ringAmt > 1.0f) ringAmt = 1.0f;
 if (ringAmt > 0.0001f) {
-  float rIn = (float)inlet_ring_in * (1.0f / 134217728.0f);
-  float mod = (param_ring_mode == 1) ? (0.5f + 0.5f * rIn) : rIn;
+  float rIn = (float)inlet_ring__in * (1.0f / 134217728.0f);
+  float mod = (param_ring__mode == 1) ? (0.5f + 0.5f * rIn) : rIn;
   out = out * (1.0f - ringAmt) + (out * mod) * ringAmt;
 }
 

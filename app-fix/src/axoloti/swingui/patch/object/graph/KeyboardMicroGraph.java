@@ -122,10 +122,12 @@ public final class KeyboardMicroGraph extends MicroGraphPanel {
 
     private void sendMidiOn(int note, int vel) {
         try {
+            int status = 0x90 | (getChannel() & 0x0F);
             IConnection conn = CConnection.getConnection();
             if (conn != null && conn.isConnected()) {
-                conn.sendMidi(0, (byte) (0x90 | (getChannel() & 0x0F)),
-                        (byte) (note & 0x7F), (byte) (vel & 0x7F));
+                conn.sendMidi(0, (byte) status, (byte) (note & 0x7F), (byte) (vel & 0x7F));
+            } else {
+                axoloti.live.host.HostLiveSession.injectMidiIfActive(status, note & 0x7F, vel & 0x7F);
             }
         } catch (IOException | RuntimeException ignored) {
         }
@@ -133,10 +135,12 @@ public final class KeyboardMicroGraph extends MicroGraphPanel {
 
     private void sendMidiOff(int note) {
         try {
+            int status = 0x80 | (getChannel() & 0x0F);
             IConnection conn = CConnection.getConnection();
             if (conn != null && conn.isConnected()) {
-                conn.sendMidi(0, (byte) (0x80 | (getChannel() & 0x0F)),
-                        (byte) (note & 0x7F), (byte) 64);
+                conn.sendMidi(0, (byte) status, (byte) (note & 0x7F), (byte) 64);
+            } else {
+                axoloti.live.host.HostLiveSession.injectMidiIfActive(status, note & 0x7F, 64);
             }
         } catch (IOException | RuntimeException ignored) {
         }

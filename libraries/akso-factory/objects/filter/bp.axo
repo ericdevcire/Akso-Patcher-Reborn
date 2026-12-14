@@ -24,8 +24,8 @@
       <code.init><![CDATA[biquad_clearstate(&bs);
 ]]></code.init>
       <code.krate><![CDATA[      int32_t freq;
-      MTOF((__SSAT(param_pitch + inlet_pitch_cv, 28)),freq);
-      biquad_bp_coefs(&bc,freq,INT_MAX - (__USAT((__USAT(param_reso + inlet_reso_cv, 27)),27)<<4));
+      MTOF((__SSAT(param_pitch + inlet_pitch__cv, 28)),freq);
+      biquad_bp_coefs(&bc,freq,INT_MAX - (__USAT((__USAT(param_reso + inlet_reso__cv, 27)),27)<<4));
       biquad_dsp(&bs,&bc,inlet_in,outlet_out);
 ]]></code.krate>
    </obj.normal>

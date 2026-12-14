@@ -22,6 +22,12 @@ public class PatchLayeredPane extends JLayeredPane implements PatchViewportView 
     }
 
     @Override
+    public void addNotify() {
+        super.addNotify();
+        axoloti.live.host.HostLivePatchBinder.attach(this);
+    }
+
+    @Override
     protected void paintComponent(Graphics g) {
         Graphics2D g2 = (Graphics2D) g.create();
         try {

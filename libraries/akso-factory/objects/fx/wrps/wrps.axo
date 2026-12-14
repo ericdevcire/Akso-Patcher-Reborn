@@ -39,10 +39,10 @@ static warps::ShortFrame output[BUFSIZE];
 
 int i;
 
-processor.mutable_parameters()->channel_drive[0]=q27_to_float((__USAT(param_drive1 + inlet_drive1_cv, 27)));
-processor.mutable_parameters()->channel_drive[1]=q27_to_float((__USAT(param_drive1 + inlet_drive1_cv, 27)));
-processor.mutable_parameters()->modulation_parameter=q27_to_float((__USAT(param_density + inlet_density_cv, 27)));
-processor.mutable_parameters()->modulation_algorithm=q27_to_float((__USAT(param_algo + inlet_algo_cv, 27)));
+processor.mutable_parameters()->channel_drive[0]=q27_to_float((__USAT(param_drive1 + inlet_drive1__cv, 27)));
+processor.mutable_parameters()->channel_drive[1]=q27_to_float((__USAT(param_drive1 + inlet_drive1__cv, 27)));
+processor.mutable_parameters()->modulation_parameter=q27_to_float((__USAT(param_density + inlet_density__cv, 27)));
+processor.mutable_parameters()->modulation_algorithm=q27_to_float((__USAT(param_algo + inlet_algo__cv, 27)));
 
 
 for(i=0;i<BUFSIZE;i++){

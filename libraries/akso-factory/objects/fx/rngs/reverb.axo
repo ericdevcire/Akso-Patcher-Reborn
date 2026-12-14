@@ -38,11 +38,11 @@ static float right[BUFSIZE];
 
 int i;
 
-reverb.set_amount(q27_to_float((__USAT(param_amount + inlet_amount_cv, 27))));
-reverb.set_input_gain(q27_to_float((__USAT(param_gain + inlet_gain_cv, 27))));
-reverb.set_time(q27_to_float((__USAT(param_time + inlet_time_cv, 27))));
-reverb.set_diffusion(q27_to_float((__USAT(param_diffusion + inlet_diffusion_cv, 27))));
-reverb.set_lp(q27_to_float((__USAT(param_lowpass + inlet_lowpass_cv, 27))));
+reverb.set_amount(q27_to_float((__USAT(param_amount + inlet_amount__cv, 27))));
+reverb.set_input_gain(q27_to_float((__USAT(param_gain + inlet_gain__cv, 27))));
+reverb.set_time(q27_to_float((__USAT(param_time + inlet_time__cv, 27))));
+reverb.set_diffusion(q27_to_float((__USAT(param_diffusion + inlet_diffusion__cv, 27))));
+reverb.set_lp(q27_to_float((__USAT(param_lowpass + inlet_lowpass__cv, 27))));
 
 for(i=0;i<BUFSIZE;i++){
 	left[i] = q27_to_float(inlet_l[i]);

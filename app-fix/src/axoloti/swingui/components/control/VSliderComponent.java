@@ -189,6 +189,30 @@ public class VSliderComponent extends ACtrlComponent {
             g2.setStroke(new BasicStroke(1.25f));
             g2.setColor(isFocusOwner() ? t.Component_Illuminated : t.Component_Primary);
             g2.draw(thumb);
+
+            // Live automation overlay (green animated bar/dot = playing, red = armed/rec)
+            Object autoState = getClientProperty("akso.auto.state");
+            if (autoState != null) {
+                boolean isRec = "REC".equals(autoState) || "ARM".equals(autoState);
+                java.awt.Color col = isRec ? t.Cable_Frac32Buffer : t.Cable_Int32;
+                Object modObj = getClientProperty("akso.auto.modNorm");
+                if (!isRec && modObj instanceof Number) {
+                    double modNorm = Math.max(0.0, Math.min(1.0, ((Number) modObj).doubleValue()));
+                    int my = (int) Math.round(6.0 + (1.0 - modNorm) * (HEIGHT - 12.0));
+                    float mTop = Math.min(py, my);
+                    float mH = Math.abs(my - py);
+                    g2.setColor(new java.awt.Color(col.getRed(), col.getGreen(), col.getBlue(), 220));
+                    if (mH > 0.5f) {
+                        g2.fill(new RoundRectangle2D.Float(cx - 2.0f, mTop, 4f, mH, 2f, 2f));
+                    }
+                    g2.fill(new java.awt.geom.Ellipse2D.Float(cx - 3.0f, my - 3.0f, 6f, 6f));
+                } else {
+                    g2.setStroke(new BasicStroke(1.5f));
+                    g2.setColor(new java.awt.Color(col.getRed(), col.getGreen(), col.getBlue(),
+                            "ARM".equals(autoState) ? 130 : 220));
+                    g2.draw(new RoundRectangle2D.Float(1f, 2f, WIDTH - 2f, HEIGHT - 4f, 4f, 4f));
+                }
+            }
         } finally {
             g2.dispose();
         }

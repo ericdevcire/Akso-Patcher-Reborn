@@ -19,7 +19,7 @@
          </frac32.u.map>
       </params>
       <attribs/>
-      <code.krate><![CDATA[{   int32_t accum = ___SMMUL(inlet_in1,(__USAT(param_gain1 + inlet_gain1_cv, 27)));
+      <code.krate><![CDATA[{   int32_t accum = ___SMMUL(inlet_in1,(__USAT(param_gain1 + inlet_gain1__cv, 27)));
    outlet_out=  __SSAT(inlet_bus__in + (accum<<5),28);
 }
 ]]></code.krate>
@@ -32,6 +32,7 @@
       <inlets>
          <frac32buffer name="bus_in" description="input with unity gain"/>
          <frac32buffer name="in1" description="input 1"/>
+         <frac32 name="gain1_cv" description="gain1 CV"/>
       </inlets>
       <outlets>
          <frac32buffer name="out" description="mix out"/>
@@ -43,7 +44,7 @@
          </frac32.u.map>
       </params>
       <attribs/>
-      <code.srate><![CDATA[{   int32_t accum = ___SMMUL(inlet_in1,(__USAT(param_gain1 + inlet_gain1_cv, 27)));
+      <code.srate><![CDATA[{   int32_t accum = ___SMMUL(inlet_in1,(__USAT(param_gain1 + inlet_gain1__cv, 27)));
    outlet_out=  __SSAT(inlet_bus__in + (accum<<5),28);
 }
 ]]></code.srate>

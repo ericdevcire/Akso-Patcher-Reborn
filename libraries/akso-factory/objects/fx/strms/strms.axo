@@ -33,10 +33,10 @@ important note: the outputs are not audio signals, they are the frequency and ga
       <code.init><![CDATA[processor.Init(0);]]></code.init>
       <code.krate><![CDATA[int i;
 bool refresh=false;
-//processor.set_shape(q27_to_float((__USAT(param_shape + inlet_shape_cv, 27))));
-//processor.set_mod(q27_to_float((__USAT(param_mod + inlet_mod_cv, 27))));
-//processor.set_level(q27_to_float((__USAT(param_level + inlet_level_cv, 27))));
-//processor.set_env(q27_to_float((__USAT(param_env + inlet_env_cv, 27))));
+//processor.set_shape(q27_to_float((__USAT(param_shape + inlet_shape__cv, 27))));
+//processor.set_mod(q27_to_float((__USAT(param_mod + inlet_mod__cv, 27))));
+//processor.set_level(q27_to_float((__USAT(param_level + inlet_level__cv, 27))));
+//processor.set_env(q27_to_float((__USAT(param_env + inlet_env__cv, 27))));
 if(refresh) {
    processor.Configure();
 }

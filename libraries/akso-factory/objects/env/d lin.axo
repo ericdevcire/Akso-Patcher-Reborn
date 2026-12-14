@@ -31,7 +31,7 @@ else {
   if (!(inlet_trig > 0))
     ntrig = 0;
   int32_t t;
-  MTOF(-(__SSAT(param_d + inlet_d_cv, 28)),t);
+  MTOF(-(__SSAT(param_d + inlet_d__cv, 28)),t);
   val -= t>>6;
   if (val < 0)
     val = 0;

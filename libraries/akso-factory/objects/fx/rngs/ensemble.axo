@@ -32,8 +32,8 @@ static float right[BUFSIZE];
 
 int i;
 
-ensemble.set_amount(q27_to_float((__USAT(param_amount + inlet_amount_cv, 27))));
-ensemble.set_depth(q27_to_float((__USAT(param_depth + inlet_depth_cv, 27))));
+ensemble.set_amount(q27_to_float((__USAT(param_amount + inlet_amount__cv, 27))));
+ensemble.set_depth(q27_to_float((__USAT(param_depth + inlet_depth__cv, 27))));
 
 for(i=0;i<BUFSIZE;i++){
 	left[i] = q27_to_float(inlet_l[i]);

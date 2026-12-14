@@ -170,9 +170,8 @@ public final class MicroGraphFactory {
         @Override
         public boolean tick(double dtSeconds) {
             ParameterInstanceFrac32 pitch = findFracParam("pitch", "freq", "rate");
-            double norm = getNorm(pitch, 0.45);
-            double hz = 0.12 * Math.pow(36.0, norm);
-            phase = (phase + dtSeconds * hz) % 1.0;
+            double hz = paramToFreqHz(pitch, 1.0);
+            phase = (phase + dtSeconds * Math.min(hz, 24.0) / 1.5) % 1.0;
             return true;
         }
 
@@ -235,6 +234,15 @@ public final class MicroGraphFactory {
             g2.fill(new Ellipse2D.Float(dotX - 4.5f, dotY - 4.5f, 9f, 9f));
             g2.setColor(accent);
             g2.fill(new Ellipse2D.Float(dotX - 2.3f, dotY - 2.3f, 4.6f, 4.6f));
+
+            ParameterInstanceFrac32 pitch = findFracParam("pitch", "freq", "rate");
+            String lbl = formatParamControlValue(pitch);
+            if (lbl != null) {
+                g2.setFont(Constants.FONT_MONO.deriveFont(7.5f));
+                FontMetrics fm = g2.getFontMetrics();
+                g2.setColor(theme.getMutedTextColor());
+                g2.drawString(lbl, x + w - fm.stringWidth(lbl) - 3f, y + fm.getAscent() + 1f);
+            }
         }
     }
 
@@ -410,8 +418,10 @@ public final class MicroGraphFactory {
 
         @Override
         protected void paintGraph(Graphics2D g2, float x, float y, float w, float h, Theme theme) {
-            double fcNorm = getNorm(freqParam(), 0.55);
-            double qNorm = getNorm(resoParam(), 0.35);
+            ParameterInstanceFrac32 freqP = freqParam();
+            ParameterInstanceFrac32 resoP = resoParam();
+            double fcNorm = getNorm(freqP, 0.5);
+            double qNorm = getNorm(resoP, 0.35);
 
             g2.setStroke(STROKE_GRID);
             g2.setColor(theme.getGraphGridColor());
@@ -423,8 +433,15 @@ public final class MicroGraphFactory {
             g2.setColor(theme.getGraphAxisColor());
             g2.draw(new Line2D.Float(x, zeroDbY, x + w, zeroDbY));
 
-            double fc = 30.0 * Math.pow(600.0, fcNorm);
-            double q = 0.5 + qNorm * qNorm * 9.5;
+            double[] rangeHz = paramFreqRangeHz(freqP, 8.1758, 13289.75);
+            double minHz = rangeHz[0];
+            double maxHz = rangeHz[1];
+            boolean linearFreq = isLinearFreqParam(freqP);
+            double fc = paramToFreqHz(freqP, 329.6276);
+            double q = (resoP == null)
+                    ? 0.707
+                    : paramToFilterQ(resoP, 0.5 + qNorm * qNorm * 9.5);
+            double qCurve = Math.max(0.5, Math.min(16.0, q));
             boolean isHp = typeName.contains("hp");
             boolean isBp = typeName.contains("bp");
             boolean isComb = typeName.contains("comb");
@@ -445,14 +462,16 @@ public final class MicroGraphFactory {
                     double cyc = u * (2.0 + fcNorm * 10.0) * Math.PI * 2.0;
                     mag = 1.0 / Math.sqrt(1.0 + fb * fb - 2.0 * fb * Math.cos(cyc));
                 } else {
-                    double f = 30.0 * Math.pow(600.0, u);
-                    double r = f / fc;
+                    double f = linearFreq
+                            ? (minHz + (maxHz - minHz) * u)
+                            : (minHz * Math.pow(maxHz / minHz, u));
+                    double r = f / Math.max(1e-3, fc);
                     double r2 = r * r;
-                    double denom = Math.sqrt((1.0 - r2) * (1.0 - r2) + (r / q) * (r / q));
+                    double denom = Math.sqrt((1.0 - r2) * (1.0 - r2) + (r / qCurve) * (r / qCurve));
                     if (isHp) {
                         mag = r2 / Math.max(1e-4, denom);
                     } else if (isBp) {
-                        mag = (r / q) / Math.max(1e-4, denom);
+                        mag = (r / qCurve) / Math.max(1e-4, denom);
                     } else {
                         mag = 1.0 / Math.max(1e-4, denom);
                     }
@@ -484,11 +503,28 @@ public final class MicroGraphFactory {
             g2.setColor(accent);
             g2.draw(new Ellipse2D.Float(nodeX - 3f, nodeY - 3f, 6f, 6f));
 
-            String label = isComb
-                    ? String.format("comb · fb %.0f%%", qNorm * 100.0)
-                    : (fc >= 1000.0 ? String.format("%.1fk", fc / 1000.0) : String.format("%.0fHz", fc))
-                            + " · Q " + String.format("%.1f", q);
-            g2.setFont(Constants.FONT_MONO);
+            String label;
+            if (isComb) {
+                String fbStr = formatParamControlValue(resoP);
+                label = fbStr != null ? ("comb · " + fbStr) : String.format("comb · fb %.0f%%", qNorm * 100.0);
+            } else {
+                String freqStr = formatParamControlValue(freqP);
+                if (freqStr == null) {
+                    freqStr = fc >= 1000.0 ? String.format("%.2f kHz", fc / 1000.0) : String.format("%.1f Hz", fc);
+                }
+                if (resoP != null) {
+                    String resoStr = formatParamControlValue(resoP);
+                    if (resoStr != null) {
+                        String resoPart = hasFilterQConversion(resoP) ? resoStr : ("R " + resoStr);
+                        label = freqStr + " · " + resoPart;
+                    } else {
+                        label = freqStr;
+                    }
+                } else {
+                    label = freqStr;
+                }
+            }
+            g2.setFont(Constants.FONT_MONO.deriveFont(7.5f));
             FontMetrics fm = g2.getFontMetrics();
             g2.setColor(theme.getMutedTextColor());
             g2.drawString(label, x + w - fm.stringWidth(label) - 3f, y + fm.getAscent() + 1f);
@@ -969,7 +1005,8 @@ public final class MicroGraphFactory {
 
         @Override
         protected void paintGraph(Graphics2D g2, float x, float y, float w, float h, Theme theme) {
-            double pitch = getNorm(findFracParam("pitch", "freq"), 0.5);
+            ParameterInstanceFrac32 pitchP = findFracParam("pitch", "freq");
+            double pitch = getNorm(pitchP, 0.5);
             double pw = getNorm(findFracParam("pw", "width", "shape"), 0.5);
             double timbre = getNorm(findFracParam("timbre", "mod", "fold", "fm", "detune"), 0.35);
             double color = getNorm(findFracParam("color", "harm", "mix"), 0.3);
@@ -1014,6 +1051,14 @@ public final class MicroGraphFactory {
             g2.setStroke(STROKE_CURVE);
             g2.setColor(primary);
             g2.draw(main);
+
+            String pitchLbl = formatParamControlValue(pitchP);
+            if (pitchLbl != null) {
+                g2.setFont(Constants.FONT_MONO.deriveFont(7.5f));
+                FontMetrics fm = g2.getFontMetrics();
+                g2.setColor(theme.getMutedTextColor());
+                g2.drawString(pitchLbl, x + w - fm.stringWidth(pitchLbl) - 3f, y + fm.getAscent() + 1f);
+            }
         }
     }
 

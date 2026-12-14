@@ -126,15 +126,15 @@ ic1eq = ic2eq = 0.0f;
 sk1 = sk2 = 0.0f;
 prevIn = 0.0f;
 ]]></code.init>
-      <code.krate><![CDATA[float kt = (float)(param_keytrack + inlet_keytrack_cv) * (1.0f / 134217728.0f);
+      <code.krate><![CDATA[float kt = (float)(param_keytrack + inlet_keytrack__cv) * (1.0f / 134217728.0f);
 if (kt < 0.0f) kt = 0.0f;
 if (kt > 1.0f) kt = 1.0f;
-float envDepth = (float)(param_env_amt + inlet_env_amt_cv) * (1.0f / 134217728.0f);
+float envDepth = (float)(param_env__amt + inlet_env__amt__cv) * (1.0f / 134217728.0f);
 if (envDepth < -1.0f) envDepth = -1.0f;
 if (envDepth > 1.0f) envDepth = 1.0f;
 int32_t pitchTotal = param_pitch
-    + (int32_t)((float)inlet_pitch_cv * kt)
-    + (int32_t)((float)inlet_mod_in * envDepth);
+    + (int32_t)((float)inlet_pitch__cv * kt)
+    + (int32_t)((float)inlet_mod__in * envDepth);
 
 int32_t freqFixed;
 MTOFEXTENDED(pitchTotal, freqFixed);
@@ -142,14 +142,15 @@ MTOFEXTENDED(pitchTotal, freqFixed);
 float fc = (float)freqFixed * (48000.0f / 4294967296.0f);
 if (fc < 18.0f) fc = 18.0f;
 if (fc > 19500.0f) fc = 19500.0f;
-float g = tanf(3.14159265f * fc * (1.0f / 96000.0f));
+float w = 3.14159265f * fc * (1.0f / 96000.0f);
+float g = sinf(w) / cosf(w);
 if (g > 0.85f) g = 0.85f;
 
-float reso = (float)(param_reso + inlet_reso_cv) * (1.0f / 134217728.0f);
+float reso = (float)(param_reso + inlet_reso__cv) * (1.0f / 134217728.0f);
 if (reso < 0.0f) reso = 0.0f;
 if (reso > 0.99f) reso = 0.99f;
 
-float driveNorm = (float)(param_drive + inlet_drive_cv) * (1.0f / 134217728.0f);
+float driveNorm = (float)(param_drive + inlet_drive__cv) * (1.0f / 134217728.0f);
 if (driveNorm < 0.0f) driveNorm = 0.0f;
 if (driveNorm > 1.0f) driveNorm = 1.0f;
 float driveGain = 1.0f + driveNorm * 4.5f;

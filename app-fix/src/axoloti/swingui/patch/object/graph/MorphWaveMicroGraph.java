@@ -27,6 +27,7 @@ import java.awt.geom.Path2D;
 public final class MorphWaveMicroGraph extends MicroGraphPanel implements UiAnimator.Animated {
 
     private static final String[] STAGE_LABELS = {"SIN", "TRI", "SAW", "SQR", "NSE"};
+    private static final double LFO_CYCLES = 1.5;
     private final boolean isLfo;
     private double phase = 0.0;
     private double noiseClock = 0.0;
@@ -86,9 +87,8 @@ public final class MorphWaveMicroGraph extends MicroGraphPanel implements UiAnim
             return false;
         }
         if (isLfo) {
-            double pNorm = getNorm(pPitch(), 0.45);
-            double hz = 0.12 * Math.pow(36.0, pNorm);
-            phase = (phase + dtSeconds * hz) % 1.0;
+            double hz = paramToFreqHz(pPitch(), 1.0);
+            phase = (phase + dtSeconds * Math.min(hz, 24.0) / LFO_CYCLES) % 1.0;
         }
         if (animateNoise) {
             noiseClock += dtSeconds * 16.0;
@@ -141,9 +141,12 @@ public final class MorphWaveMicroGraph extends MicroGraphPanel implements UiAnim
 
     @Override
     protected void paintGraph(Graphics2D g2, float x, float y, float w, float h, Theme theme) {
+        ParameterInstanceFrac32 pitchP = pPitch();
+        double pitchNorm = getNorm(pitchP, 0.5);
         double morph = getNorm(pMorph(), 0.0);
         double fmAmt = getNorm(pFm(), 0.0);
         double ringAmt = getNorm(pRing(), 0.0);
+        double cycles = isLfo ? LFO_CYCLES : (1.0 + pitchNorm * 3.0);
 
         float footerH = 11f;
         float plotH = Math.max(16f, h - footerH);
@@ -173,7 +176,7 @@ public final class MorphWaveMicroGraph extends MicroGraphPanel implements UiAnim
             for (int i = 0; i <= gSteps; i++) {
                 double t = (double) i / gSteps;
                 float px = x + (float) (t * w);
-                double val = evalWave(t * (isLfo ? 1.5 : 2.0) + 0.08 * fmAmt, morph, fmAmt * 1.4, 0.0, i * 0.37);
+                double val = evalWave(t * cycles + 0.08 * fmAmt, morph, fmAmt * 1.4, 0.0, i * 0.37);
                 float py = midY - (float) (val * amp * 0.85f);
                 if (i == 0) { fmGhost.moveTo(px, py); } else { fmGhost.lineTo(px, py); }
             }
@@ -210,7 +213,6 @@ public final class MorphWaveMicroGraph extends MicroGraphPanel implements UiAnim
         Path2D.Float trace = new Path2D.Float();
         Path2D.Float fill = new Path2D.Float();
         int steps = Math.max(72, (int) w);
-        double cycles = isLfo ? 1.5 : 2.0;
 
         fill.moveTo(x, midY);
         for (int i = 0; i <= steps; i++) {
@@ -239,6 +241,15 @@ public final class MorphWaveMicroGraph extends MicroGraphPanel implements UiAnim
             g2.fill(new Ellipse2D.Float(dotX - 4.5f, dotY - 4.5f, 9f, 9f));
             g2.setColor(accent);
             g2.fill(new Ellipse2D.Float(dotX - 2.3f, dotY - 2.3f, 4.6f, 4.6f));
+        }
+
+        // Top-right pitch / rate readout aligned with the control's active unit
+        String pitchLbl = formatParamControlValue(pitchP);
+        if (pitchLbl != null) {
+            g2.setFont(Constants.FONT_MONO.deriveFont(7.5f));
+            FontMetrics pfm = g2.getFontMetrics();
+            g2.setColor(theme.getMutedTextColor());
+            g2.drawString(pitchLbl, x + w - pfm.stringWidth(pitchLbl) - 3f, y + pfm.getAscent() + 1f);
         }
 
         // Morph position indicator bar + 5 stage labels (SIN TRI SAW SQR NSE)

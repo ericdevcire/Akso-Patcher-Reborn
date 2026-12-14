@@ -90,18 +90,18 @@ rngState = 0x2468ACE1U ^ (uint32_t)(parent->polyIndex * 2654435761U + 17U);
 MTOFEXTENDED(param_pitch + inlet_pitch, freqFixed);
 float baseDt = (float)freqFixed * (1.0f / 4294967296.0f);
 
-float morph = (float)(param_morph + inlet_morph_cv) * (1.0f / 134217728.0f);
+float morph = (float)(param_morph + inlet_morph__cv) * (1.0f / 134217728.0f);
 if (morph < 0.0f) morph = 0.0f;
 if (morph > 1.0f) morph = 1.0f;
 
-float fmAmt = (float)(param_fm_amt + inlet_fm_amt_cv) * (1.0f / 134217728.0f);
+float fmAmt = (float)(param_fm__amt + inlet_fm__amt__cv) * (1.0f / 134217728.0f);
 if (fmAmt < 0.0f) fmAmt = 0.0f;
 if (fmAmt > 1.0f) fmAmt = 1.0f;
-int fmMode = param_fm_mode;
-float ringAmt = (float)(param_ring_amt + inlet_ring_amt_cv) * (1.0f / 134217728.0f);
+int fmMode = param_fm__mode;
+float ringAmt = (float)(param_ring__amt + inlet_ring__amt__cv) * (1.0f / 134217728.0f);
 if (ringAmt < 0.0f) ringAmt = 0.0f;
 if (ringAmt > 1.0f) ringAmt = 1.0f;
-int ringMode = param_ring_mode;
+int ringMode = param_ring__mode;
 
 for (int s = 0; s < BUFSIZE; s++) {
   float syncVal = (float)inlet_sync[s];
@@ -110,7 +110,7 @@ for (int s = 0; s < BUFSIZE; s++) {
   }
   prevSync = syncVal;
 
-  float fmIn = (float)inlet_fm_in[s] * (1.0f / 134217728.0f);
+  float fmIn = (float)inlet_fm__in[s] * (1.0f / 134217728.0f);
   float dt = baseDt;
   float pEval = phase;
 
@@ -128,7 +128,7 @@ for (int s = 0; s < BUFSIZE; s++) {
   float out = evalMorph(pEval, dt, morph);
 
   if (ringAmt > 0.0001f) {
-    float rIn = (float)inlet_ring_in[s] * (1.0f / 134217728.0f);
+    float rIn = (float)inlet_ring__in[s] * (1.0f / 134217728.0f);
     float mod = (ringMode == 1) ? (0.5f + 0.5f * rIn) : rIn;
     out = out * (1.0f - ringAmt) + (out * mod) * ringAmt;
   }

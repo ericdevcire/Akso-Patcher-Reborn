@@ -29,9 +29,9 @@
          </frac32.u.map>
       </params>
       <attribs/>
-      <code.krate><![CDATA[{   int32_t accum = ___SMMUL(inlet_in1,(__USAT(param_gain1 + inlet_gain1_cv, 27)));
-   accum = ___SMMLA(inlet_in2,(__USAT(param_gain2 + inlet_gain2_cv, 27)),accum);
-;   accum = ___SMMLA(inlet_in3,(__USAT(param_gain3 + inlet_gain3_cv, 27)),accum);
+      <code.krate><![CDATA[{   int32_t accum = ___SMMUL(inlet_in1,(__USAT(param_gain1 + inlet_gain1__cv, 27)));
+   accum = ___SMMLA(inlet_in2,(__USAT(param_gain2 + inlet_gain2__cv, 27)),accum);
+;   accum = ___SMMLA(inlet_in3,(__USAT(param_gain3 + inlet_gain3__cv, 27)),accum);
 ;   outlet_out=  __SSAT(inlet_bus__in + (accum<<5),28);
 }
 ]]></code.krate>
@@ -46,6 +46,9 @@
          <frac32buffer name="in1" description="input 1"/>
          <frac32buffer name="in2" description="input 2"/>
          <frac32buffer name="in3" description="input 3"/>
+         <frac32 name="gain1_cv" description="gain1 CV"/>
+         <frac32 name="gain2_cv" description="gain2 CV"/>
+         <frac32 name="gain3_cv" description="gain3 CV"/>
       </inlets>
       <outlets>
          <frac32buffer name="out" description="mix out"/>
@@ -63,9 +66,9 @@
          </frac32.u.map>
       </params>
       <attribs/>
-      <code.srate><![CDATA[{   int32_t accum = ___SMMUL(inlet_in1,(__USAT(param_gain1 + inlet_gain1_cv, 27)));
-   accum = ___SMMLA(inlet_in2,(__USAT(param_gain2 + inlet_gain2_cv, 27)),accum);
-;   accum = ___SMMLA(inlet_in3,(__USAT(param_gain3 + inlet_gain3_cv, 27)),accum);
+      <code.srate><![CDATA[{   int32_t accum = ___SMMUL(inlet_in1,(__USAT(param_gain1 + inlet_gain1__cv, 27)));
+   accum = ___SMMLA(inlet_in2,(__USAT(param_gain2 + inlet_gain2__cv, 27)),accum);
+;   accum = ___SMMLA(inlet_in3,(__USAT(param_gain3 + inlet_gain3__cv, 27)),accum);
 ;   outlet_out=  __SSAT(inlet_bus__in + (accum<<5),28);
 }
 ]]></code.srate>

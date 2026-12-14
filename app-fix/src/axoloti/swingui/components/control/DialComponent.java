@@ -400,21 +400,45 @@ public class DialComponent extends ACtrlComponent {
             g2.setColor(theme.Component_Mid_Light);
             g2.draw(track);
 
-            // Live automation ring (green = playing loop, red = armed/recording)
+            double norm = (max > min) ? (value - min) / (max - min) : 0.0;
+            norm = Math.max(0.0, Math.min(1.0, norm));
+            boolean bipolar = (min < 0.0 && max > 0.0);
+
+            // Live automation ring (green animated arc/dot = playing loop, red = armed/recording)
             Object autoState = getClientProperty("akso.auto.state");
             if (autoState != null) {
                 boolean isRec = "REC".equals(autoState) || "ARM".equals(autoState);
                 java.awt.Color ringCol = isRec ? theme.Cable_Frac32Buffer : theme.Cable_Int32;
                 float rr = r + 1.8f;
-                g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
-                g2.setColor(new java.awt.Color(ringCol.getRed(), ringCol.getGreen(), ringCol.getBlue(),
-                        "ARM".equals(autoState) ? 130 : 220));
-                g2.draw(new java.awt.geom.Ellipse2D.Float(cx - rr, cy - rr, rr * 2f, rr * 2f));
+                Object modObj = getClientProperty("akso.auto.modNorm");
+                if (!isRec && modObj instanceof Number) {
+                    double modNorm = Math.max(0.0, Math.min(1.0, ((Number) modObj).doubleValue()));
+                    // Subtle full green guide track
+                    g2.setStroke(new BasicStroke(1.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    g2.setColor(new java.awt.Color(ringCol.getRed(), ringCol.getGreen(), ringCol.getBlue(), 55));
+                    g2.draw(new java.awt.geom.Arc2D.Float(
+                            cx - rr, cy - rr, rr * 2f, rr * 2f, 225f, -270f, java.awt.geom.Arc2D.OPEN));
+                    // Animated green modulation arc from stationary knob norm -> live modNorm
+                    float startAng = (float) (225.0 - norm * 270.0);
+                    float extent = (float) ((norm - modNorm) * 270.0);
+                    g2.setStroke(new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    g2.setColor(new java.awt.Color(ringCol.getRed(), ringCol.getGreen(), ringCol.getBlue(), 230));
+                    if (Math.abs(extent) > 0.5f) {
+                        g2.draw(new java.awt.geom.Arc2D.Float(
+                                cx - rr, cy - rr, rr * 2f, rr * 2f, startAng, extent, java.awt.geom.Arc2D.OPEN));
+                    }
+                    // Bright green live position dot on the outer ring
+                    double modTh = 0.75 * Math.PI + modNorm * (1.5 * Math.PI);
+                    float dx = cx + (float) (Math.cos(modTh) * rr);
+                    float dy = cy + (float) (Math.sin(modTh) * rr);
+                    g2.fill(new java.awt.geom.Ellipse2D.Float(dx - 2.2f, dy - 2.2f, 4.4f, 4.4f));
+                } else {
+                    g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                    g2.setColor(new java.awt.Color(ringCol.getRed(), ringCol.getGreen(), ringCol.getBlue(),
+                            "ARM".equals(autoState) ? 130 : 220));
+                    g2.draw(new java.awt.geom.Ellipse2D.Float(cx - rr, cy - rr, rr * 2f, rr * 2f));
+                }
             }
-
-            double norm = (max > min) ? (value - min) / (max - min) : 0.0;
-            norm = Math.max(0.0, Math.min(1.0, norm));
-            boolean bipolar = (min < 0.0 && max > 0.0);
 
             // Active value arc
             if (isEnabled()) {

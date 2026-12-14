@@ -30,8 +30,8 @@ http://mutable-instruments.com</sDescription>
 if(!buf) return;
 fx.Init(buf);]]></code.init>
       <code.krate><![CDATA[static clouds_deriv::FloatFrame iobuf[BUFSIZE];
-fx.set_ratio(q27_to_float((__USAT(param_ratio + inlet_ratio_cv, 27))));
-fx.set_size(q27_to_float((__USAT(param_size + inlet_size_cv, 27))));
+fx.set_ratio(q27_to_float((__USAT(param_ratio + inlet_ratio__cv, 27))));
+fx.set_size(q27_to_float((__USAT(param_size + inlet_size__cv, 27))));
 int i;
 for(i=0;i<BUFSIZE;i++){
    iobuf[i].l = q27_to_float(inlet_l[i]);

@@ -22,7 +22,7 @@
       <code.init><![CDATA[val = 0;
 ]]></code.init>
       <code.srate><![CDATA[   if (inlet_trig>0) val =1<<27;
-   else val -= ___SMMUL(val, (__USAT(param_d + inlet_d_cv, 27))>>1);
+   else val -= ___SMMUL(val, (__USAT(param_d + inlet_d__cv, 27))>>1);
    outlet_env = val;
 ]]></code.srate>
    </obj.normal>

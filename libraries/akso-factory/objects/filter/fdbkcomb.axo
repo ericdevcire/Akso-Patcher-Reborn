@@ -29,8 +29,8 @@ for (i=0;i<attr_delay;i++)
    d[i] = 0;
 dpos = 0;
 ]]></code.init>
-      <code.krate><![CDATA[int32_t a2 = (__SSAT(param_a + inlet_a_cv, 28))<<4;
-int32_t b2 = (__SSAT(param_b + inlet_b_cv, 28))<<4;
+      <code.krate><![CDATA[int32_t a2 = (__SSAT(param_a + inlet_a__cv, 28))<<4;
+int32_t b2 = (__SSAT(param_b + inlet_b__cv, 28))<<4;
 ]]></code.krate>
       <code.srate><![CDATA[int32_t dout =  d[dpos]<<16;
 int32_t din = ___SMMUL(b2,inlet_in);
