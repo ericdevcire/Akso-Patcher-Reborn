@@ -13,6 +13,9 @@ BUG: this will not currently link, due to axo firmware issue
       <inlets>
          <frac32buffer name="i1"/>
          <frac32buffer name="i2"/>
+               <frac32 name="drive1_cv" description="drive1 CV"/>
+         <frac32 name="algo_cv" description="algo CV"/>
+         <frac32 name="density_cv" description="density CV"/>
       </inlets>
       <outlets>
          <frac32buffer name="out"/>
@@ -36,10 +39,10 @@ static warps::ShortFrame output[BUFSIZE];
 
 int i;
 
-processor.mutable_parameters()->channel_drive[0]=q27_to_float(param_drive1);
-processor.mutable_parameters()->channel_drive[1]=q27_to_float(param_drive1);
-processor.mutable_parameters()->modulation_parameter=q27_to_float(param_density);
-processor.mutable_parameters()->modulation_algorithm=q27_to_float(param_algo);
+processor.mutable_parameters()->channel_drive[0]=q27_to_float((__USAT(param_drive1 + inlet_drive1_cv, 27)));
+processor.mutable_parameters()->channel_drive[1]=q27_to_float((__USAT(param_drive1 + inlet_drive1_cv, 27)));
+processor.mutable_parameters()->modulation_parameter=q27_to_float((__USAT(param_density + inlet_density_cv, 27)));
+processor.mutable_parameters()->modulation_algorithm=q27_to_float((__USAT(param_algo + inlet_algo_cv, 27)));
 
 
 for(i=0;i<BUFSIZE;i++){

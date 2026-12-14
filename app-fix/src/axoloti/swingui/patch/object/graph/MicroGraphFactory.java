@@ -33,7 +33,8 @@ public final class MicroGraphFactory {
             return false;
         }
         String t = obj.getTypeName().toLowerCase();
-        return t.contains("granular") || t.contains("osc_morph") || t.contains("lfo_morph") || t.contains("vcf_character");
+        return t.contains("granular") || t.contains("osc_morph") || t.contains("lfo_morph")
+                || t.contains("vcf_character") || t.contains("automation");
     }
 
     public static boolean supports(IAxoObjectInstance obj) {
@@ -41,8 +42,8 @@ public final class MicroGraphFactory {
             return false;
         }
         String t = obj.getTypeName().toLowerCase();
-        // Retractable playable MIDI keyboard on midi/in/keyb* nodes
-        if (t.startsWith("midi/in/keyb")) {
+        // Retractable playable MIDI keyboard on midi/in/keyb* nodes & host automation
+        if (t.startsWith("midi/in/keyb") || t.contains("automation")) {
             return true;
         }
         // Pure utility / I/O / matrix categories stay compact without a graph chevron
@@ -100,6 +101,9 @@ public final class MicroGraphFactory {
             return null;
         }
         String t = obj.getTypeName().toLowerCase();
+        if (t.contains("automation")) {
+            return new AutomationMicroGraph(obj);
+        }
         if (t.startsWith("midi/in/keyb")) {
             return new KeyboardMicroGraph(obj);
         }

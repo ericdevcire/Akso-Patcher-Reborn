@@ -9,6 +9,11 @@ http://mutable-instruments.com</sDescription>
       <inlets>
          <frac32buffer name="l"/>
          <frac32buffer name="r"/>
+               <frac32 name="amount_cv" description="amount CV"/>
+         <frac32 name="time_cv" description="time CV"/>
+         <frac32 name="diffusion_cv" description="diffusion CV"/>
+         <frac32 name="gain_cv" description="gain CV"/>
+         <frac32 name="lowpass_cv" description="lowpass CV"/>
       </inlets>
       <outlets>
          <frac32buffer name="l"/>
@@ -33,11 +38,11 @@ static float right[BUFSIZE];
 
 int i;
 
-reverb.set_amount(q27_to_float(param_amount));
-reverb.set_input_gain(q27_to_float(param_gain));
-reverb.set_time(q27_to_float(param_time));
-reverb.set_diffusion(q27_to_float(param_diffusion));
-reverb.set_lp(q27_to_float(param_lowpass));
+reverb.set_amount(q27_to_float((__USAT(param_amount + inlet_amount_cv, 27))));
+reverb.set_input_gain(q27_to_float((__USAT(param_gain + inlet_gain_cv, 27))));
+reverb.set_time(q27_to_float((__USAT(param_time + inlet_time_cv, 27))));
+reverb.set_diffusion(q27_to_float((__USAT(param_diffusion + inlet_diffusion_cv, 27))));
+reverb.set_lp(q27_to_float((__USAT(param_lowpass + inlet_lowpass_cv, 27))));
 
 for(i=0;i<BUFSIZE;i++){
 	left[i] = q27_to_float(inlet_l[i]);

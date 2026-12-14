@@ -1,0 +1,18 @@
+<objdefs appVersion="1.0.12">
+   <obj.normal id="automation" uuid="6d2f8a14c9e14b70a3f5c812e4b9d607f1a2c805">
+      <sDescription>Host-side multi-target parameter automation recorder and looper (0% STM32H7 Core DSP/RAM overhead). Drag the target handle onto any knob in the patch, arm recording with the red dot, move the target control to record, click off to loop. You keep live delta control on the target knob, plus per-target Amplitude and Offset mini-knobs.</sDescription>
+      <author>Eric Avondo</author>
+      <license>GPL</license>
+      <inlets/>
+      <outlets/>
+      <displays/>
+      <params>
+         <bool32.tgl name="run" description="play / pause automation loops (host Patcher)"/>
+         <frac32.s.map name="speed" description="global loop playback speed (0 = 1.0x)"/>
+      </params>
+      <attribs/>
+      <code.declaration><![CDATA[]]></code.declaration>
+      <code.init><![CDATA[]]></code.init>
+      <code.krate><![CDATA[]]></code.krate>
+   </obj.normal>
+</objdefs>

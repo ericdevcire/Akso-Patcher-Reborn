@@ -6,6 +6,8 @@
       <license>BSD</license>
       <inlets>
          <frac32 name="in" description="filter input"/>
+               <frac32 name="pitch_cv" description="pitch CV"/>
+         <frac32 name="reso_cv" description="reso CV"/>
       </inlets>
       <outlets>
          <frac32 name="out" description="filter output"/>
@@ -22,11 +24,11 @@ int32_t band;
       <code.init><![CDATA[low = 0;
 band = 0;
 ]]></code.init>
-      <code.krate><![CDATA[int32_t damp = (0x80<<24) - (param_reso<<4);
+      <code.krate><![CDATA[int32_t damp = (0x80<<24) - ((__USAT(param_reso + inlet_reso_cv, 27))<<4);
 damp = ___SMMUL(damp,damp);
 int32_t alpha;
 int32_t freq;
-MTOFEXTENDED(param_pitch,alpha);
+MTOFEXTENDED((__SSAT(param_pitch + inlet_pitch_cv, 28)),alpha);
 SINE2TINTERP(alpha,freq);
 int32_t in1 = inlet_in;
 int32_t notch = inlet_in - (___SMMUL(damp,band)<<1);

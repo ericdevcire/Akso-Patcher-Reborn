@@ -7,9 +7,15 @@
          <frac32buffer name="inL" description="left audio input"/>
          <frac32buffer name="inR" description="right audio input"/>
          <frac32 name="pos_cv" description="position CV modulation"/>
-         <frac32 name="pitch_cv" description="pitch CV modulation"/>
          <frac32 name="size_cv" description="grain size CV modulation"/>
+         <frac32 name="density_cv" description="density CV modulation"/>
+         <frac32 name="pitch_cv" description="pitch CV modulation"/>
+         <frac32 name="spray_cv" description="spray CV modulation"/>
+         <frac32 name="spread_cv" description="spread CV modulation"/>
+         <frac32 name="feedback_cv" description="feedback CV modulation"/>
+         <frac32 name="mix_cv" description="mix CV modulation"/>
          <bool32 name="freeze_in" description="freeze buffer capture"/>
+         <bool32 name="reverse_in" description="reverse grain playback"/>
       </inlets>
       <outlets>
          <frac32buffer name="outL" description="left audio output"/>
@@ -147,17 +153,32 @@ float sizeNorm = (float)(param_size + inlet_size_cv) * (1.0f / 134217728.0f);
 if (sizeNorm < 0.0f) sizeNorm = 0.0f;
 if (sizeNorm > 1.0f) sizeNorm = 1.0f;
 
-float densNorm = (float)param_density * (1.0f / 134217728.0f);
+float densNorm = (float)(param_density + inlet_density_cv) * (1.0f / 134217728.0f);
+if (densNorm < 0.0f) densNorm = 0.0f;
+if (densNorm > 1.0f) densNorm = 1.0f;
+
 float pitchSemi = (float)(param_pitch + inlet_pitch_cv) * (24.0f / 134217728.0f);
 if (pitchSemi < -24.0f) pitchSemi = -24.0f;
 if (pitchSemi > 24.0f) pitchSemi = 24.0f;
 
-float sprayNorm = (float)param_spray * (1.0f / 134217728.0f);
-float spreadNorm = (float)param_spread * (1.0f / 134217728.0f);
-float fbNorm = (float)param_feedback * (0.82f / 134217728.0f);
-float mixNorm = (float)param_mix * (1.0f / 134217728.0f);
+float sprayNorm = (float)(param_spray + inlet_spray_cv) * (1.0f / 134217728.0f);
+if (sprayNorm < 0.0f) sprayNorm = 0.0f;
+if (sprayNorm > 1.0f) sprayNorm = 1.0f;
+
+float spreadNorm = (float)(param_spread + inlet_spread_cv) * (1.0f / 134217728.0f);
+if (spreadNorm < 0.0f) spreadNorm = 0.0f;
+if (spreadNorm > 1.0f) spreadNorm = 1.0f;
+
+float fbNorm = (float)(param_feedback + inlet_feedback_cv) * (0.82f / 134217728.0f);
+if (fbNorm < 0.0f) fbNorm = 0.0f;
+if (fbNorm > 0.85f) fbNorm = 0.85f;
+
+float mixNorm = (float)(param_mix + inlet_mix_cv) * (1.0f / 134217728.0f);
+if (mixNorm < 0.0f) mixNorm = 0.0f;
+if (mixNorm > 1.0f) mixNorm = 1.0f;
+
 bool frozen = (param_freeze != 0) || (inlet_freeze_in != 0);
-bool rev = (param_reverse != 0);
+bool rev = (param_reverse != 0) || (inlet_reverse_in != 0);
 
 // Spawn interval in samples: 24000 (2 Hz) down to 960 (50 Hz)
 float spawnPeriod = 18000.0f * powf(0.055f, densNorm);

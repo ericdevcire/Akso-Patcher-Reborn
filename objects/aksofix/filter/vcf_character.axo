@@ -8,6 +8,9 @@
          <frac32.bipolar name="pitch_cv" description="1V/oct keyboard tracking CV (scaled by keytrack)"/>
          <frac32 name="mod_in" description="cutoff modulation CV (scaled by bipolar env_amt)"/>
          <frac32 name="reso_cv" description="resonance modulation CV"/>
+         <frac32 name="drive_cv" description="drive modulation CV"/>
+         <frac32 name="keytrack_cv" description="keytrack amount CV"/>
+         <frac32 name="env_amt_cv" description="env_amt depth CV"/>
       </inlets>
       <outlets>
          <frac32buffer name="out" description="filtered audio output"/>
@@ -123,8 +126,12 @@ ic1eq = ic2eq = 0.0f;
 sk1 = sk2 = 0.0f;
 prevIn = 0.0f;
 ]]></code.init>
-      <code.krate><![CDATA[float kt = (float)param_keytrack * (1.0f / 134217728.0f);
-float envDepth = (float)param_env_amt * (1.0f / 134217728.0f);
+      <code.krate><![CDATA[float kt = (float)(param_keytrack + inlet_keytrack_cv) * (1.0f / 134217728.0f);
+if (kt < 0.0f) kt = 0.0f;
+if (kt > 1.0f) kt = 1.0f;
+float envDepth = (float)(param_env_amt + inlet_env_amt_cv) * (1.0f / 134217728.0f);
+if (envDepth < -1.0f) envDepth = -1.0f;
+if (envDepth > 1.0f) envDepth = 1.0f;
 int32_t pitchTotal = param_pitch
     + (int32_t)((float)inlet_pitch_cv * kt)
     + (int32_t)((float)inlet_mod_in * envDepth);
@@ -142,7 +149,10 @@ float reso = (float)(param_reso + inlet_reso_cv) * (1.0f / 134217728.0f);
 if (reso < 0.0f) reso = 0.0f;
 if (reso > 0.99f) reso = 0.99f;
 
-float driveGain = 1.0f + (float)param_drive * (4.5f / 134217728.0f);
+float driveNorm = (float)(param_drive + inlet_drive_cv) * (1.0f / 134217728.0f);
+if (driveNorm < 0.0f) driveNorm = 0.0f;
+if (driveNorm > 1.0f) driveNorm = 1.0f;
+float driveGain = 1.0f + driveNorm * 4.5f;
 int ch = param_character;
 int mode = param_mode;
 

@@ -7,6 +7,7 @@
       <helpPatch>pulse.axh</helpPatch>
       <inlets>
          <bool32.rising name="trig" description="trigger"/>
+               <frac32 name="d_cv" description="d CV"/>
       </inlets>
       <outlets>
          <frac32buffer.positive name="env" description="envelope output"/>
@@ -26,7 +27,7 @@ ntrig = 0;
    else { if (!(inlet_trig>0)) ntrig=0; }
 ]]></code.krate>
       <code.srate><![CDATA[   outlet_env = val;
-val -= ___SMMUL(val, param_d>>1);
+val -= ___SMMUL(val, (__USAT(param_d + inlet_d_cv, 27))>>1);
 ]]></code.srate>
    </obj.normal>
 </objdefs>

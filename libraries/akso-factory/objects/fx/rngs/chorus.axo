@@ -9,6 +9,8 @@ http://mutable-instruments.com</sDescription>
       <inlets>
          <frac32buffer name="l"/>
          <frac32buffer name="r"/>
+               <frac32 name="amount_cv" description="amount CV"/>
+         <frac32 name="depth_cv" description="depth CV"/>
       </inlets>
       <outlets>
          <frac32buffer name="l"/>
@@ -30,8 +32,8 @@ static float right[BUFSIZE];
 
 int i;
 
-chorus.set_amount(q27_to_float(param_amount));
-chorus.set_depth(q27_to_float(param_depth));
+chorus.set_amount(q27_to_float((__USAT(param_amount + inlet_amount_cv, 27))));
+chorus.set_depth(q27_to_float((__USAT(param_depth + inlet_depth_cv, 27))));
 
 for(i=0;i<BUFSIZE;i++){
 	left[i] = q27_to_float(inlet_l[i]);

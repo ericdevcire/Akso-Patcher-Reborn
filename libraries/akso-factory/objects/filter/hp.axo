@@ -7,6 +7,8 @@
       <helpPatch>filter.axh</helpPatch>
       <inlets>
          <frac32buffer name="in" description="filter input"/>
+               <frac32 name="pitch_cv" description="pitch CV"/>
+         <frac32 name="reso_cv" description="reso CV"/>
       </inlets>
       <outlets>
          <frac32buffer name="out" description="filter output"/>
@@ -22,8 +24,8 @@
       <code.init><![CDATA[biquad_clearstate(&bs);
 ]]></code.init>
       <code.krate><![CDATA[      int32_t freq;
-      MTOF(param_pitch,freq);
-      biquad_hp_coefs(&bc,freq,INT_MAX - (__USAT(param_reso,27)<<4));
+      MTOF((__SSAT(param_pitch + inlet_pitch_cv, 28)),freq);
+      biquad_hp_coefs(&bc,freq,INT_MAX - (__USAT((__USAT(param_reso + inlet_reso_cv, 27)),27)<<4));
       biquad_dsp(&bs,&bc,inlet_in,outlet_out);
 ]]></code.krate>
    </obj.normal>

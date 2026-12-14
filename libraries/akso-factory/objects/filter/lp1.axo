@@ -7,6 +7,7 @@
       <helpPatch>filter.axh</helpPatch>
       <inlets>
          <frac32buffer name="in" description="input"/>
+               <frac32 name="freq_cv" description="freq CV"/>
       </inlets>
       <outlets>
          <frac32buffer name="out" description="output"/>
@@ -21,7 +22,7 @@
       <code.init><![CDATA[val = 0;
 ]]></code.init>
       <code.krate><![CDATA[int32_t f;
-   MTOF(param_freq,f);
+   MTOF((__SSAT(param_freq + inlet_freq_cv, 28)),f);
 ]]></code.krate>
       <code.srate><![CDATA[   val = ___SMMLA((inlet_in-val)<<1,f,val);
    outlet_out= val;

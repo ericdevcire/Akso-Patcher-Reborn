@@ -7,7 +7,9 @@
          <frac32.bipolar name="pitch" description="pitch CV"/>
          <frac32 name="morph_cv" description="waveform morph CV"/>
          <frac32buffer name="fm_in" description="audio-rate FM / PM input"/>
+         <frac32 name="fm_amt_cv" description="FM / PM depth CV"/>
          <frac32buffer name="ring_in" description="audio-rate Ring / AM modulator input"/>
+         <frac32 name="ring_amt_cv" description="Ring / AM amount CV"/>
          <frac32buffer name="sync" description="hard sync input (rising zero-crossing)"/>
       </inlets>
       <outlets>
@@ -92,9 +94,13 @@ float morph = (float)(param_morph + inlet_morph_cv) * (1.0f / 134217728.0f);
 if (morph < 0.0f) morph = 0.0f;
 if (morph > 1.0f) morph = 1.0f;
 
-float fmAmt = (float)param_fm_amt * (1.0f / 134217728.0f);
+float fmAmt = (float)(param_fm_amt + inlet_fm_amt_cv) * (1.0f / 134217728.0f);
+if (fmAmt < 0.0f) fmAmt = 0.0f;
+if (fmAmt > 1.0f) fmAmt = 1.0f;
 int fmMode = param_fm_mode;
-float ringAmt = (float)param_ring_amt * (1.0f / 134217728.0f);
+float ringAmt = (float)(param_ring_amt + inlet_ring_amt_cv) * (1.0f / 134217728.0f);
+if (ringAmt < 0.0f) ringAmt = 0.0f;
+if (ringAmt > 1.0f) ringAmt = 1.0f;
 int ringMode = param_ring_mode;
 
 for (int s = 0; s < BUFSIZE; s++) {

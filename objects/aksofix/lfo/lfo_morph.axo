@@ -7,7 +7,9 @@
          <frac32.bipolar name="pitch" description="rate CV"/>
          <frac32 name="morph_cv" description="waveform morph CV"/>
          <frac32 name="fm_in" description="FM / PM modulation input"/>
+         <frac32 name="fm_amt_cv" description="FM / PM depth CV"/>
          <frac32 name="ring_in" description="Ring / AM modulation input"/>
+         <frac32 name="ring_amt_cv" description="Ring / AM amount CV"/>
          <bool32.rising name="reset" description="reset phase to zero"/>
       </inlets>
       <outlets>
@@ -84,7 +86,9 @@ float morph = (float)(param_morph + inlet_morph_cv) * (1.0f / 134217728.0f);
 if (morph < 0.0f) morph = 0.0f;
 if (morph > 1.0f) morph = 1.0f;
 
-float fmAmt = (float)param_fm_amt * (1.0f / 134217728.0f);
+float fmAmt = (float)(param_fm_amt + inlet_fm_amt_cv) * (1.0f / 134217728.0f);
+if (fmAmt < 0.0f) fmAmt = 0.0f;
+if (fmAmt > 1.0f) fmAmt = 1.0f;
 float fmIn = (float)inlet_fm_in * (1.0f / 134217728.0f);
 float dt = baseDt;
 float pEval = phase;
@@ -102,7 +106,9 @@ if (param_fm_mode == 1) {
 float smoothNoise = prevNoise + (nextNoise - prevNoise) * (pEval * pEval * (3.0f - 2.0f * pEval));
 float out = evalMorph(pEval, morph, smoothNoise);
 
-float ringAmt = (float)param_ring_amt * (1.0f / 134217728.0f);
+float ringAmt = (float)(param_ring_amt + inlet_ring_amt_cv) * (1.0f / 134217728.0f);
+if (ringAmt < 0.0f) ringAmt = 0.0f;
+if (ringAmt > 1.0f) ringAmt = 1.0f;
 if (ringAmt > 0.0001f) {
   float rIn = (float)inlet_ring_in * (1.0f / 134217728.0f);
   float mod = (param_ring_mode == 1) ? (0.5f + 0.5f * rIn) : rIn;

@@ -6,6 +6,8 @@
       <helpPatch>env.axh</helpPatch>
       <inlets>
          <bool32.rising name="trig" description="trigger"/>
+               <frac32 name="a_cv" description="a CV"/>
+         <frac32 name="d_cv" description="d CV"/>
       </inlets>
       <outlets>
          <frac32.positive name="env" description="envelope output"/>
@@ -30,10 +32,10 @@ val = 0;
    ntrig = 0;
 }
 if (stage == 0){
-   val = ___SMMUL(val,param_d)<<1;
+   val = ___SMMUL(val,(__SSAT(param_d + inlet_d_cv, 28)))<<1;
 } else {
    int32_t t;
-   MTOF(-param_a,t);
+   MTOF(-(__SSAT(param_a + inlet_a_cv, 28)),t);
    val = val + (t>>3);
    if (val<0) {
       val =0x7FFFFFFF;

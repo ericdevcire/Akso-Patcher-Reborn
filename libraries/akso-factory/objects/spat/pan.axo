@@ -7,6 +7,7 @@
       <helpPatch>pan.axh</helpPatch>
       <inlets>
          <frac32 name="i1" description="input"/>
+               <frac32 name="c_cv" description="c CV"/>
       </inlets>
       <outlets>
          <frac32 name="left" description="output"/>
@@ -17,7 +18,7 @@
          <frac32.s.map.ratio name="c" noLabel="true"/>
       </params>
       <attribs/>
-      <code.krate><![CDATA[outlet_left = ___SMMUL((1<<29)-(param_c<<2),inlet_i1)<<2;outlet_right = ___SMMUL((1<<29)+(param_c<<2),inlet_i1)<<2;]]></code.krate>
+      <code.krate><![CDATA[outlet_left = ___SMMUL((1<<29)-((__SSAT(param_c + inlet_c_cv, 28))<<2),inlet_i1)<<2;outlet_right = ___SMMUL((1<<29)+((__SSAT(param_c + inlet_c_cv, 28))<<2),inlet_i1)<<2;]]></code.krate>
    </obj.normal>
    <obj.normal id="pan" uuid="d2d291b66fd4487ac57ce44ae819db21c5aea43d" sha="54936669954d999df20ef899f505b89ab34ecca5">
       <upgradeSha>ae1048aeefcb0da9fc2ba40a0e6396e222807375</upgradeSha>
@@ -37,6 +38,6 @@
          <frac32.s.map.ratio name="c" noLabel="true"/>
       </params>
       <attribs/>
-      <code.srate><![CDATA[outlet_left = ___SMMUL((1<<29)-(param_c<<2),inlet_i1)<<2;outlet_right = ___SMMUL((1<<29)+(param_c<<2),inlet_i1)<<2;]]></code.srate>
+      <code.srate><![CDATA[outlet_left = ___SMMUL((1<<29)-((__SSAT(param_c + inlet_c_cv, 28))<<2),inlet_i1)<<2;outlet_right = ___SMMUL((1<<29)+((__SSAT(param_c + inlet_c_cv, 28))<<2),inlet_i1)<<2;]]></code.srate>
    </obj.normal>
 </objdefs>

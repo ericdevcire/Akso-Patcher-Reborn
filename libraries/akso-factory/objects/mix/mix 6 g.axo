@@ -12,6 +12,12 @@
          <frac32 name="in4" description="input 4"/>
          <frac32 name="in5" description="input 5"/>
          <frac32 name="in6" description="input 6"/>
+               <frac32 name="gain1_cv" description="gain1 CV"/>
+         <frac32 name="gain2_cv" description="gain2 CV"/>
+         <frac32 name="gain3_cv" description="gain3 CV"/>
+         <frac32 name="gain4_cv" description="gain4 CV"/>
+         <frac32 name="gain5_cv" description="gain5 CV"/>
+         <frac32 name="gain6_cv" description="gain6 CV"/>
       </inlets>
       <outlets>
          <frac32 name="out" description="mix out"/>
@@ -38,12 +44,12 @@
          </frac32.u.map.gain>
       </params>
       <attribs/>
-      <code.krate><![CDATA[   int32_t accum = ___SMMUL(inlet_in1,param_gain1);
-   accum = ___SMMLA(inlet_in2,param_gain2,accum);
-;   accum = ___SMMLA(inlet_in3,param_gain3,accum);
-;   accum = ___SMMLA(inlet_in4,param_gain4,accum);
-;   accum = ___SMMLA(inlet_in5,param_gain5,accum);
-;   accum = ___SMMLA(inlet_in6,param_gain6,accum);
+      <code.krate><![CDATA[   int32_t accum = ___SMMUL(inlet_in1,(__USAT(param_gain1 + inlet_gain1_cv, 27)));
+   accum = ___SMMLA(inlet_in2,(__USAT(param_gain2 + inlet_gain2_cv, 27)),accum);
+;   accum = ___SMMLA(inlet_in3,(__USAT(param_gain3 + inlet_gain3_cv, 27)),accum);
+;   accum = ___SMMLA(inlet_in4,(__USAT(param_gain4 + inlet_gain4_cv, 27)),accum);
+;   accum = ___SMMLA(inlet_in5,(__USAT(param_gain5 + inlet_gain5_cv, 27)),accum);
+;   accum = ___SMMLA(inlet_in6,(__USAT(param_gain6 + inlet_gain6_cv, 27)),accum);
 ;   outlet_out=  __SSAT(inlet_bus__in + (accum<<1),28);
 ]]></code.krate>
    </obj.normal>
@@ -86,12 +92,12 @@
          </frac32.u.map.gain>
       </params>
       <attribs/>
-      <code.srate><![CDATA[   int32_t accum = ___SMMUL(inlet_in1,param_gain1);
-   accum = ___SMMLA(inlet_in2,param_gain2,accum);
-;   accum = ___SMMLA(inlet_in3,param_gain3,accum);
-;   accum = ___SMMLA(inlet_in4,param_gain4,accum);
-;   accum = ___SMMLA(inlet_in5,param_gain5,accum);
-;   accum = ___SMMLA(inlet_in6,param_gain6,accum);
+      <code.srate><![CDATA[   int32_t accum = ___SMMUL(inlet_in1,(__USAT(param_gain1 + inlet_gain1_cv, 27)));
+   accum = ___SMMLA(inlet_in2,(__USAT(param_gain2 + inlet_gain2_cv, 27)),accum);
+;   accum = ___SMMLA(inlet_in3,(__USAT(param_gain3 + inlet_gain3_cv, 27)),accum);
+;   accum = ___SMMLA(inlet_in4,(__USAT(param_gain4 + inlet_gain4_cv, 27)),accum);
+;   accum = ___SMMLA(inlet_in5,(__USAT(param_gain5 + inlet_gain5_cv, 27)),accum);
+;   accum = ___SMMLA(inlet_in6,(__USAT(param_gain6 + inlet_gain6_cv, 27)),accum);
 ;   outlet_out=  __SSAT(inlet_bus__in + (accum<<1),28);
 ]]></code.srate>
    </obj.normal>

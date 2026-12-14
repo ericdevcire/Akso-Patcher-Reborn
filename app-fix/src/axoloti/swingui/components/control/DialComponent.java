@@ -400,6 +400,18 @@ public class DialComponent extends ACtrlComponent {
             g2.setColor(theme.Component_Mid_Light);
             g2.draw(track);
 
+            // Live automation ring (green = playing loop, red = armed/recording)
+            Object autoState = getClientProperty("akso.auto.state");
+            if (autoState != null) {
+                boolean isRec = "REC".equals(autoState) || "ARM".equals(autoState);
+                java.awt.Color ringCol = isRec ? theme.Cable_Frac32Buffer : theme.Cable_Int32;
+                float rr = r + 1.8f;
+                g2.setStroke(new BasicStroke(1.5f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+                g2.setColor(new java.awt.Color(ringCol.getRed(), ringCol.getGreen(), ringCol.getBlue(),
+                        "ARM".equals(autoState) ? 130 : 220));
+                g2.draw(new java.awt.geom.Ellipse2D.Float(cx - rr, cy - rr, rr * 2f, rr * 2f));
+            }
+
             double norm = (max > min) ? (value - min) / (max - min) : 0.0;
             norm = Math.max(0.0, Math.min(1.0, norm));
             boolean bipolar = (min < 0.0 && max > 0.0);

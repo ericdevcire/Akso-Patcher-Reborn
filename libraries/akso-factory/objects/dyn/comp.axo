@@ -7,6 +7,8 @@
       <helpPatch>comp.axh</helpPatch>
       <inlets>
          <frac32 name="in" description="in"/>
+               <frac32 name="tresh_cv" description="tresh CV"/>
+         <frac32 name="ratio_cv" description="ratio CV"/>
       </inlets>
       <outlets>
          <frac32 name="out" description="out"/>
@@ -34,13 +36,13 @@ int32_t frac_exp(int32_t a) {
 }
 ]]></code.declaration>
       <code.krate><![CDATA[int32_t inlog = frac_log(inlet_in);
-int32_t treshlog = frac_log(param_tresh);
+int32_t treshlog = frac_log((__USAT(param_tresh + inlet_tresh_cv, 27)));
 int32_t over = inlog-treshlog;
 int32_t gain;
 if (over<0){
 	gain = 0x80000;
 } else {
-	gain = frac_exp(-___SMMUL(over,param_ratio)<<5);
+	gain = frac_exp(-___SMMUL(over,(__USAT(param_ratio + inlet_ratio_cv, 27)))<<5);
 }
 outlet_out = gain<<8;//___SMMUL(inlet_in,gain);
 ]]></code.krate>

@@ -7,6 +7,8 @@
       <helpPatch>env.axh</helpPatch>
       <inlets>
          <bool32.risingfalling name="trig" description="trigger"/>
+               <frac32 name="a_cv" description="a CV"/>
+         <frac32 name="d_cv" description="d CV"/>
       </inlets>
       <outlets>
          <frac32.positive name="env" description="envelope output"/>
@@ -23,12 +25,12 @@
 ]]></code.init>
       <code.krate><![CDATA[if (inlet_trig > 0) {
   int32_t t;
-  MTOF(-param_a,t);
+  MTOF(-(__SSAT(param_a + inlet_a_cv, 28)),t);
   val += t>>6;
 }
 else {
   int32_t t;
-  MTOF(-param_d,t);
+  MTOF(-(__SSAT(param_d + inlet_d_cv, 28)),t);
   val -= t>>6;
 }
 val = __USAT(val,27);

@@ -7,6 +7,13 @@
       <helpPatch>env.axh</helpPatch>
       <inlets>
          <bool32.rising name="trig" description="trigger"/>
+               <frac32 name="v0_cv" description="v0 CV"/>
+         <frac32 name="tA_cv" description="tA CV"/>
+         <frac32 name="v1_cv" description="v1 CV"/>
+         <frac32 name="tB_cv" description="tB CV"/>
+         <frac32 name="v2_cv" description="v2 CV"/>
+         <frac32 name="tC_cv" description="tC CV"/>
+         <frac32 name="v3_cv" description="v3 CV"/>
       </inlets>
       <outlets>
          <frac32.positive name="out" description="output"/>
@@ -35,42 +42,42 @@ ntrig = 0;
       <code.krate><![CDATA[if ((inlet_trig > 0) && (!ntrig)) {
   time1 = 0;
   phase1 = 1;
-  val = param_v0;
+  val = (__USAT(param_v0 + inlet_v0_cv, 27));
   ntrig = 1;
 }
 else if (phase1 == 1) {
   int32_t t;
-  MTOF(-param_tA,t);
+  MTOF(-(__SSAT(param_tA + inlet_tA_cv, 28)),t);
   time1 += t>>2;
   if (time1>=0)
-     val = param_v0 + (___SMMUL(param_v1-param_v0,time1)<<1);
+     val = (__USAT(param_v0 + inlet_v0_cv, 27)) + (___SMMUL((__USAT(param_v1 + inlet_v1_cv, 27))-(__USAT(param_v0 + inlet_v0_cv, 27)),time1)<<1);
   else {
     phase1 = 2;
-    val = param_v1;
+    val = (__USAT(param_v1 + inlet_v1_cv, 27));
     time1 = 0;
   }
 }
 else if (phase1 == 2) {
   int32_t t;
-  MTOF(-param_tB,t);
+  MTOF(-(__SSAT(param_tB + inlet_tB_cv, 28)),t);
   time1 += t>>2;
   if (time1>=0)
-     val = param_v1 + (___SMMUL(param_v2-param_v1,time1)<<1);
+     val = (__USAT(param_v1 + inlet_v1_cv, 27)) + (___SMMUL((__USAT(param_v2 + inlet_v2_cv, 27))-(__USAT(param_v1 + inlet_v1_cv, 27)),time1)<<1);
   else {
     phase1 = 3;
-    val = param_v2;
+    val = (__USAT(param_v2 + inlet_v2_cv, 27));
     time1 = 0;
   }
 }
 else if (phase1 == 3) {
   int32_t t;
-  MTOF(-param_tC,t);
+  MTOF(-(__SSAT(param_tC + inlet_tC_cv, 28)),t);
   time1 += t>>2;
   if (time1>=0)
-     val = param_v2 + (___SMMUL(param_v3-param_v2,time1)<<1);
+     val = (__USAT(param_v2 + inlet_v2_cv, 27)) + (___SMMUL((__USAT(param_v3 + inlet_v3_cv, 27))-(__USAT(param_v2 + inlet_v2_cv, 27)),time1)<<1);
   else {
     phase1 = 0;
-    val = param_v3;
+    val = (__USAT(param_v3 + inlet_v3_cv, 27));
   }
 }
 if (!(inlet_trig > 0)) ntrig = 0;
