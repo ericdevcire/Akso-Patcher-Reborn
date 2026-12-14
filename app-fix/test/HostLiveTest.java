@@ -94,6 +94,16 @@ public class HostLiveTest {
         p.setAudioBufferSize(32);
         check("AudioBufferSize min 32", p.getAudioBufferSize() == 32);
         check("SUPPORTED_BUFFER_SIZES starts at 32", HostDeviceManager.SUPPORTED_BUFFER_SIZES[0] == 32);
+        p.setAudioInputChannel(3);
+        p.setAudioOutputChannel(5);
+        check("AudioInputChannel getter", p.getAudioInputChannel() == 3);
+        check("AudioOutputChannel getter", p.getAudioOutputChannel() == 5);
+        check("listChannelPairs(1) mono", HostDeviceManager.listChannelPairs(1).size() == 1
+                && "1 (Mono)".equals(HostDeviceManager.listChannelPairs(1).get(0).toString()));
+        check("listChannelPairs(30) pairs", HostDeviceManager.listChannelPairs(30).size() == 15
+                && "1-2".equals(HostDeviceManager.listChannelPairs(30).get(0).toString())
+                && "3-4".equals(HostDeviceManager.listChannelPairs(30).get(1).toString())
+                && "29-30".equals(HostDeviceManager.listChannelPairs(30).get(14).toString()));
         p.setAudioBufferSize(512);
         p.setMidiInputDevice("TestMidiIn");
         p.setMidiOutputDevice("TestMidiOut");

@@ -128,8 +128,9 @@ public class PatchViewSwing extends PatchView {
             c.setOpaque(false);
         }
 
-        layers.add(objectLayerPanel, Integer.valueOf(1));
-        layers.add(netLayerPanel, Integer.valueOf(2));
+        // Cables behind nodes by default
+        layers.add(netLayerPanel, Integer.valueOf(1));
+        layers.add(objectLayerPanel, Integer.valueOf(2));
         layers.add(draggedObjectLayerPanel, Integer.valueOf(3));
         layers.add(selectionRectLayerPanel, Integer.valueOf(4));
 
@@ -364,6 +365,7 @@ public class PatchViewSwing extends PatchView {
             @Override
             public void run() {
                 updateSize();
+                updateAllNetBounds();
             }
         });
     }
@@ -476,16 +478,36 @@ public class PatchViewSwing extends PatchView {
     public void setCordsInBackground(boolean b) {
         if (b) {
             layers.removeAll();
-            layers.add(netLayerPanel, new Integer(1));
-            layers.add(objectLayerPanel, new Integer(2));
-            layers.add(draggedObjectLayerPanel, new Integer(3));
-            layers.add(selectionRectLayerPanel, new Integer(4));
+            layers.add(netLayerPanel, Integer.valueOf(1));
+            layers.add(objectLayerPanel, Integer.valueOf(2));
+            layers.add(draggedObjectLayerPanel, Integer.valueOf(3));
+            layers.add(selectionRectLayerPanel, Integer.valueOf(4));
         } else {
             layers.removeAll();
-            layers.add(objectLayerPanel, new Integer(1));
-            layers.add(netLayerPanel, new Integer(2));
-            layers.add(draggedObjectLayerPanel, new Integer(3));
-            layers.add(selectionRectLayerPanel, new Integer(4));
+            layers.add(objectLayerPanel, Integer.valueOf(1));
+            layers.add(netLayerPanel, Integer.valueOf(2));
+            layers.add(draggedObjectLayerPanel, Integer.valueOf(3));
+            layers.add(selectionRectLayerPanel, Integer.valueOf(4));
+        }
+        layers.revalidate();
+        layers.repaint();
+    }
+
+    public void updateAllNetBounds() {
+        if (objectLayerPanel != null) {
+            for (Component c : objectLayerPanel.getComponents()) {
+                c.validate();
+            }
+        }
+        if (netViews != null) {
+            for (INetView nv : netViews) {
+                if (nv != null) {
+                    nv.updateBounds();
+                }
+            }
+        }
+        if (netLayerPanel != null) {
+            netLayerPanel.repaint();
         }
     }
 
@@ -500,6 +522,11 @@ public class PatchViewSwing extends PatchView {
         } else if (layers.getParent() != null) {
             extentW = layers.getParent().getWidth();
             extentH = layers.getParent().getHeight();
+        }
+        if (extentW <= 0 || extentH <= 0) {
+            s.width = Math.max(s.width, Constants.PATCH_SIZE);
+            s.height = Math.max(s.height, Constants.PATCH_SIZE);
+            return;
         }
         s.width = (s.width > extentW)
                 ? Math.min(Constants.PATCH_SIZE, s.width + Constants.X_GRID)
@@ -635,6 +662,13 @@ public class PatchViewSwing extends PatchView {
 
         @Override
         protected void updateUI(List<INetView> views) {
+            updateAllNetBounds();
+            SwingUtilities.invokeLater(new Runnable() {
+                @Override
+                public void run() {
+                    updateAllNetBounds();
+                }
+            });
         }
 
         @Override

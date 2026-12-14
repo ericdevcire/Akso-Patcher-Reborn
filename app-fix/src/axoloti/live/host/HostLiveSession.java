@@ -218,14 +218,22 @@ public final class HostLiveSession {
                 if (n == null) continue;
                 List<OutletInstance> srcs = n.getSources();
                 if (srcs != null) {
+                    h = (h ^ srcs.size()) * 1099511628211L;
                     for (OutletInstance s : srcs) {
                         h = (h ^ System.identityHashCode(s)) * 1099511628211L;
+                        if (s != null && s.getName() != null) {
+                            h = (h ^ s.getName().hashCode()) * 1099511628211L;
+                        }
                     }
                 }
                 List<InletInstance> dsts = n.getDestinations();
                 if (dsts != null) {
+                    h = (h ^ dsts.size()) * 1099511628211L;
                     for (InletInstance d : dsts) {
                         h = (h ^ System.identityHashCode(d)) * 1099511628211L;
+                        if (d != null && d.getName() != null) {
+                            h = (h ^ d.getName().hashCode()) * 1099511628211L;
+                        }
                     }
                 }
             }

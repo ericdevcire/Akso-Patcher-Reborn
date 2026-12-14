@@ -107,6 +107,9 @@ public class PatchModel extends AbstractModel<PatchController> {
     // Akso fix: names and favourites of the patch presets (the values stay in each parameter's <presets>).
     @Element(required = false)
     PresetBank presetbank;
+    // Akso Reborn: per-node UI micro-graph expanded/collapsed state (host UI metadata only).
+    @Element(required = false)
+    GraphStates graphstates;
     public String FileNamePath; // TODO: move to DocumentRoot property
 
     @Element(required = false)
@@ -303,8 +306,40 @@ public class PatchModel extends AbstractModel<PatchController> {
         return null;
     }
 
+    public Boolean getGraphExpandedState(String instanceName) {
+        return graphstates == null ? null : graphstates.getExpanded(instanceName);
+    }
+
+    public void setGraphExpandedState(String instanceName, boolean expanded) {
+        if (instanceName == null || instanceName.isEmpty()) {
+            return;
+        }
+        if (graphstates == null) {
+            graphstates = new GraphStates();
+        }
+        graphstates.setExpanded(instanceName, expanded);
+    }
+
+    public void renameGraphExpandedState(String oldName, String newName) {
+        if (graphstates != null) {
+            graphstates.rename(oldName, newName);
+        }
+    }
+
     public boolean save(File f) {
         sortByPosition();
+        if (graphstates != null) {
+            java.util.HashSet<String> validNames = new java.util.HashSet<>();
+            for (IAxoObjectInstance o : objectinstances) {
+                if (o != null && o.getInstanceName() != null) {
+                    validNames.add(o.getInstanceName());
+                }
+            }
+            graphstates.prune(validNames);
+            if (graphstates.isEmpty()) {
+                graphstates = null;
+            }
+        }
         Strategy strategy = new AnnotationStrategy();
         Serializer serializer = new Persister(strategy);
         try {

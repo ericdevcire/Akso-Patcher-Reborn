@@ -24,6 +24,7 @@ public class RecentFileMenu extends JMenu {
     }
 
     private void initComponent() {
+        axoloti.ai.AiPatcherMenuBinder.ensureStarted();
         rebuild();
         addMenuListener(new MenuListener() {
             @Override

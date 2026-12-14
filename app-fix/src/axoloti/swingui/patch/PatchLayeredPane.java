@@ -45,6 +45,9 @@ public class PatchLayeredPane extends JLayeredPane implements PatchViewportView 
     public void addNotify() {
         super.addNotify();
         axoloti.live.host.HostLivePatchBinder.attach(this);
+        if (onViewportResized != null) {
+            SwingUtilities.invokeLater(onViewportResized);
+        }
     }
 
     @Override

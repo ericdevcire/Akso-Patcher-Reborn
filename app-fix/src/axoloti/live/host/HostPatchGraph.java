@@ -66,14 +66,23 @@ public final class HostPatchGraph {
 
         // 1. Allocate one Signal per outlet of every active object
         Map<OutletInstance, HostNode.Signal> outletSignals = new HashMap<>();
+        Map<String, HostNode.Signal> outletSignalsByKey = new HashMap<>();
+        Map<String, IAxoObjectInstance> activeObjByName = new HashMap<>();
         Map<IAxoObjectInstance, HostNode.Signal[]> outArrays = new HashMap<>();
         for (IAxoObjectInstance obj : activeObjects) {
+            if (obj.getInstanceName() != null) {
+                activeObjByName.put(obj.getInstanceName(), obj);
+            }
             if (obj instanceof AxoObjectInstance) {
                 List<OutletInstance> outs = ((AxoObjectInstance) obj).getOutletInstances();
                 HostNode.Signal[] arr = new HostNode.Signal[outs != null ? outs.size() : 0];
                 for (int i = 0; i < arr.length; i++) {
+                    OutletInstance outInst = outs.get(i);
                     arr[i] = new HostNode.Signal();
-                    outletSignals.put(outs.get(i), arr[i]);
+                    outletSignals.put(outInst, arr[i]);
+                    if (obj.getInstanceName() != null && outInst != null && outInst.getName() != null) {
+                        outletSignalsByKey.put(obj.getInstanceName() + "\0" + outInst.getName(), arr[i]);
+                    }
                 }
                 outArrays.put(obj, arr);
             } else {
@@ -82,8 +91,10 @@ public final class HostPatchGraph {
         }
 
         // 2. Wire nets: map each destination InletInstance to its source outlet's Signal
-        //    and build dependency edges for topological sort
+        //    (with (instanceName, ioletName) fallback so stale references after overload
+        //    promotion or undo/redo can never produce silent "ghost" connections).
         Map<InletInstance, HostNode.Signal> inletSignals = new HashMap<>();
+        Map<String, HostNode.Signal> inletSignalsByKey = new HashMap<>();
         Map<IAxoObjectInstance, Set<IAxoObjectInstance>> dependents = new HashMap<>();
         Map<IAxoObjectInstance, Integer> inDegree = new HashMap<>();
         for (IAxoObjectInstance obj : activeObjects) {
@@ -104,13 +115,30 @@ public final class HostPatchGraph {
                 }
                 OutletInstance srcOutlet = sources.get(0);
                 HostNode.Signal sig = outletSignals.get(srcOutlet);
+                IAxoObjectInstance srcObj = (srcOutlet != null) ? srcOutlet.getParent() : null;
+                if (sig == null && srcObj != null && srcObj.getInstanceName() != null && srcOutlet.getName() != null) {
+                    sig = outletSignalsByKey.get(srcObj.getInstanceName() + "\0" + srcOutlet.getName());
+                    IAxoObjectInstance resolvedSrc = activeObjByName.get(srcObj.getInstanceName());
+                    if (resolvedSrc != null) {
+                        srcObj = resolvedSrc;
+                    }
+                }
                 if (sig == null) {
                     continue;
                 }
-                IAxoObjectInstance srcObj = srcOutlet.getParent();
                 for (InletInstance dstInlet : dests) {
+                    if (dstInlet == null) {
+                        continue;
+                    }
                     inletSignals.put(dstInlet, sig);
                     IAxoObjectInstance dstObj = dstInlet.getParent();
+                    if (dstObj != null && dstObj.getInstanceName() != null && dstInlet.getName() != null) {
+                        inletSignalsByKey.put(dstObj.getInstanceName() + "\0" + dstInlet.getName(), sig);
+                        IAxoObjectInstance resolvedDst = activeObjByName.get(dstObj.getInstanceName());
+                        if (resolvedDst != null) {
+                            dstObj = resolvedDst;
+                        }
+                    }
                     if (srcObj != null && dstObj != null && srcObj != dstObj
                             && dependents.containsKey(srcObj) && inDegree.containsKey(dstObj)) {
                         if (dependents.get(srcObj).add(dstObj)) {
@@ -164,8 +192,14 @@ public final class HostPatchGraph {
             if (obj instanceof AxoObjectInstance) {
                 List<InletInstance> inList = ((AxoObjectInstance) obj).getInletInstances();
                 ins = new HostNode.Signal[inList != null ? inList.size() : 0];
+                String objName = obj.getInstanceName();
                 for (int i = 0; i < ins.length; i++) {
-                    ins[i] = inletSignals.get(inList.get(i));
+                    InletInstance inInst = inList.get(i);
+                    HostNode.Signal s = inletSignals.get(inInst);
+                    if (s == null && objName != null && inInst != null && inInst.getName() != null) {
+                        s = inletSignalsByKey.get(objName + "\0" + inInst.getName());
+                    }
+                    ins[i] = s;
                 }
             } else {
                 ins = new HostNode.Signal[0];

@@ -50,20 +50,22 @@ public final class HostAudioIO {
         Preferences prefs = Preferences.getPreferences();
         String outDev = prefs.getAudioOutputDevice();
         String inDev = prefs.getAudioInputDevice();
+        int outStartCh = prefs.getAudioOutputChannel();
+        int inStartCh = prefs.getAudioInputChannel();
         int bufferFrames = prefs.getAudioBufferSize();
         // Ensure multiple of BUFSIZE (16), down to 32 frames
         bufferFrames = Math.max(32, (bufferFrames / HostDeviceManager.BUFSIZE) * HostDeviceManager.BUFSIZE);
 
-        AudioFormat stereo = HostDeviceManager.stereoFormat();
-        // macOS CoreAudio DirectAudioDevice stalls below 2048 bytes (512 frames); keep >= 4x headroom above that.
-        int lineBufferBytes = Math.max(2048, bufferFrames * 4 * 4);
-        int inputBufferBytes = Math.max(4096, lineBufferBytes);
+        SourceDataLine sLine = HostDeviceManager.openAudioOutputForChannel(outDev, outStartCh, bufferFrames);
+        TargetDataLine tLine = HostDeviceManager.openAudioInputForChannel(inDev, inStartCh, bufferFrames);
 
-        SourceDataLine sLine = HostDeviceManager.openAudioOutput(outDev, stereo, lineBufferBytes);
-        TargetDataLine tLine = HostDeviceManager.openAudioInput(inDev, inputBufferBytes);
+        final int outChannels = Math.max(1, sLine.getFormat().getChannels());
+        final int outFrameBytes = outChannels * 2;
+        final int outChL = (outStartCh - 1 >= 0 && outStartCh - 1 < outChannels) ? (outStartCh - 1) : 0;
+        final int outChR = (outChL + 1 < outChannels) ? (outChL + 1) : outChL;
 
         // Pre-fill one buffer of silence before starting CoreAudio to prevent startup glitch
-        byte[] prefill = new byte[bufferFrames * 4];
+        byte[] prefill = new byte[bufferFrames * outFrameBytes];
         sLine.start();
         sLine.write(prefill, 0, prefill.length);
         if (tLine != null) {
@@ -86,23 +88,34 @@ public final class HostAudioIO {
         final int framesPerWrite = bufferFrames;
         final TargetDataLine finalIn = tLine;
         final SourceDataLine finalOut = sLine;
-        final boolean inIsStereo = (finalIn != null && finalIn.getFormat().getChannels() >= 2);
+        final int inChannels = (finalIn != null) ? Math.max(1, finalIn.getFormat().getChannels()) : 0;
+        final int inChL = (inChannels > 0 && inStartCh - 1 >= 0 && inStartCh - 1 < inChannels) ? (inStartCh - 1) : 0;
+        final int inChR = (inChannels > 0 && inChL + 1 < inChannels) ? (inChL + 1) : inChL;
 
-        audioThread = new Thread(() -> runLoop(processor, finalOut, finalIn, inIsStereo, framesPerWrite),
+        audioThread = new Thread(() -> runLoop(processor, finalOut, finalIn,
+                outChannels, outChL, outChR, inChannels, inChL, inChR, framesPerWrite),
                 "Akso-HostAudio-DSP");
         audioThread.setPriority(Thread.MAX_PRIORITY);
         audioThread.setDaemon(true);
         audioThread.start();
-        LOG.log(Level.INFO, "[HostAudio] Started (Out={0}, In={1}, Buffer={2} frames @ 48kHz)",
-                new Object[]{outDev, finalIn != null ? inDev : "None", framesPerWrite});
+        LOG.log(Level.INFO, "[HostAudio] Started (Out={0} ch {1}-{2}/{3}, In={4} ch {5}-{6}/{7}, Buffer={8} frames @ 48kHz)",
+                new Object[]{
+                    outDev, outChL + 1, outChR + 1, outChannels,
+                    finalIn != null ? inDev : "None",
+                    finalIn != null ? (inChL + 1) : 0, finalIn != null ? (inChR + 1) : 0, inChannels,
+                    framesPerWrite
+                });
     }
 
     private void runLoop(BlockProcessor processor, SourceDataLine sLine, TargetDataLine tLine,
-            boolean inIsStereo, int framesPerWrite) {
+            int outChannels, int outChL, int outChR,
+            int inChannels, int inChL, int inChR,
+            int framesPerWrite) {
         final int B = HostDeviceManager.BUFSIZE;
         final int blocksPerBuffer = framesPerWrite / B;
-        final byte[] outBytes = new byte[framesPerWrite * 4];
-        final int inFrameBytes = inIsStereo ? 4 : 2;
+        final int outFrameBytes = outChannels * 2;
+        final byte[] outBytes = new byte[framesPerWrite * outFrameBytes];
+        final int inFrameBytes = Math.max(2, inChannels * 2);
         final byte[] inBytes = (tLine != null) ? new byte[framesPerWrite * inFrameBytes] : null;
         // CoreAudio delivers capture data in ~512-frame bursts; only drain truly stale backlog (> 2048 frames).
         final int maxInputBacklogBytes = Math.max(inBytes != null ? inBytes.length * 4 : 0, 2048 * inFrameBytes);
@@ -140,19 +153,16 @@ public final class HostAudioIO {
                 int baseFrame = blk * B;
                 if (hasInput) {
                     for (int i = 0; i < B; i++) {
-                        int fIdx = baseFrame + i;
-                        if (inIsStereo) {
-                            int off = fIdx * 4;
-                            short l = (short) ((inBytes[off] & 0xFF) | (inBytes[off + 1] << 8));
-                            short r = (short) ((inBytes[off + 2] & 0xFF) | (inBytes[off + 3] << 8));
-                            inL[i] = l / 32768.0f;
+                        int baseOff = (baseFrame + i) * inFrameBytes;
+                        int offL = baseOff + inChL * 2;
+                        short l = (short) ((inBytes[offL] & 0xFF) | (inBytes[offL + 1] << 8));
+                        inL[i] = l / 32768.0f;
+                        if (inChR != inChL) {
+                            int offR = baseOff + inChR * 2;
+                            short r = (short) ((inBytes[offR] & 0xFF) | (inBytes[offR + 1] << 8));
                             inR[i] = r / 32768.0f;
                         } else {
-                            int off = fIdx * 2;
-                            short m = (short) ((inBytes[off] & 0xFF) | (inBytes[off + 1] << 8));
-                            float v = m / 32768.0f;
-                            inL[i] = v;
-                            inR[i] = v;
+                            inR[i] = inL[i];
                         }
                         outL[i] = 0f;
                         outR[i] = 0f;
@@ -172,17 +182,21 @@ public final class HostAudioIO {
                     LOG.log(Level.WARNING, "[HostAudio] DSP block error: {0}", ex.getMessage());
                 }
 
-                // 3. Soft-limit, NaN-guard, and pack 16-bit PCM stereo
+                // 3. Soft-limit, NaN-guard, and pack 16-bit PCM into selected output channels
                 for (int i = 0; i < B; i++) {
                     float l = sanitizeAndLimit(outL[i]);
                     float r = sanitizeAndLimit(outR[i]);
                     short pl = (short) (l * 32767.0f);
                     short pr = (short) (r * 32767.0f);
-                    int off = (baseFrame + i) * 4;
-                    outBytes[off] = (byte) (pl & 0xFF);
-                    outBytes[off + 1] = (byte) ((pl >> 8) & 0xFF);
-                    outBytes[off + 2] = (byte) (pr & 0xFF);
-                    outBytes[off + 3] = (byte) ((pr >> 8) & 0xFF);
+                    int baseOff = (baseFrame + i) * outFrameBytes;
+                    int offL = baseOff + outChL * 2;
+                    outBytes[offL] = (byte) (pl & 0xFF);
+                    outBytes[offL + 1] = (byte) ((pl >> 8) & 0xFF);
+                    if (outChR != outChL) {
+                        int offR = baseOff + outChR * 2;
+                        outBytes[offR] = (byte) (pr & 0xFF);
+                        outBytes[offR + 1] = (byte) ((pr >> 8) & 0xFF);
+                    }
                 }
             }
 

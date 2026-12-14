@@ -185,7 +185,7 @@ public class AxoObjectInstanceView extends AxoObjectInstanceViewAbstract {
         if (!MicroGraphFactory.supports(getDModel()) || this.graphExpanded == expanded) {
             return;
         }
-        toggleGraphExpanded();
+        toggleGraphExpanded(true);
     }
 
     public boolean isGraphExpanded() {
@@ -193,7 +193,17 @@ public class AxoObjectInstanceView extends AxoObjectInstanceViewAbstract {
     }
 
     private void toggleGraphExpanded() {
+        toggleGraphExpanded(true);
+    }
+
+    private void toggleGraphExpanded(boolean persist) {
         graphExpanded = !graphExpanded;
+        if (persist) {
+            axoloti.patch.PatchModel pm = getDModel().getParent();
+            if (pm != null) {
+                pm.setGraphExpandedState(getDModel().getInstanceName(), graphExpanded);
+            }
+        }
         if (graphExpanded) {
             if (microGraph == null) {
                 microGraph = MicroGraphFactory.create(getDModel());
@@ -343,9 +353,17 @@ public class AxoObjectInstanceView extends AxoObjectInstanceViewAbstract {
         add(p_parameterViews);
         add(p_displayViews);
 
-        // Auto-expand granular cloud graph so its multi-point canvas is immediately visible
-        if (MicroGraphFactory.autoExpandByDefault(getDModel())) {
-            toggleGraphExpanded();
+        // Restore saved expanded/collapsed state from patch, or fall back to default
+        Boolean savedExpanded = null;
+        axoloti.patch.PatchModel pm = getDModel().getParent();
+        if (pm != null) {
+            savedExpanded = pm.getGraphExpandedState(getDModel().getInstanceName());
+        }
+        boolean shouldExpand = (savedExpanded != null)
+                ? savedExpanded.booleanValue()
+                : MicroGraphFactory.autoExpandByDefault(getDModel());
+        if (shouldExpand && MicroGraphFactory.supports(getDModel())) {
+            toggleGraphExpanded(false);
         } else {
             resizeToGrid();
         }
@@ -560,6 +578,11 @@ public class AxoObjectInstanceView extends AxoObjectInstanceViewAbstract {
                 || AxoObjectInstance.OBJ_INST_AUTHOR.is(evt)
                 || AxoObjectInstance.OBJ_INST_LICENSE.is(evt)) {
             updateTooltext();
+        } else if (axoloti.patch.object.AxoObjectInstanceAbstract.OBJ_INSTANCENAME.is(evt)) {
+            axoloti.patch.PatchModel pm = getDModel().getParent();
+            if (pm != null && evt.getOldValue() instanceof String && evt.getNewValue() instanceof String) {
+                pm.renameGraphExpandedState((String) evt.getOldValue(), (String) evt.getNewValue());
+            }
         }
     }
 

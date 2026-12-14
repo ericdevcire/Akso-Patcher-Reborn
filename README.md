@@ -11,6 +11,7 @@ Fixes, modern UI, standalone host Live engine, and new DSP objects for **Akso** 
 - [Quick install](#quick-install)
 - [What's new](#whats-new)
   - [Standalone Live mode (without Akso Core)](#standalone-live-mode-without-akso-core)
+  - [AI Assistant & Local Patcher HTTP API](#ai-assistant--local-patcher-http-api)
   - [Redesigned UI & interactive micro-graphs](#redesigned-ui--interactive-micro-graphs)
   - [Reborn object suite & factory CV inlets](#reborn-object-suite--factory-cv-inlets)
   - [Whole-patch presets & MIDI switching](#whole-patch-presets--midi-switching)
@@ -22,8 +23,9 @@ Fixes, modern UI, standalone host Live engine, and new DSP objects for **Akso** 
 
 ## Overview & Credits
 
-- **Standalone Live mode (no Core required)**: run patches live on your computer with 48 kHz stereo host Audio/MIDI, **unlocked live editing** (atomic hot-swap when adding/deleting objects or cables), and automatic switch-over when an Akso Core connects.
-- **Redesigned UI, object favourites & micro-graphs**: Light / Dark themes, vector controls and Bezier cables, clickable favourite stars + virtual **Favorites** and **Reborn** folders in the object selector, collapsible host-side micro-graphs (0 % Core DSP), and a playable 2-octave MIDI keyboard inside `midi/in/keyb*`.
+- **Standalone Live mode (no Core required)**: run patches live on your computer with 48 kHz stereo host Audio/MIDI (multi-channel pair selection, 32–1024 frame buffers), **unlocked live editing** (atomic hot-swap when adding/deleting objects or cables), and automatic switch-over when an Akso Core connects.
+- **AI Assistant & Local Patcher HTTP API**: embedded **AI** menu (`Cmd/Ctrl+Shift+I`) with auto-detection for local CLIs, local LLM servers, and cloud APIs to build/edit patches or generate custom `.axo` objects, plus a local HTTP/JSON API (`127.0.0.1:8765`) for external agents/scripts.
+- **Redesigned UI, object favourites & micro-graphs**: Light / Dark themes, vector controls, cables behind nodes with magnetic snap and port-preserving object replacement, clickable favourite stars + virtual **Favorites** and **Reborn** folders, persisted collapsible micro-graphs (0 % Core DSP), and a playable 2-octave MIDI keyboard inside `midi/in/keyb*`.
 - **Reborn object suite & factory CV inlets**: 4-track creative looper, 4-head tape instrument, granular processor, hybrid & resonator oscs, morphing osc/LFO, quad drift LFO, probabilistic ADSR, 4-character VCF, host-side parameter automation looper, MIDI patch/preset switching, NAM A2-Lite amp & cab IR (installed directly into Factory), plus `*_cv` inlets added to ~60 factory objects.
 - **Fixes & compatibility**: 16 app, library, and optional firmware fixes (SD card reads, Mutable Instruments, Axoloti factory & community patches, Java 21 Metal renderer, knob drag & alignment).
 
@@ -60,13 +62,22 @@ Run patches live directly on your computer with **no Akso Core connected**:
 - **Audio & MIDI engine**: 48 kHz stereo via `javax.sound.sampled` (`HostAudioIO`, 16-sample k-rate blocks / 3,000 Hz, NaN guard, soft limiter, DSP load meter) and `javax.sound.midi` (`HostMidiIO`, lock-free queue for external/virtual MIDI and on-screen keyboards).
 - **Unlocked live editing (hot-swap)**: patches stay **unlocked** in `Live (Host)` mode. Adding, deleting, or rewiring objects and cables atomically hot-swaps the topologically sorted graph (`HostPatchGraph`) while preserving existing node states, subpatches/polyphony, shared delays, and tables.
 - **Host DSP node library** (`HostNodeRegistry`, 7 modules): covers Audio/MIDI (`audio/*`, `midi/in/*`, `midi/out/*`), Oscillators (`osc/*`, Braids, `osc_morph`, `osc_hybrid`, `osc_reson`, noise), Filters (`filter/*`, `kfilter/*`, `vcf_character`), Envelopes/LFOs (`env/*`, `pulse/*`, `lfo/*`, `lfo_morph`, `drift_quad`, `adsr_chance`), Mix/Dyn/Dist (`mix/*`, `gain/*`, `dyn/*`, `dist/*`, `spat/*`), Effects (`delay/*`, `reverb/*`, `fx/*`, `creative_looper`, `tape_heads`, `granular`, `nam/*`), and Utilities/Displays (subpatch I/O, VU/scope/bar displays, `ctrl/*`, `const/*`, `math/*`, `logic/*`, `conv/*`, `mux/demux/sel`, `rand/*`, `timer/*`, `table/*`, local `wave/*`). Unmapped community objects fall back to a non-crashing passthrough node.
-- **Preferences**: *File > Preferences* adds a **Host Audio & MIDI (Live without Core)** panel for Audio Out (with a 440 Hz **Test Audio** button), Audio In, Buffer size (`128`/`256`/`512`/`1024`), MIDI In (*All*, port, or *None*), MIDI Out, and **Refresh**. Saving reloads devices live.
+- **Preferences**: *File > Preferences* adds a **Host Audio & MIDI (Live without Core)** panel for Audio Out & In with **channel pair selection** (multi-channel interfaces), a 440 Hz **Test Audio** button, Buffer size (`32`/`64`/`128`/`256`/`512`/`1024` frames), MIDI In (*All*, port, or *None*), MIDI Out, and **Refresh**. Saving reloads devices live.
+
+### AI Assistant & Local Patcher HTTP API
+
+Embedded **AI** menu (`Cmd/Ctrl+Shift+I` in patch and main windows, `axoloti.ai.*`) to generate or edit patches and custom `.axo` objects directly inside Akso:
+
+- **Auto-detected providers** (`AiAgentDetector`): local CLIs (`claude`, `gemini`, `codex`, `opencode`, `aider`), local LLM HTTP servers (`Ollama`, `LM Studio`, `Jan`, `llama.cpp`), and Cloud APIs (Anthropic Claude, Google Gemini, OpenAI, Custom OpenAI-compatible). Configurable in *Preferences > AI Agent & Patcher API* (*Detect* / *Test* buttons, model, endpoint, API key).
+- **Interactive Assistant** (`AiAssistantDialog`): *Current Patch*, *New Patch*, and *Custom Object (.axo)* modes, starter chips, *Inspect Patch*, and one-click JSON plan application.
+- **Local Patcher HTTP API** (`PatcherHttpApiServer`, default `http://127.0.0.1:8765/api/status`, toggleable in Preferences): lets external AI agents, MCP bridges, or scripts inspect and edit patches live (`GET /api/status`, `/api/patches`, `/api/patch`, `/api/objects/search`, `/api/objects/info`; `POST /api/patch/new`, `/api/patch/apply`, `/api/patch/object`, `/api/patch/connect`, `/api/patch/param`, `/api/objects/create`, `/api/ai/prompt`; `DELETE /api/patch/object`).
 
 ### Redesigned UI & interactive micro-graphs
 
-- **Themes & vector UI**: Light (default) and Dark themes (`Theme.java`, XML-compatible with upstream), anti-aliased controls/displays, Bezier patch cables (`NetView`), and a live-synced *File > Open Recent* submenu (`RecentFileMenu`).
+- **Themes & vector UI**: Light (default) and Dark themes (`Theme.java`, XML-compatible with upstream), anti-aliased controls/displays, live-synced *File > Open Recent* submenu (`RecentFileMenu`).
+- **Improved cables & node replacement**: Bezier patch cables (`NetView`) render behind nodes by default, with widened hit zones, 20 px magnetic snap, live target highlighting, and ghost-cable prevention (`IoletInstanceView`). Replacing an object (`RebornPatchController`) preserves audio (`frac32buffer`) connections even across differing port names (e.g. `in`/`out` ↔ `inL`/`inR`/`outL`/`outR`, `wave` ↔ `out`, mono ↔ stereo).
 - **Object selector: Favourites & virtual `Reborn` folder** (`ObjectSearchFrame`): click the star on the left of any object in the search list to favourite/unfavourite it (persisted in `Preferences`). Two virtual folders — **Favorites** and **Reborn** — sit at the top of the category tree for quick access, while Reborn objects also live in their native Factory categories.
-- **Interactive micro-graphs**: collapsible host-side visualizations embedded inside objects (`MicroGraphFactory`, **0 % Core DSP**), covering oscillators, LFOs, filters, envelopes, dynamics, distortion/NAM, delays, reverbs, mixers, granular, and loopers.
+- **Interactive micro-graphs**: collapsible host-side visualizations embedded inside objects (`MicroGraphFactory`, **0 % Core DSP**), covering oscillators, LFOs, filters, envelopes, dynamics, distortion/NAM, delays, reverbs, mixers, granular, and loopers. Per-node expanded/collapsed states are saved in the `.axp` (`GraphStates`).
 - **Playable MIDI keyboard**: `midi/in/keyb*` nodes include a retractable 2-octave keyboard (`KeyboardMicroGraph`, glissando drag, vertical velocity, ◀/▶ octave shift) routing live to either the Akso Core or Host Live.
 
 ### Reborn object suite & factory CV inlets
@@ -141,9 +152,9 @@ All Mutable Instruments ports (**Braids**, **Clouds**, **Rings**, **Elements**, 
 ```text
 install.sh                   macOS install / uninstall script
 app-fix/
-  src/axoloti/…              Java fix sources (80 classes: codegen, presets, UI, favourites & micro-graphs, Host Live & DSP nodes)
+  src/axoloti/…              Java fix sources (95 classes: codegen, presets, UI, favourites, micro-graphs, AI & HTTP API, Host Live)
   akso-fix.jar               compiled overlay jar (Java 8, loaded before Axoloti.jar; rebuild via app-fix/build.sh)
-  test/                      PresetTest.java, HostLiveTest.java
+  test/                      PresetTest.java, HostLiveTest.java, AiApiTest.java
 firmware-fix/                SD-card firmware fix sources, firmware.patch, build.sh, built axoloti.bin/.elf
 libraries/                   complete akso-factory (797 files) & akso-community (4,044 files) + .patch diffs + AUTHORS
 objects/factory/             Reborn objects installed into Factory (ctrl, env, filter, fx, lfo, midi/in, nam, osc)
@@ -162,6 +173,10 @@ tools/                       bank.py, midi_send.swift, nam2akso.py, runtest.sh, 
 R=/Applications/Akso.app/Contents/Resources; T=$(mktemp -d)
 javac --release 8 -nowarn -cp $R/akso-fix.jar:$R/Axoloti.jar -d $T app-fix/test/HostLiveTest.java
 (cd $R && jre/bin/java -cp akso-fix.jar:Axoloti.jar:$T HostLiveTest)
+
+# Automated AI API & HTTP server test (no board required)
+javac --release 8 -nowarn -cp $R/akso-fix.jar:$R/Axoloti.jar -d $T app-fix/test/AiApiTest.java
+(cd $R && jre/bin/java -cp akso-fix.jar:Axoloti.jar:$T AiApiTest)
 
 # Automated Preset test (no board required)
 javac --release 8 -nowarn -cp $R/akso-fix.jar:$R/Axoloti.jar -d $T app-fix/test/PresetTest.java

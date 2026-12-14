@@ -95,6 +95,12 @@ public class Preferences {
     private String AudioOutputDevice;
 
     @Element(required = false)
+    private Integer AudioInputChannel;
+
+    @Element(required = false)
+    private Integer AudioOutputChannel;
+
+    @Element(required = false)
     private Integer AudioBufferSize;
 
     @Element(required = false)
@@ -121,6 +127,24 @@ public class Preferences {
     @Element(required = false)
     private Boolean mouseWheelPanEnabled;
 
+    @Element(required = false)
+    private String AiProviderId;
+
+    @Element(required = false)
+    private String AiModel;
+
+    @Element(required = false)
+    private String AiEndpoint;
+
+    @Element(required = false)
+    private String AiApiKey;
+
+    @Element(required = false)
+    private Boolean AiApiServerEnabled;
+
+    @Element(required = false)
+    private Integer AiApiServerPort;
+
     @ElementMap(required = false, entry = "Boards", key = "cpuid", attribute = true, inline = true)
     private HashMap<String, String> BoardNames;
 
@@ -139,6 +163,7 @@ public class Preferences {
     private static final CopyOnWriteArrayList<Runnable> hostAudioMidiListeners = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<Runnable> recentFilesListeners = new CopyOnWriteArrayList<>();
     private static final CopyOnWriteArrayList<Runnable> favoriteObjectsListeners = new CopyOnWriteArrayList<>();
+    private static final CopyOnWriteArrayList<Runnable> aiConfigListeners = new CopyOnWriteArrayList<>();
 
     protected Preferences() {
         if (CurrentFileDirectory == null) {
@@ -297,6 +322,38 @@ public class Preferences {
             return;
         }
         AudioOutputDevice = val;
+        setDirty();
+    }
+
+    public int getAudioInputChannel() {
+        if (AudioInputChannel == null || AudioInputChannel < 1 || AudioInputChannel > 256) {
+            return 1;
+        }
+        return AudioInputChannel;
+    }
+
+    public void setAudioInputChannel(int startChannel) {
+        int clamped = Math.max(1, Math.min(256, startChannel));
+        if (AudioInputChannel != null && AudioInputChannel == clamped) {
+            return;
+        }
+        AudioInputChannel = clamped;
+        setDirty();
+    }
+
+    public int getAudioOutputChannel() {
+        if (AudioOutputChannel == null || AudioOutputChannel < 1 || AudioOutputChannel > 256) {
+            return 1;
+        }
+        return AudioOutputChannel;
+    }
+
+    public void setAudioOutputChannel(int startChannel) {
+        int clamped = Math.max(1, Math.min(256, startChannel));
+        if (AudioOutputChannel != null && AudioOutputChannel == clamped) {
+            return;
+        }
+        AudioOutputChannel = clamped;
         setDirty();
     }
 
@@ -723,5 +780,106 @@ public class Preferences {
             return Boolean.FALSE;
         }
         return mouseWheelPanEnabled;
+    }
+
+    // --- AI Agent & Patcher API preferences ---
+
+    public static void addAiConfigListener(Runnable r) {
+        if (r != null) {
+            aiConfigListeners.addIfAbsent(r);
+        }
+    }
+
+    public static void removeAiConfigListener(Runnable r) {
+        aiConfigListeners.remove(r);
+    }
+
+    public void notifyAiConfigChanged() {
+        for (Runnable r : aiConfigListeners) {
+            try {
+                r.run();
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    public String getAiProviderId() {
+        return AiProviderId != null ? AiProviderId : "";
+    }
+
+    public void setAiProviderId(String id) {
+        String v = id != null ? id.trim() : "";
+        if (Objects.equals(AiProviderId, v)) {
+            return;
+        }
+        AiProviderId = v;
+        setDirty();
+    }
+
+    public String getAiModel() {
+        return AiModel != null ? AiModel : "";
+    }
+
+    public void setAiModel(String model) {
+        String v = model != null ? model.trim() : "";
+        if (Objects.equals(AiModel, v)) {
+            return;
+        }
+        AiModel = v;
+        setDirty();
+    }
+
+    public String getAiEndpoint() {
+        return AiEndpoint != null ? AiEndpoint : "";
+    }
+
+    public void setAiEndpoint(String endpoint) {
+        String v = endpoint != null ? endpoint.trim() : "";
+        if (Objects.equals(AiEndpoint, v)) {
+            return;
+        }
+        AiEndpoint = v;
+        setDirty();
+    }
+
+    public String getAiApiKey() {
+        return AiApiKey != null ? AiApiKey : "";
+    }
+
+    public void setAiApiKey(String key) {
+        String v = key != null ? key.trim() : "";
+        if (Objects.equals(AiApiKey, v)) {
+            return;
+        }
+        AiApiKey = v;
+        setDirty();
+    }
+
+    public boolean isAiApiServerEnabled() {
+        return AiApiServerEnabled == null || AiApiServerEnabled.booleanValue();
+    }
+
+    public void setAiApiServerEnabled(boolean enabled) {
+        if (AiApiServerEnabled != null && AiApiServerEnabled.booleanValue() == enabled) {
+            return;
+        }
+        AiApiServerEnabled = Boolean.valueOf(enabled);
+        setDirty();
+    }
+
+    public int getAiApiServerPort() {
+        if (AiApiServerPort == null || AiApiServerPort.intValue() < 1024 || AiApiServerPort.intValue() > 65535) {
+            return 8765;
+        }
+        return AiApiServerPort.intValue();
+    }
+
+    public void setAiApiServerPort(int port) {
+        int clamped = (port >= 1024 && port <= 65535) ? port : 8765;
+        if (AiApiServerPort != null && AiApiServerPort.intValue() == clamped) {
+            return;
+        }
+        AiApiServerPort = Integer.valueOf(clamped);
+        setDirty();
     }
 }

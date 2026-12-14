@@ -1,0 +1,284 @@
+<patch appVersion="3.0.1">
+   <obj type="midi/in/keyb" uuid="53b04874696932f38aceaa168bd5d9efb743716d" name="keyb_1" x="14" y="14">
+      <params/>
+      <attribs/>
+   </obj>
+   <obj type="env/adsr" uuid="d1dbcc5fa6f87b98a6a91c87fd44acee5e690bac" name="AMP ENV" x="252" y="14">
+      <params>
+         <frac32.s.map name="a" onParent="false" value="-27.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.s.map name="d" onParent="false" value="0.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="s" onParent="false" value="64.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.s.map name="r" onParent="false" value="47.0">
+            <presets/>
+         </frac32.s.map>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="osc/osc_morph" uuid="4e8b2c19d7a34f60b12e9a4c5f08d312a7e4b901" name="osc_morph_1" x="406" y="14">
+      <params>
+         <frac32.s.map name="pitch" onParent="false" value="0.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="morph" onParent="false" value="43.267605633802816">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="fm_amt" onParent="false" value="1.0">
+            <presets/>
+         </frac32.u.map>
+         <int32.hradio name="fm_mode" onParent="false" value="0">
+            <presets/>
+         </int32.hradio>
+         <frac32.u.map name="ring_amt" onParent="false" value="0.0">
+            <presets/>
+         </frac32.u.map>
+         <int32.hradio name="ring_mode" onParent="false" value="0">
+            <presets/>
+         </int32.hradio>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="ctrl/dial p" uuid="cc5d2846c3d50e425f450c4b9851371b54f4d674" name="VOL" x="938" y="70">
+      <params>
+         <frac32.u.map name="value" onParent="false" value="64.0">
+            <presets/>
+         </frac32.u.map>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="filter/vcf_character" uuid="3a7c9e15b4d24f88a1e6c903f5d2b741e8a3c604" name="vcf_character_1" x="756" y="126">
+      <params>
+         <frac32.s.map name="pitch" onParent="false" value="0.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="reso" onParent="false" value="39.38461538461539">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="drive" onParent="false" value="0.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="keytrack" onParent="false" value="64.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.s.map name="env_amt" onParent="false" value="0.0">
+            <presets/>
+         </frac32.s.map>
+         <int32.hradio name="character" onParent="false" value="0">
+            <presets/>
+         </int32.hradio>
+         <int32.hradio name="mode" onParent="false" value="0">
+            <presets/>
+         </int32.hradio>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="mix/mix 4" uuid="e6f9a0cc7aadc1b89516143cf1ccb79b3538d05a" name="mix_1" x="630" y="154">
+      <params>
+         <frac32.u.map name="gain1" onParent="false" value="30.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="gain2" onParent="false" value="34.5">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="gain3" onParent="false" value="64.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="gain4" onParent="false" value="9.0">
+            <presets/>
+         </frac32.u.map>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="gain/vca" uuid="a9f2dcd18043e2f47364e45cb8814f63c2a37c0d" name="vca_1" x="938" y="168">
+      <params/>
+      <attribs/>
+   </obj>
+   <obj type="gain/vca" uuid="a9f2dcd18043e2f47364e45cb8814f63c2a37c0d" name="vca_2" x="1022" y="168">
+      <params/>
+      <attribs/>
+   </obj>
+   <obj type="delay/echo fdbk mix" uuid="15716b14ebe691010ccfd54af72ea23232a843c6" name="echo_1" x="1106" y="182">
+      <params>
+         <frac32.u.map name="mix" onParent="false" value="10.5">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="feedback" onParent="false" value="49.5">
+            <presets/>
+         </frac32.u.map>
+      </params>
+      <attribs>
+         <spinner attributeName="delaylength" value="5877"/>
+      </attribs>
+   </obj>
+   <obj type="audio/out stereo" uuid="a1ca7a567f535acc21055669829101d3ee7f0189" name="out_1" x="1274" y="210">
+      <params/>
+      <attribs/>
+   </obj>
+   <obj type="env/adsr" uuid="d1dbcc5fa6f87b98a6a91c87fd44acee5e690bac" name="FILTER ENV" x="252" y="280">
+      <params>
+         <frac32.s.map name="a" onParent="false" value="25.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.s.map name="d" onParent="false" value="10.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="s" onParent="false" value="64.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.s.map name="r" onParent="false" value="-64.0">
+            <presets/>
+         </frac32.s.map>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="osc/osc_morph" uuid="4e8b2c19d7a34f60b12e9a4c5f08d312a7e4b901" name="osc_morph_2" x="406" y="392">
+      <params>
+         <frac32.s.map name="pitch" onParent="false" value="12.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="morph" onParent="false" value="28.845070422535212">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="fm_amt" onParent="false" value="1.0">
+            <presets/>
+         </frac32.u.map>
+         <int32.hradio name="fm_mode" onParent="false" value="0">
+            <presets/>
+         </int32.hradio>
+         <frac32.u.map name="ring_amt" onParent="false" value="0.0">
+            <presets/>
+         </frac32.u.map>
+         <int32.hradio name="ring_mode" onParent="false" value="0">
+            <presets/>
+         </int32.hradio>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="osc/osc_morph" uuid="4e8b2c19d7a34f60b12e9a4c5f08d312a7e4b901" name="osc_morph_4" x="588" y="756">
+      <params>
+         <frac32.s.map name="pitch" onParent="false" value="0.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="morph" onParent="false" value="64.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="fm_amt" onParent="false" value="1.0">
+            <presets/>
+         </frac32.u.map>
+         <int32.hradio name="fm_mode" onParent="false" value="0">
+            <presets/>
+         </int32.hradio>
+         <frac32.u.map name="ring_amt" onParent="false" value="0.0">
+            <presets/>
+         </frac32.u.map>
+         <int32.hradio name="ring_mode" onParent="false" value="0">
+            <presets/>
+         </int32.hradio>
+      </params>
+      <attribs/>
+   </obj>
+   <obj type="osc/osc_morph" uuid="4e8b2c19d7a34f60b12e9a4c5f08d312a7e4b901" name="osc_morph_3" x="406" y="770">
+      <params>
+         <frac32.s.map name="pitch" onParent="false" value="-12.0">
+            <presets/>
+         </frac32.s.map>
+         <frac32.u.map name="morph" onParent="false" value="0.0">
+            <presets/>
+         </frac32.u.map>
+         <frac32.u.map name="fm_amt" onParent="false" value="1.0">
+            <presets/>
+         </frac32.u.map>
+         <int32.hradio name="fm_mode" onParent="false" value="0">
+            <presets/>
+         </int32.hradio>
+         <frac32.u.map name="ring_amt" onParent="false" value="0.0">
+            <presets/>
+         </frac32.u.map>
+         <int32.hradio name="ring_mode" onParent="false" value="0">
+            <presets/>
+         </int32.hradio>
+      </params>
+      <attribs/>
+   </obj>
+   <nets>
+      <net>
+         <source obj="echo_1" outlet="out"/>
+         <dest obj="out_1" inlet="left"/>
+         <dest obj="out_1" inlet="right"/>
+      </net>
+      <net>
+         <source obj="keyb_1" outlet="gate"/>
+         <dest obj="AMP ENV" inlet="gate"/>
+         <dest obj="FILTER ENV" inlet="gate"/>
+      </net>
+      <net>
+         <source obj="AMP ENV" outlet="env"/>
+         <dest obj="vca_1" inlet="v"/>
+      </net>
+      <net>
+         <source obj="VOL" outlet="out"/>
+         <dest obj="vca_2" inlet="v"/>
+      </net>
+      <net>
+         <source obj="vca_2" outlet="o"/>
+         <dest obj="echo_1" inlet="in"/>
+      </net>
+      <net>
+         <source obj="keyb_1" outlet="note"/>
+         <dest obj="osc_morph_1" inlet="pitch"/>
+         <dest obj="osc_morph_2" inlet="pitch"/>
+         <dest obj="osc_morph_3" inlet="pitch"/>
+         <dest obj="osc_morph_4" inlet="pitch"/>
+      </net>
+      <net>
+         <source obj="FILTER ENV" outlet="env"/>
+         <dest obj="vcf_character_1" inlet="pitch_cv"/>
+      </net>
+      <net>
+         <source obj="mix_1" outlet="out"/>
+         <dest obj="vcf_character_1" inlet="in"/>
+      </net>
+      <net>
+         <source obj="osc_morph_2" outlet="wave"/>
+         <dest obj="mix_1" inlet="in2"/>
+      </net>
+      <net>
+         <source obj="osc_morph_1" outlet="wave"/>
+         <dest obj="mix_1" inlet="in1"/>
+      </net>
+      <net>
+         <source obj="osc_morph_3" outlet="wave"/>
+         <dest obj="mix_1" inlet="in3"/>
+      </net>
+      <net>
+         <source obj="osc_morph_4" outlet="wave"/>
+         <dest obj="mix_1" inlet="in4"/>
+      </net>
+      <net>
+         <source obj="vca_1" outlet="o"/>
+         <dest obj="vca_2" inlet="a"/>
+      </net>
+      <net>
+         <source obj="vcf_character_1" outlet="out"/>
+         <dest obj="vca_1" inlet="a"/>
+      </net>
+   </nets>
+   <settings>
+      <subpatchmode>no</subpatchmode>
+   </settings>
+   <notes><![CDATA[]]></notes>
+   <windowPos>
+      <x>283</x>
+      <y>108</y>
+      <width>1373</width>
+      <height>1136</height>
+   </windowPos>
+   <graphstates>
+      <node name="keyb_1" expanded="true"/>
+   </graphstates>
+</patch>

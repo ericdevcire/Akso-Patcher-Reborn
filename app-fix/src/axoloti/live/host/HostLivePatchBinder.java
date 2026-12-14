@@ -59,6 +59,10 @@ public final class HostLivePatchBinder {
         }
         final JCheckBox cbLive = getField(frame, "jCheckBoxLive", JCheckBox.class);
         final JCheckBoxMenuItem miLive = getField(frame, "jCheckBoxMenuItemLive", JCheckBoxMenuItem.class);
+        final JCheckBoxMenuItem miCordsBg = getField(frame, "jCheckBoxMenuItemCordsInBackground", JCheckBoxMenuItem.class);
+        if (miCordsBg != null) {
+            miCordsBg.setSelected(true);
+        }
 
         final Runnable refreshLiveUI = () -> {
             boolean coreConnected = CConnection.getConnection().isConnected();
@@ -77,6 +81,7 @@ public final class HostLivePatchBinder {
 
         // Initial state
         refreshLiveUI.run();
+        axoloti.ai.AiPatcherMenuBinder.attachToPatchFrame(frame);
 
         // Keep enabled whenever connection state changes (run after PatchFrame's own showConnect1)
         final ConnectionStatusListener listener = new ConnectionStatusListener() {
