@@ -73,8 +73,9 @@ public final class UtilityDisplayNodes {
         }
 
         // Math
-        if (t.startsWith("math/")) {
-            return new MathNode(inst, t.substring("math/".length()));
+        if (t.startsWith("math/") || t.contains("/math/")) {
+            int idx = t.indexOf("math/");
+            return new MathNode(inst, t.substring(idx + "math/".length()));
         }
 
         // Logic
@@ -474,11 +475,37 @@ public final class UtilityDisplayNodes {
                 setOutNorm(0, (float) Math.sin(inNorm(0) * HostDspMath.TWO_PI));
             } else if (op.startsWith("cos")) {
                 setOutNorm(0, (float) Math.cos(inNorm(0) * HostDspMath.TWO_PI));
-            } else if (op.startsWith("glide")) {
+            } else if (op.startsWith("glide") || op.startsWith("smooth")) {
                 float target = inAkso(0);
                 float rate = 1.0f - HostDspMath.clamp(paramNorm(0, 0.5f), 0f, 0.995f);
                 glideState += (0.005f + rate * 0.25f) * (target - glideState);
                 setOutAkso(0, glideState);
+            } else if (op.startsWith("map")) {
+                // TSG/math/map: maps unipolar input [0..1] to [a..b]
+                float a = paramAkso("a", paramAkso(0, 0f));
+                float b = paramAkso("b", paramAkso(1, 64f));
+                float t = HostDspMath.clamp(inNorm(0), 0f, 1f);
+                setOutAkso(0, a + (b - a) * t);
+            } else if (op.startsWith(">>")) {
+                int shift = HostDspMath.clampInt(attrInt("shift", 1), 0, 16);
+                float scale = 1.0f / (float) (1 << shift);
+                if (audioMode) {
+                    float[] a = inAudio(0), o = outAudio(0);
+                    for (int i = 0; i < B; i++) o[i] = a[i] * scale;
+                    syncOutAudioToAkso(0);
+                } else {
+                    setOutAkso(0, inAkso(0) * scale);
+                }
+            } else if (op.startsWith("<<")) {
+                int shift = HostDspMath.clampInt(attrInt("shift", 1), 0, 8);
+                float scale = (float) (1 << shift);
+                if (audioMode) {
+                    float[] a = inAudio(0), o = outAudio(0);
+                    for (int i = 0; i < B; i++) o[i] = HostDspMath.softClip(a[i] * scale);
+                    syncOutAudioToAkso(0);
+                } else {
+                    setOutAkso(0, inAkso(0) * scale);
+                }
             } else if (op.startsWith("quantize")) {
                 int bits = Math.max(1, attrInt("bits", 4));
                 float step = 64.0f / (1 << bits);

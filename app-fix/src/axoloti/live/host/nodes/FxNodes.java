@@ -18,10 +18,10 @@ public final class FxNodes {
     }
 
     public static HostNode create(IAxoObjectInstance inst, String t) {
-        if (t.startsWith("delay/write")) {
+        if (t.startsWith("delay/write") || t.contains("/delay/write")) {
             return new DelayWriteNode(inst);
         }
-        if (t.startsWith("delay/read")) {
+        if (t.startsWith("delay/read") || t.contains("/delay/read")) {
             return new DelayReadNode(inst);
         }
         if (t.startsWith("delay/echo")) {
@@ -30,7 +30,7 @@ public final class FxNodes {
         if (t.startsWith("delay/mtod")) {
             return new MtodNode(inst);
         }
-        if (t.startsWith("reverb/") || t.contains("reverb") || t.contains("lmnts rev") || t.contains("diffuser")) {
+        if (t.startsWith("reverb/") || t.contains("reverb") || t.contains("lmnts rev") || t.contains("diffuser") || t.contains("fdn") || t.contains("freeverb")) {
             return new Fdn4ReverbNode(inst);
         }
         if (t.contains("granular") || t.startsWith("fx/clds/")) {
@@ -42,7 +42,7 @@ public final class FxNodes {
         if (t.contains("creative_looper")) {
             return new CreativeLooperNode(inst);
         }
-        if (t.contains("rngs/chorus") || t.contains("rngs/ensemble")) {
+        if (t.contains("chorus") || t.contains("ensemble") || t.contains("flanger") || t.contains("phaser")) {
             return new ChorusEnsembleNode(inst, t.contains("ensemble"));
         }
         if (t.startsWith("fx/rngs/") || t.startsWith("fx/lmnts/")) {
@@ -59,6 +59,9 @@ public final class FxNodes {
         }
         if (t.contains("nam/cab")) {
             return new NamCabNode(inst);
+        }
+        if (t.startsWith("delay/") || t.startsWith("fx/delay") || t.startsWith("fx/echo")) {
+            return new EchoNode(inst, true, true);
         }
         return null;
     }

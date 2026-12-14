@@ -30,6 +30,38 @@ public final class HostNodeRegistry {
         String rawType = (inst != null && inst.getTypeName() != null) ? inst.getTypeName() : "";
         String t = rawType.toLowerCase();
 
+        HostNode n = dispatch(inst, t);
+        if (n != null) {
+            return n;
+        }
+
+        // Community objects use "<author>/<category>/..." prefixes (e.g. sss/osc/..., tsg/filter/..., phi/lfo/...).
+        // Strip the author prefix and normalize common community category aliases so they route to real DSP nodes.
+        int slash = t.indexOf('/');
+        if (slash > 0 && slash < t.length() - 1) {
+            String stripped = normalizeCommunityAlias(t.substring(slash + 1));
+            n = dispatch(inst, stripped);
+            if (n != null) {
+                return n;
+            }
+            // Handle 2-level community prefixes like "author/sub/filter/..."
+            int slash2 = stripped.indexOf('/');
+            if (slash2 > 0 && slash2 < stripped.length() - 1) {
+                String stripped2 = normalizeCommunityAlias(stripped.substring(slash2 + 1));
+                n = dispatch(inst, stripped2);
+                if (n != null) {
+                    return n;
+                }
+            }
+        }
+
+        if (!rawType.isEmpty() && WARNED_TYPES.add(rawType)) {
+            LOG.log(Level.INFO, "[HostLive] Unmapped node type (using passthrough): {0}", rawType);
+        }
+        return new PassthroughNode(inst);
+    }
+
+    private static HostNode dispatch(IAxoObjectInstance inst, String t) {
         HostNode n;
         if ((n = AudioMidiNodes.create(inst, t)) != null) return n;
         if ((n = OscNodes.create(inst, t)) != null) return n;
@@ -38,11 +70,17 @@ public final class HostNodeRegistry {
         if ((n = MixDynDistNodes.create(inst, t)) != null) return n;
         if ((n = FxNodes.create(inst, t)) != null) return n;
         if ((n = UtilityDisplayNodes.create(inst, t)) != null) return n;
+        return null;
+    }
 
-        if (!rawType.isEmpty() && WARNED_TYPES.add(rawType)) {
-            LOG.log(Level.INFO, "[HostLive] Unmapped node type (using passthrough): {0}", rawType);
-        }
-        return new PassthroughNode(inst);
+    private static String normalizeCommunityAlias(String s) {
+        if (s.startsWith("filt/")) return "filter/" + s.substring(5);
+        if (s.startsWith("control/")) return "ctrl/" + s.substring(8);
+        if (s.startsWith("ctrl2/")) return "ctrl/" + s.substring(6);
+        if (s.startsWith("vca/")) return "gain/" + s.substring(4);
+        if (s.startsWith("switch/")) return "mux/" + s.substring(7);
+        if (s.startsWith("pan/")) return "spat/" + s.substring(4);
+        return s;
     }
 
     private static final class PassthroughNode extends HostNode {
@@ -52,12 +90,16 @@ public final class HostNodeRegistry {
 
         @Override
         public void process(HostPatchContext ctx) {
-            if (inletCount() > 0 && outletCount() > 0) {
-                float[] in = inAudio(0);
-                float[] out = outAudio(0);
-                System.arraycopy(in, 0, out, 0, B);
-                setOutAkso(0, inAkso(0));
-                System.arraycopy(in, 0, out, 0, B);
+            int n = Math.min(inletCount(), outletCount());
+            for (int i = 0; i < n; i++) {
+                if (isAudioOutlet(i)) {
+                    float[] in = inAudio(i);
+                    float[] out = outAudio(i);
+                    System.arraycopy(in, 0, out, 0, B);
+                    syncOutAudioToAkso(i);
+                } else {
+                    setOutAkso(i, inAkso(i));
+                }
             }
         }
     }

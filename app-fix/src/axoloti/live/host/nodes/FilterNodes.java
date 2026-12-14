@@ -38,7 +38,7 @@ public final class FilterNodes {
         if (t.startsWith("filter/bp")) {
             return new SvfFilterNode(inst, SvfFilterNode.Mode.BP);
         }
-        if (t.startsWith("filter/allpass")) {
+        if (t.startsWith("filter/allpass") || t.contains("/filter/allpass")) {
             return new AllpassNode(inst);
         }
         if (t.startsWith("filter/fdbkcomb")) {
@@ -287,7 +287,7 @@ public final class FilterNodes {
     }
 
     private static final class AllpassNode extends HostNode {
-        private final float[] buf = new float[2048];
+        private final float[] buf = new float[8192];
         private int idx = 0;
 
         AllpassNode(IAxoObjectInstance inst) {
@@ -296,14 +296,22 @@ public final class FilterNodes {
 
         @Override
         public void process(HostPatchContext ctx) {
-            int delay = HostDspMath.clampInt(attrInt("delay", 256), 1, buf.length - 1);
-            float g = HostDspMath.clamp(paramNorm("gain", paramNorm(0, 0.5f)), -0.95f, 0.95f);
+            int maxDelay = buf.length - 2;
+            int delay = HostDspMath.clampInt(attrInt("delay", attrInt("buffsize", 256)), 1, maxDelay);
+            if (hasInlet("time") || hasInlet("delay")) {
+                float tNorm = HostDspMath.clamp(hasInlet("time") ? inNorm("time") : inNorm("delay"), 0.001f, 0.99f);
+                delay = HostDspMath.clampInt(Math.round(tNorm * delay), 1, maxDelay);
+            }
+            float g = HostDspMath.clamp(
+                    paramNorm("gain", paramNorm("g", paramNorm(0, 0.5f)))
+                            + (hasInlet("gain") ? inNorm("gain") : 0f),
+                    -0.85f, 0.85f);
             float[] in = inAudio(0);
             float[] out = outAudio(0);
             for (int i = 0; i < B; i++) {
                 int rIdx = (idx - delay) & (buf.length - 1);
                 float d = buf[rIdx];
-                float v = in[i] + g * d;
+                float v = HostDspMath.softClip(in[i] + g * d);
                 buf[idx] = v;
                 out[i] = d - g * v;
                 idx = (idx + 1) & (buf.length - 1);

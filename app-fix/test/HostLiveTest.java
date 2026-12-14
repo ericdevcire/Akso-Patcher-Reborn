@@ -573,6 +573,33 @@ public class HostLiveTest {
         }
         check("Audio-rate math/div 2 halves all 16 samples (err=" + String.format("%.5f", maxDivErr) + ")", maxDivErr < 1e-5f);
 
+        // Verify math/>> (used in TSG/fx/reverb) shifts instead of returning 1-bit boolean square wave
+        AxoObjectInstance rshift = makeObj(rpm, "math/>>", "rshift_a",
+                new String[]{"a"}, new String[0], new String[0],
+                new String[]{"result"}, new String[0], new String[0]);
+        HostNode rshiftNode = HostNodeRegistry.create(rshift);
+        HostNode.Signal[] rsOut = { new HostNode.Signal() };
+        rshiftNode.bind(dIn, rsOut);
+        rshiftNode.process(lctx);
+        float maxRsErr = 0f;
+        for (int i = 0; i < 16; i++) {
+            maxRsErr = Math.max(maxRsErr, Math.abs(rsOut[0].audio[i] - mIn[0].audio[i] * 0.5f));
+        }
+        check("Audio-rate math/>> scales cleanly (err=" + String.format("%.5f", maxRsErr) + ")", maxRsErr < 1e-5f);
+
+        // Verify dist/soft with 0 params is unity-gain (not 2.8x boost inside reverb feedback loops)
+        AxoObjectInstance softClip = makeObj(rpm, "dist/soft", "soft_1",
+                new String[]{"in"}, new String[0], new String[0],
+                new String[]{"out"}, new String[0], new String[0]);
+        HostNode softNode = HostNodeRegistry.create(softClip);
+        HostNode.Signal[] scIn = { new HostNode.Signal() };
+        HostNode.Signal[] scOut = { new HostNode.Signal() };
+        for (int i = 0; i < 16; i++) scIn[0].audio[i] = 0.2f;
+        softNode.bind(scIn, scOut);
+        softNode.process(lctx);
+        check("dist/soft (0 params) is unity-gain (" + String.format("%.3f", scOut[0].audio[0]) + ")",
+                Math.abs(scOut[0].audio[0] - 0.2f) < 0.02f);
+
         System.out.println("\nSummary: " + passed + " passed, " + failed + " failed");
         if (failed > 0) {
             System.exit(1);

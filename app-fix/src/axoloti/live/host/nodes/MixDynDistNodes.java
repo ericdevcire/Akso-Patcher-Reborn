@@ -30,7 +30,7 @@ public final class MixDynDistNodes {
         if (t.startsWith("spat/pan")) {
             return new PanNode(inst);
         }
-        if (t.startsWith("dyn/comp")) {
+        if (t.startsWith("dyn/comp") || t.startsWith("dyn/limit") || t.startsWith("fx/comp")) {
             return new CompressorNode(inst);
         }
         if (t.startsWith("dist/soft") || t.startsWith("dist/inf") || t.startsWith("dist/hardclip")) {
@@ -206,7 +206,10 @@ public final class MixDynDistNodes {
 
         @Override
         public void process(HostPatchContext ctx) {
-            float drive = 1.0f + Math.abs(paramNorm(0, 0.3f)) * (inf ? 25.0f : 6.0f);
+            // dist/soft and dist/hardclip have 0 params (unity-gain soft/hard clippers, often inside reverb feedback loops)
+            float drive = (paramCount() == 0 && !inf)
+                    ? 1.0f
+                    : 1.0f + Math.abs(paramNorm(0, 0.3f)) * (inf ? 25.0f : 6.0f);
             float[] in = inAudio(0);
             float[] out = outAudio(0);
             for (int i = 0; i < B; i++) {
