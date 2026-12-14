@@ -48,17 +48,7 @@ Outputs: Master Dry/Wet (outL/outR), Master Wet (loopL/loopR), and individual tr
          <int32 name="bpm_out" description="Active BPM"/>
          <int32 name="state" description="Selected track state (0:Empty 1:Arm 2:Rec 3:Play 4:Odub 5:Stop)"/>
       </outlets>
-      <displays>
-         <int32.label name="d_bpm" noLabel="false"/>
-         <int32.label name="d_trk" noLabel="false"/>
-         <int32.label name="d_t1" noLabel="false"/>
-         <int32.label name="d_t2" noLabel="false"/>
-         <int32.label name="d_t3" noLabel="false"/>
-         <int32.label name="d_t4" noLabel="false"/>
-         <bool32 name="d_rec" noLabel="false"/>
-         <bool32 name="d_play" noLabel="false"/>
-         <bool32 name="d_odub" noLabel="false"/>
-      </displays>
+      <displays/>
       <params>
          <int32.hradio name="track" description="Selected track to control/edit (1..4)">
             <MaxValue i="4"/>
@@ -1063,16 +1053,6 @@ outlet_loop_trig = out_loop_pulse; out_loop_pulse = 0;
 int32_t bpm_int = (int32_t)(active_bpm + 0.5f);
 outlet_bpm_out = bpm_int;
 outlet_state   = st.state;
-
-disp_d_bpm  = bpm_int;
-disp_d_trk  = sel_trk + 1;
-disp_d_t1   = trk[0].state;
-disp_d_t2   = trk[1].state;
-disp_d_t3   = trk[2].state;
-disp_d_t4   = trk[3].state;
-disp_d_rec  = (st.state == ST_REC || st.state == ST_ARMED) ? 1 : 0;
-disp_d_play = (st.state == ST_PLAY || st.state == ST_OVERDUB) ? 1 : 0;
-disp_d_odub = (st.state == ST_OVERDUB) ? 1 : 0;
       ]]></code.krate>
    </obj.normal>
 </objdefs>

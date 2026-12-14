@@ -102,6 +102,7 @@ import javax.swing.tree.TreePath;
 public class ObjectSearchFrame extends ResizableUndecoratedFrame {
 
     private static final int STAR_HIT_WIDTH = 22;
+    private static final int TREE_STAR_HIT_WIDTH = 18;
 
     private static final StarIcon ICON_STAR_YELLOW = new StarIcon(
             new Color(245, 195, 25), new Color(185, 135, 0));
@@ -170,6 +171,7 @@ public class ObjectSearchFrame extends ResizableUndecoratedFrame {
     private int patchLocY;
     private boolean accepted = false;
     private boolean lastPressWasStar = false;
+    private boolean lastTreePressWasStar = false;
 
     private JButton jButtonAccept;
     private JButton jButtonCancel;
@@ -304,6 +306,14 @@ public class ObjectSearchFrame extends ResizableUndecoratedFrame {
             super.getTreeCellRendererComponent(tree, value, sel, expanded, leaf, row, hasFocus);
             if (value == favoritesTreeNode) {
                 setIcon(ICON_STAR_YELLOW);
+            } else if (value instanceof DefaultMutableTreeNode) {
+                Object userObj = ((DefaultMutableTreeNode) value).getUserObject();
+                if (userObj instanceof IAxoObject) {
+                    IAxoObject obj = (IAxoObject) userObj;
+                    boolean fav = Preferences.getPreferences().isFavoriteObject(obj.getId());
+                    setIcon(fav ? ICON_STAR_YELLOW : (sel ? ICON_STAR_GRAY_SELECTED : ICON_STAR_GRAY));
+                    setIconTextGap(5);
+                }
             }
             return this;
         }
@@ -374,13 +384,61 @@ public class ObjectSearchFrame extends ResizableUndecoratedFrame {
 
         jTree1.addMouseListener(new MouseAdapter() {
             @Override
+            public void mousePressed(MouseEvent e) {
+                lastTreePressWasStar = false;
+                if (SwingUtilities.isLeftMouseButton(e)) {
+                    TreePath path = jTree1.getPathForLocation(e.getX(), e.getY());
+                    if (path != null) {
+                        Object last = path.getLastPathComponent();
+                        if (last instanceof DefaultMutableTreeNode) {
+                            Object userObj = ((DefaultMutableTreeNode) last).getUserObject();
+                            if (userObj instanceof IAxoObject) {
+                                Rectangle bounds = jTree1.getPathBounds(path);
+                                if (bounds != null && e.getX() >= bounds.x && e.getX() <= bounds.x + TREE_STAR_HIT_WIDTH) {
+                                    lastTreePressWasStar = true;
+                                    Preferences.getPreferences().toggleFavoriteObject(((IAxoObject) userObj).getId());
+                                    jTree1.repaint();
+                                    jList1.repaint();
+                                    e.consume();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            @Override
             public void mouseClicked(MouseEvent e) {
+                if (lastTreePressWasStar) {
+                    return;
+                }
                 if (e.getClickCount() == 2 && e.getButton() == MouseEvent.BUTTON1) {
                     DefaultMutableTreeNode node = (DefaultMutableTreeNode) jTree1.getLastSelectedPathComponent();
                     if (node != null && node.getUserObject() instanceof IAxoObject) {
                         accept();
                     }
                 }
+            }
+        });
+
+        jTree1.addMouseMotionListener(new MouseMotionAdapter() {
+            @Override
+            public void mouseMoved(MouseEvent e) {
+                boolean overStar = false;
+                TreePath path = jTree1.getPathForLocation(e.getX(), e.getY());
+                if (path != null) {
+                    Object last = path.getLastPathComponent();
+                    if (last instanceof DefaultMutableTreeNode
+                            && ((DefaultMutableTreeNode) last).getUserObject() instanceof IAxoObject) {
+                        Rectangle bounds = jTree1.getPathBounds(path);
+                        if (bounds != null && e.getX() >= bounds.x && e.getX() <= bounds.x + TREE_STAR_HIT_WIDTH) {
+                            overStar = true;
+                        }
+                    }
+                }
+                jTree1.setCursor(overStar
+                        ? Cursor.getPredefinedCursor(Cursor.HAND_CURSOR)
+                        : Cursor.getDefaultCursor());
             }
         });
 
@@ -476,6 +534,7 @@ public class ObjectSearchFrame extends ResizableUndecoratedFrame {
                     public void run() {
                         refreshFavoritesNode();
                         jList1.repaint();
+                        jTree1.repaint();
                     }
                 });
             }
@@ -550,19 +609,17 @@ public class ObjectSearchFrame extends ResizableUndecoratedFrame {
         jTree1.setModel(this.tm);
     }
 
-    private void populateFavoritesChildren(DefaultMutableTreeNode treeNode, AxoObjectTreeNode modelNode) {
-        treeNode.removeAllChildren();
-        modelNode.objects.clear();
+    private List<IAxoObject> collectFavoriteObjects() {
+        List<IAxoObject> favObjs = new ArrayList<>();
         AxoObjects axoObjects = AxoObjects.getAxoObjects();
         if (axoObjects == null || axoObjects.objectList == null) {
-            return;
+            return favObjs;
         }
         List<String> favIds = Preferences.getPreferences().getFavoriteObjects();
         if (favIds.isEmpty()) {
-            return;
+            return favObjs;
         }
         Set<String> favSet = new HashSet<>(favIds);
-        List<IAxoObject> favObjs = new ArrayList<>();
         Set<String> seenIds = new HashSet<>();
         for (IAxoObject obj : axoObjects.objectList) {
             if (obj != null && obj.getId() != null && favSet.contains(obj.getId()) && seenIds.add(obj.getId())) {
@@ -570,7 +627,13 @@ public class ObjectSearchFrame extends ResizableUndecoratedFrame {
             }
         }
         Collections.sort(favObjs, OBJECT_ID_COMPARATOR);
-        for (IAxoObject obj : favObjs) {
+        return favObjs;
+    }
+
+    private void populateFavoritesChildren(DefaultMutableTreeNode treeNode, AxoObjectTreeNode modelNode) {
+        treeNode.removeAllChildren();
+        modelNode.objects.clear();
+        for (IAxoObject obj : collectFavoriteObjects()) {
             modelNode.objects.add(obj);
             treeNode.add(new DefaultMutableTreeNode(obj, false));
         }
@@ -601,10 +664,20 @@ public class ObjectSearchFrame extends ResizableUndecoratedFrame {
         if (favoritesTreeNode == null || tm == null) {
             return;
         }
+        AxoObjectTreeNode modelNode = (AxoObjectTreeNode) favoritesTreeNode.getUserObject();
+        List<IAxoObject> prev = new ArrayList<>(modelNode.objects);
+        List<IAxoObject> next = collectFavoriteObjects();
+        if (prev.equals(next)) {
+            return;
+        }
         TreePath favPath = new TreePath(favoritesTreeNode.getPath());
         boolean wasExpanded = jTree1.isExpanded(favPath);
-        AxoObjectTreeNode modelNode = (AxoObjectTreeNode) favoritesTreeNode.getUserObject();
-        populateFavoritesChildren(favoritesTreeNode, modelNode);
+        favoritesTreeNode.removeAllChildren();
+        modelNode.objects.clear();
+        for (IAxoObject obj : next) {
+            modelNode.objects.add(obj);
+            favoritesTreeNode.add(new DefaultMutableTreeNode(obj, false));
+        }
         tm.nodeStructureChanged(favoritesTreeNode);
         if (wasExpanded) {
             jTree1.expandPath(favPath);
@@ -749,56 +822,9 @@ public class ObjectSearchFrame extends ResizableUndecoratedFrame {
         return root;
     }
 
-    private boolean isUnderVirtualFolder(DefaultMutableTreeNode node) {
-        TreeNode p = node;
-        while (p != null) {
-            if (p == favoritesTreeNode || p == rebornTreeNode) {
-                return true;
-            }
-            p = p.getParent();
-        }
-        return false;
-    }
-
     protected void expandJTreeToEl(IAxoObject o) {
-        if (o == null || root == null) {
-            return;
-        }
-        // Keep current selection if the user already clicked this object inside Favorites, Reborn, or another folder.
-        TreePath currentPath = jTree1.getSelectionPath();
-        if (currentPath != null) {
-            Object last = currentPath.getLastPathComponent();
-            if (last instanceof DefaultMutableTreeNode
-                    && o.equals(((DefaultMutableTreeNode) last).getUserObject())) {
-                return;
-            }
-        }
-        DefaultMutableTreeNode regularMatch = null;
-        DefaultMutableTreeNode virtualMatch = null;
-        Enumeration e = root.depthFirstEnumeration();
-        while (e.hasMoreElements()) {
-            DefaultMutableTreeNode dmtn = (DefaultMutableTreeNode) e.nextElement();
-            if (o.equals(dmtn.getUserObject())) {
-                if (isUnderVirtualFolder(dmtn)) {
-                    if (virtualMatch == null) {
-                        virtualMatch = dmtn;
-                    }
-                } else {
-                    regularMatch = dmtn;
-                    break;
-                }
-            }
-        }
-        DefaultMutableTreeNode target = (regularMatch != null) ? regularMatch : virtualMatch;
-        if (target != null) {
-            if (currentPath == null || currentPath.getLastPathComponent() != target) {
-                TreePath tp = new TreePath(target.getPath());
-                jTree1.scrollPathToVisible(tp);
-                jTree1.setSelectionPath(tp);
-            }
-        } else {
-            jTree1.clearSelection();
-        }
+        // Tree expansion is strictly manual: folders stay collapsed by default,
+        // and any branches the user manually opens stay open in place.
     }
 
     public void search(String s) {

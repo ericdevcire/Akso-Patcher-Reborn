@@ -251,9 +251,31 @@ public class AxoObjectInstanceViewAbstract extends ViewPanel<IAxoObjectInstance>
     public void mouseExited(MouseEvent me) {
     }
 
+    private Point panPressScreen = null;
+    private boolean panDragged = false;
+    private boolean panPopupCandidate = false;
+    private static final int PAN_DRAG_THRESHOLD = 4;
+
     @Override
     public void mouseDragged(MouseEvent me) {
         if (patchView == null) {
+            return;
+        }
+        if (panPressScreen != null) {
+            if (patchView.layers.canPan()) {
+                Point cur = me.getLocationOnScreen();
+                if (!panDragged) {
+                    int dx = cur.x - panPressScreen.x;
+                    int dy = cur.y - panPressScreen.y;
+                    if (dx * dx + dy * dy >= PAN_DRAG_THRESHOLD * PAN_DRAG_THRESHOLD) {
+                        panDragged = true;
+                    }
+                }
+                if (panDragged) {
+                    patchView.updatePan(cur);
+                }
+            }
+            me.consume();
             return;
         }
         Point locInPatch = localToPatchLocation(me.getPoint(), me.getComponent());
@@ -288,11 +310,13 @@ public class AxoObjectInstanceViewAbstract extends ViewPanel<IAxoObjectInstance>
             return;
         }
         patchView.requestFocus();
-        if (me.isPopupTrigger()) {
-            JPopupMenu p = createPopupMenu();
-            p.show(titlebar, 0, titlebar.getHeight());
+        if (SwingUtilities.isRightMouseButton(me) || me.isPopupTrigger() || SwingUtilities.isMiddleMouseButton(me)) {
+            panPressScreen = me.getLocationOnScreen();
+            panDragged = false;
+            panPopupCandidate = SwingUtilities.isRightMouseButton(me) || me.isPopupTrigger();
+            patchView.beginPan(panPressScreen);
             me.consume();
-        } else if (!patchView.isLocked()) {
+        } else if (SwingUtilities.isLeftMouseButton(me) && !patchView.isLocked()) {
             draggingObjects = new LinkedList<>();
             dragAnchor = localToPatchLocation(me.getPoint(), me.getComponent());
             getPatchView().moveToDraggedLayer(this);
@@ -314,6 +338,21 @@ public class AxoObjectInstanceViewAbstract extends ViewPanel<IAxoObjectInstance>
     }
 
     protected void handleMouseReleased(MouseEvent me) {
+        if (panPressScreen != null) {
+            boolean showMenu = !panDragged && panPopupCandidate;
+            panPressScreen = null;
+            panDragged = false;
+            panPopupCandidate = false;
+            if (patchView != null) {
+                patchView.endPan();
+            }
+            if (showMenu) {
+                JPopupMenu p = createPopupMenu();
+                p.show(titlebar, 0, titlebar.getHeight());
+            }
+            me.consume();
+            return;
+        }
         if (me.isPopupTrigger()) {
             JPopupMenu p = createPopupMenu();
             p.show(titlebar, 0, titlebar.getHeight());
