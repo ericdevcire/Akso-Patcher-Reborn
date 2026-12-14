@@ -23,7 +23,7 @@ Fixes, modern UI, standalone host Live engine, and new DSP objects for **Akso** 
 ## Overview & Credits
 
 - **Standalone Live mode (no Core required)**: run patches live on your computer with 48 kHz stereo host Audio/MIDI, **unlocked live editing** (atomic hot-swap when adding/deleting objects or cables), and automatic switch-over when an Akso Core connects.
-- **Redesigned UI & micro-graphs**: *Atelier Light* / *Atelier Dark* themes, vector controls and Bezier cables, collapsible host-side micro-graphs (0 % Core DSP), and a playable 2-octave MIDI keyboard inside `midi/in/keyb*`.
+- **Redesigned UI & micro-graphs**: Light / Dark themes, vector controls and Bezier cables, collapsible host-side micro-graphs (0 % Core DSP), and a playable 2-octave MIDI keyboard inside `midi/in/keyb*`.
 - **REBORN object suite & factory CV inlets**: 4-track creative looper, 4-head tape instrument, granular processor, hybrid & resonator oscs, morphing osc/LFO, quad drift LFO, probabilistic ADSR, 4-character VCF, host-side parameter automation looper, MIDI patch/preset switching, NAM A2-Lite amp & cab IR, plus `*_cv` inlets added to ~60 factory objects.
 - **Fixes & compatibility**: 16 app, library, and optional firmware fixes (SD card reads, Mutable Instruments, Axoloti factory & community patches, Java 21 Metal renderer, knob drag & alignment).
 
@@ -64,7 +64,7 @@ Run patches live directly on your computer with **no Akso Core connected**:
 
 ### Redesigned UI & interactive micro-graphs
 
-- **Themes & vector UI**: *Atelier Light* (default) and *Atelier Dark* (`Theme.java`, XML-compatible with upstream), anti-aliased controls/displays, Bezier patch cables (`NetView`), and a live-synced *File > Open Recent* submenu (`RecentFileMenu`).
+- **Themes & vector UI**: Light (default) and Dark themes (`Theme.java`, XML-compatible with upstream), anti-aliased controls/displays, Bezier patch cables (`NetView`), and a live-synced *File > Open Recent* submenu (`RecentFileMenu`).
 - **Interactive micro-graphs**: collapsible host-side visualizations embedded inside objects (`MicroGraphFactory`, **0 % Core DSP**), covering oscillators, LFOs, filters, envelopes, dynamics, distortion/NAM, delays, reverbs, mixers, granular, and loopers.
 - **Playable MIDI keyboard**: `midi/in/keyb*` nodes include a retractable 2-octave keyboard (`KeyboardMicroGraph`, glissando drag, vertical velocity, ◀/▶ octave shift) routing live to either the Akso Core or Host Live.
 
