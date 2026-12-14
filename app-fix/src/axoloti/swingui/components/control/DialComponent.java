@@ -351,53 +351,88 @@ public class DialComponent extends ACtrlComponent {
         }
     }
 
-    private static final Stroke strokeThin = new BasicStroke(1);
-    private static final Stroke strokeThick = new BasicStroke(2);
+    private static final Stroke STROKE_TRACK = new BasicStroke(2.0f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
+    private static final Stroke STROKE_ARC = new BasicStroke(2.2f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
+    private static final Stroke STROKE_POINTER = new BasicStroke(1.6f, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND);
 
     @Override
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
-        Graphics2D g2 = (Graphics2D) g;
-        g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                RenderingHints.VALUE_ANTIALIAS_ON);
-        g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
-                RenderingHints.VALUE_INTERPOLATION_BILINEAR);
-        int radius = Math.min(getSize().width, getSize().height) / 2 - layoutTick;
-        g2.setPaint(getForeground());
-        g2.drawLine(radius, radius, 0, 2 * radius);
-        g2.drawLine(radius, radius, 2 * radius, 2 * radius);
-        if (isFocusOwner()) {
-            g2.setStroke(strokeThick);
-        } else {
-            g2.setStroke(strokeThin);
-        }
-        if (isEnabled()) {
-            if (this.customBackgroundColor != null) {
-                g2.setColor(this.customBackgroundColor);
-            } else {
-                g2.setColor(Theme.getCurrentTheme().Component_Secondary);
+        Graphics2D g2 = (Graphics2D) g.create();
+        try {
+            g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+            g2.setRenderingHint(RenderingHints.KEY_STROKE_CONTROL, RenderingHints.VALUE_STROKE_PURE);
+            g2.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
+            Theme theme = Theme.getCurrentTheme();
+            int w = getWidth();
+            int h = getHeight();
+            int dialSize = Math.min(w - 6, h - 11);
+            if (dialSize < 14) {
+                dialSize = 14;
             }
-        } else {
-            g2.setColor(Theme.getCurrentTheme().Object_Default_Background);
-        }
-        g2.fillOval(1, 1, radius * 2 - 2, radius * 2 - 2);
-        g2.setPaint(getForeground());
-        g2.drawOval(1, 1, radius * 2 - 2, radius * 2 - 2);
-        if (isEnabled()) {
-            double th = 0.75 * Math.PI + (value - min) * (1.5 * Math.PI) / (max - min);
-            int x = (int) (Math.cos(th) * radius),
-                    y = (int) (Math.sin(th) * radius);
-            g2.drawLine(radius, radius, radius + x, radius + y);
-            if (keybBuffer.isEmpty()) {
-                String s = String.format("%5.2f", value);
-                g2.setFont(Constants.FONT);
-                g2.drawString(s, 0, getSize().height);
-            } else {
-                g2.setColor(Theme.getCurrentTheme().Error_Text);
-                g2.setFont(Constants.FONT);
-                g2.drawString(keybBuffer, 0, getSize().height);
+            float cx = w * 0.5f;
+            float cy = dialSize * 0.5f + 2.0f;
+            float r = dialSize * 0.5f - 1.5f;
+
+            // Subtle inner disc
+            if (this.customBackgroundColor != null && isEnabled()) {
+                g2.setColor(this.customBackgroundColor);
+                g2.fill(new java.awt.geom.Ellipse2D.Float(cx - r + 1.5f, cy - r + 1.5f, (r - 1.5f) * 2f, (r - 1.5f) * 2f));
             }
+
+            // 270-degree thin background track (from 225 deg to -45 deg in Java2D)
+            java.awt.geom.Arc2D.Float track = new java.awt.geom.Arc2D.Float(
+                    cx - r, cy - r, r * 2f, r * 2f, 225f, -270f, java.awt.geom.Arc2D.OPEN);
+            g2.setStroke(STROKE_TRACK);
+            g2.setColor(theme.Component_Mid_Light);
+            g2.draw(track);
+
+            double norm = (max > min) ? (value - min) / (max - min) : 0.0;
+            norm = Math.max(0.0, Math.min(1.0, norm));
+            boolean bipolar = (min < 0.0 && max > 0.0);
+
+            // Active value arc
+            if (isEnabled()) {
+                java.awt.Color accent = isFocusOwner() ? theme.Component_Illuminated : theme.Component_Primary;
+                g2.setStroke(STROKE_ARC);
+                g2.setColor(accent);
+                if (bipolar) {
+                    double zeroNorm = (0.0 - min) / (max - min);
+                    float startAngle = (float) (225.0 - zeroNorm * 270.0);
+                    float extent = (float) ((zeroNorm - norm) * 270.0);
+                    if (Math.abs(extent) > 0.5f) {
+                        g2.draw(new java.awt.geom.Arc2D.Float(
+                                cx - r, cy - r, r * 2f, r * 2f, startAngle, extent, java.awt.geom.Arc2D.OPEN));
+                    }
+                } else {
+                    float extent = (float) (-norm * 270.0);
+                    if (Math.abs(extent) > 0.5f) {
+                        g2.draw(new java.awt.geom.Arc2D.Float(
+                                cx - r, cy - r, r * 2f, r * 2f, 225f, extent, java.awt.geom.Arc2D.OPEN));
+                    }
+                }
+
+                // Crisp minimalist needle
+                double th = 0.75 * Math.PI + norm * (1.5 * Math.PI);
+                float x0 = cx + (float) (Math.cos(th) * (r * 0.18f));
+                float y0 = cy + (float) (Math.sin(th) * (r * 0.18f));
+                float x1 = cx + (float) (Math.cos(th) * (r - 1.5f));
+                float y1 = cy + (float) (Math.sin(th) * (r - 1.5f));
+                g2.setStroke(STROKE_POINTER);
+                g2.setColor(accent);
+                g2.draw(new java.awt.geom.Line2D.Float(x0, y0, x1, y1));
+
+                // Compact centered value text
+                String s = keybBuffer.isEmpty() ? String.format("%.1f", value) : keybBuffer;
+                g2.setFont(Constants.FONT_MONO);
+                g2.setColor(keybBuffer.isEmpty() ? theme.getMutedTextColor() : theme.Error_Text);
+                java.awt.FontMetrics fm = g2.getFontMetrics();
+                int tx = (w - fm.stringWidth(s)) / 2;
+                g2.drawString(s, Math.max(0, tx), h - 1);
+            }
+        } finally {
+            g2.dispose();
         }
     }
 

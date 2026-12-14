@@ -122,11 +122,54 @@ public class PresetPanel extends JPanel implements IView<PatchModel> {
                 addPreset();
             }
         });
+        final JButton graphsButton = new JButton("◈");
+        graphsButton.setToolTipText("Expand / collapse all visual micro-graphs in this patch (0% Core DSP)");
+        graphsButton.addActionListener(new ActionListener() {
+            private boolean allExpanded = false;
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                allExpanded = !allExpanded;
+                if (patchView instanceof axoloti.swingui.patch.PatchViewSwing) {
+                    axoloti.swingui.patch.PatchViewSwing pvs = (axoloti.swingui.patch.PatchViewSwing) patchView;
+                    for (axoloti.abstractui.IAxoObjectInstanceView ov : pvs.getObjectInstanceViews()) {
+                        if (ov instanceof axoloti.swingui.patch.object.AxoObjectInstanceView) {
+                            ((axoloti.swingui.patch.object.AxoObjectInstanceView) ov).setGraphExpanded(allExpanded);
+                        }
+                    }
+                    pvs.layers.revalidate();
+                    pvs.layers.repaint();
+                }
+            }
+        });
+        final JButton themeButton = new JButton(axoloti.preferences.Theme.getCurrentTheme().isDark() ? "☀" : "☾");
+        themeButton.setToolTipText("Switch Atelier Light / Atelier Dark theme");
+        themeButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                axoloti.preferences.Theme.toggleLightDark();
+                themeButton.setText(axoloti.preferences.Theme.getCurrentTheme().isDark() ? "☀" : "☾");
+                if (patchView instanceof axoloti.swingui.patch.PatchViewSwing) {
+                    axoloti.swingui.patch.PatchViewSwing pvs = (axoloti.swingui.patch.PatchViewSwing) patchView;
+                    axoloti.preferences.Theme t = axoloti.preferences.Theme.getCurrentTheme();
+                    pvs.layers.setBackground(pvs.isLocked() ? t.Patch_Locked_Background : t.Patch_Unlocked_Background);
+                    pvs.layers.repaint();
+                }
+                for (Window w : Window.getWindows()) {
+                    if (w.isShowing()) {
+                        w.repaint();
+                    }
+                }
+            }
+        });
         add(prevButton);
         add(nextButton);
         add(favButton);
         add(addButton);
-        for (JButton b : new JButton[]{prevButton, nextButton, favButton, addButton}) {
+        add(javax.swing.Box.createHorizontalStrut(6));
+        add(graphsButton);
+        add(themeButton);
+        for (JButton b : new JButton[]{prevButton, nextButton, favButton, addButton, graphsButton, themeButton}) {
             b.setMaximumSize(b.getPreferredSize());
         }
 
