@@ -104,10 +104,10 @@
    </obj>
    <obj type="delay/echo fdbk mix" uuid="15716b14ebe691010ccfd54af72ea23232a843c6" name="echo_1" x="1106" y="182">
       <params>
-         <frac32.u.map name="mix" onParent="false" value="10.5">
+         <frac32.u.map name="mix" onParent="false" value="21.0">
             <presets/>
          </frac32.u.map>
-         <frac32.u.map name="feedback" onParent="false" value="49.5">
+         <frac32.u.map name="feedback" onParent="false" value="27.0">
             <presets/>
          </frac32.u.map>
       </params>
@@ -280,5 +280,14 @@
    </windowPos>
    <graphstates>
       <node name="keyb_1" expanded="true"/>
+      <node name="AMP ENV" expanded="true"/>
+      <node name="mix_1" expanded="true"/>
+      <node name="echo_1" expanded="true"/>
+      <node name="FILTER ENV" expanded="true"/>
+      <node name="osc_morph_1" expanded="true"/>
+      <node name="vcf_character_1" expanded="true"/>
+      <node name="osc_morph_2" expanded="true"/>
+      <node name="osc_morph_4" expanded="true"/>
+      <node name="osc_morph_3" expanded="true"/>
    </graphstates>
 </patch>
